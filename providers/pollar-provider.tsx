@@ -87,12 +87,28 @@ const emptyContext: PollarSessionValue = {
 const PollarSessionContext = createContext<PollarSessionValue>(emptyContext)
 
 let sharedPollarClient: PollarClient | null = null
+let sharedPollarNetwork: 'mainnet' | 'testnet' | null = null
+
+function pollarStellarNetwork(apiKey: string | undefined): 'mainnet' | 'testnet' {
+  const configured = process.env.NEXT_PUBLIC_POLLAR_NETWORK
+  if (configured === 'mainnet' || configured === 'testnet') return configured
+  // The network comparison is not always inlined into the client bundle. The browser
+  // then sees an empty process.env and would send a testnet signature to a mainnet wallet.
+  // The publishable key is inlined, and its prefix is the network Pollar actually issued.
+  return apiKey?.startsWith('pub_mainnet_') ? 'mainnet' : 'testnet'
+}
 
 function getSharedPollarClient(config: PollarClientConfig): PollarClient {
-  if (sharedPollarClient && sharedPollarClient.apiKey === config.apiKey) {
+  const network = config.stellarNetwork === 'mainnet' ? 'mainnet' : 'testnet'
+  if (
+    sharedPollarClient &&
+    sharedPollarClient.apiKey === config.apiKey &&
+    sharedPollarNetwork === network
+  ) {
     return sharedPollarClient
   }
   sharedPollarClient = new PollarClient(config)
+  sharedPollarNetwork = network
   return sharedPollarClient
 }
 
@@ -427,8 +443,7 @@ export function PollarProvider({
   children: ReactNode
 }) {
   const apiKey = process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY
-  const network: 'mainnet' | 'testnet' =
-    process.env.NEXT_PUBLIC_POLLAR_NETWORK === 'mainnet' ? 'mainnet' : 'testnet'
+  const network = pollarStellarNetwork(apiKey)
   const clientMounted = useSyncExternalStore(
     () => () => undefined,
     () => true,
