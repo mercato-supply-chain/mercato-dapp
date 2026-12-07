@@ -12,6 +12,7 @@ next-env.d.ts
 # Environment variables (never commit secrets)
 .vercel/
 .env
+/mainnet.env
 .env.local
 .env.development.local
 .env.test.local

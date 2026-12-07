@@ -16,7 +16,7 @@ env:
   SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
   NEXT_PUBLIC_APP_URL: http://localhost:3000
   NEXT_PUBLIC_TRUSTLESS_NETWORK: testnet
-  NEXT_PUBLIC_TRUSTLESS_WORK_API_KEY: ci-placeholder
+  TRUSTLESS_API_KEY: ci-placeholder
   NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS: GCIP placeholder
   NEXT_PUBLIC_TRUSTLESSLINE_ADDRESS: GCIP placeholder
 

@@ -326,7 +326,7 @@ Connection UI: `/dashboard/wallets`. Pollar metadata is stored on `profiles` (`w
 Default funding and escrow need:
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-- `NEXT_PUBLIC_TRUSTLESS_WORK_API_KEY`, `NEXT_PUBLIC_TRUSTLESS_NETWORK`
+- `TRUSTLESS_API_KEY`, `NEXT_PUBLIC_TRUSTLESS_NETWORK`
 - `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`
 - `NEXT_PUBLIC_USDC_ISSUER` when you are not using the network default
 

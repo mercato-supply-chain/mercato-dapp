@@ -30,7 +30,7 @@ These come from your Supabase project dashboard.
 
 ### Trustless Work
 
-- `NEXT_PUBLIC_TRUSTLESS_WORK_API_KEY`
+- `TRUSTLESS_API_KEY`
 - `NEXT_PUBLIC_TRUSTLESS_NETWORK=testnet`
 - `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`
 - `NEXT_PUBLIC_TRUSTLESSLINE_ADDRESS`
@@ -41,6 +41,12 @@ These come from your Supabase project dashboard.
 - `POLLAR_SECRET_KEY`
 - `POLLAR_WEBHOOK_SECRET=` can stay blank for now
 - `NEXT_PUBLIC_POLLAR_NETWORK=testnet`
+
+### Vercel Production
+
+Keep Mainnet settings in the ignored `mainnet.env` file and import them into the Vercel Production environment before deploying. Next.js loads `.env.local` for local development. Set both network selectors to `mainnet` in Production and `testnet` locally. Use the registry, admin and USDC SAC from [the Mainnet deployment record](doc/rwa-mainnet-deployment.md).
+
+`TRUSTLESS_API_KEY` and `POLLAR_SECRET_KEY` are server credentials. Use the matching Mainnet publishable key for `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY`.
 
 ### Optional
 

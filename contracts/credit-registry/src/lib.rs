@@ -3,7 +3,7 @@
 use credit_protocol::{AssetLifecycle, RegistryAssetRecord, RegistryAssetTerms, RegistryError};
 use soroban_sdk::{
     contract, contractevent, contractimpl, contracttype, token::Client as TokenClient, Address,
-    BytesN, ContractExecutable, Env, Vec,
+    BytesN, ContractExecutable, Env, IntoVal, Val, Vec,
 };
 
 const INSTANCE_TTL_THRESHOLD: u32 = 100_000;
@@ -101,12 +101,12 @@ impl CreditRegistry {
             return Err(RegistryError::InvalidTerms);
         }
 
-        let key = DataKey::Asset(asset_id.clone());
+        let key: Val = DataKey::Asset(asset_id.clone()).into_val(&env);
         if env.storage().persistent().has(&key) {
             return Err(RegistryError::AlreadyRegistered);
         }
 
-        let mut count: u32 = env
+        let count: u32 = env
             .storage()
             .instance()
             .get(&DataKey::AssetCount)
@@ -116,27 +116,27 @@ impl CreditRegistry {
             .ok_or(RegistryError::ArithmeticOverflow)?;
         let record = RegistryAssetRecord {
             asset_id: asset_id.clone(),
-            terms: terms.clone(),
+            terms,
             lifecycle: AssetLifecycle::Open,
             funding_pool: None,
         };
 
         env.storage().persistent().set(&key, &record);
         extend_persistent_ttl(&env, &key);
+        let index_key: Val = DataKey::AssetId(count).into_val(&env);
+        env.storage().persistent().set(&index_key, &asset_id);
+        extend_persistent_ttl(&env, &index_key);
         env.storage()
-            .persistent()
-            .set(&DataKey::AssetId(count), &asset_id);
-        extend_persistent_ttl(&env, &DataKey::AssetId(count));
-        count = next_count;
-        env.storage().instance().set(&DataKey::AssetCount, &count);
+            .instance()
+            .set(&DataKey::AssetCount, &next_count);
         extend_instance_ttl(&env);
         AssetRegisteredEvent {
             asset_id,
-            token: terms.token,
-            target_principal: terms.target_principal,
-            deadline: terms.deadline,
-            deal_hash: terms.deal_hash.clone(),
-            snapshot_hash: terms.snapshot_hash.clone(),
+            token: record.terms.token,
+            target_principal: record.terms.target_principal,
+            deadline: record.terms.deadline,
+            deal_hash: record.terms.deal_hash,
+            snapshot_hash: record.terms.snapshot_hash,
         }
         .publish(&env);
         Ok(())
@@ -147,13 +147,12 @@ impl CreditRegistry {
     pub fn create_funding_pool(env: Env, asset_id: BytesN<32>) -> Result<Address, RegistryError> {
         let admin = read_admin(&env)?;
         admin.require_auth();
-        let key = DataKey::Asset(asset_id.clone());
+        let key: Val = DataKey::Asset(asset_id.clone()).into_val(&env);
         let record: RegistryAssetRecord = env
             .storage()
             .persistent()
             .get(&key)
             .ok_or(RegistryError::NotFound)?;
-        extend_persistent_ttl(&env, &key);
         if record.lifecycle != AssetLifecycle::Open {
             return Err(RegistryError::WrongLifecycle);
         }
@@ -166,11 +165,20 @@ impl CreditRegistry {
             .instance()
             .get(&DataKey::FundingWasmHash)
             .ok_or(RegistryError::NotInitialized)?;
-        let registry = env.current_contract_address();
-        let pool = env
-            .deployer()
-            .with_current_contract(asset_id.clone())
-            .deploy_contract(ContractExecutable::Wasm(wasm_hash), (&registry, &asset_id));
+        let deployer = env.deployer().with_current_contract(asset_id.clone());
+        let predicted_pool = deployer.deployed_address();
+        let terms = &record.terms;
+        if env.ledger().timestamp() >= terms.deadline
+            || predicted_pool == terms.supplier
+            || predicted_pool == terms.fee_recipient
+            || predicted_pool == terms.excess_recipient
+        {
+            return Err(RegistryError::InvalidTerms);
+        }
+        let pool = deployer.deploy_contract(
+            ContractExecutable::Wasm(wasm_hash),
+            (&env.current_contract_address(), &asset_id),
+        );
 
         let mut updated = record;
         updated.funding_pool = Some(pool.clone());
@@ -186,7 +194,7 @@ impl CreditRegistry {
     }
 
     pub fn get_asset(env: Env, asset_id: BytesN<32>) -> Result<RegistryAssetRecord, RegistryError> {
-        let key = DataKey::Asset(asset_id);
+        let key: Val = DataKey::Asset(asset_id).into_val(&env);
         let record: RegistryAssetRecord = env
             .storage()
             .persistent()
@@ -201,24 +209,7 @@ impl CreditRegistry {
         asset_id: BytesN<32>,
         pool: Address,
     ) -> Result<(), RegistryError> {
-        pool.require_auth();
-        let key = DataKey::Asset(asset_id.clone());
-        let mut record: RegistryAssetRecord = env
-            .storage()
-            .persistent()
-            .get(&key)
-            .ok_or(RegistryError::NotFound)?;
-        if record.funding_pool.as_ref() != Some(&pool) {
-            return Err(RegistryError::WrongPool);
-        }
-        if record.lifecycle != AssetLifecycle::Open {
-            return Err(RegistryError::WrongLifecycle);
-        }
-
-        record.lifecycle = AssetLifecycle::Settled;
-        env.storage().persistent().set(&key, &record);
-        extend_persistent_ttl(&env, &key);
-        extend_instance_ttl(&env);
+        transition_pool(&env, &asset_id, &pool, AssetLifecycle::Settled)?;
         AssetSettledEvent { asset_id, pool }.publish(&env);
         Ok(())
     }
@@ -228,24 +219,7 @@ impl CreditRegistry {
         asset_id: BytesN<32>,
         pool: Address,
     ) -> Result<(), RegistryError> {
-        pool.require_auth();
-        let key = DataKey::Asset(asset_id.clone());
-        let mut record: RegistryAssetRecord = env
-            .storage()
-            .persistent()
-            .get(&key)
-            .ok_or(RegistryError::NotFound)?;
-        if record.funding_pool.as_ref() != Some(&pool) {
-            return Err(RegistryError::WrongPool);
-        }
-        if record.lifecycle != AssetLifecycle::Open {
-            return Err(RegistryError::WrongLifecycle);
-        }
-
-        record.lifecycle = AssetLifecycle::Cancelled;
-        env.storage().persistent().set(&key, &record);
-        extend_persistent_ttl(&env, &key);
-        extend_instance_ttl(&env);
+        transition_pool(&env, &asset_id, &pool, AssetLifecycle::Cancelled)?;
         AssetCancelledEvent { asset_id, pool }.publish(&env);
         Ok(())
     }
@@ -264,41 +238,74 @@ impl CreditRegistry {
             .get(&DataKey::AssetCount)
             .ok_or(RegistryError::NotInitialized)?;
         let end = start.saturating_add(limit).min(count);
-        let mut records = Vec::new(&env);
+        let mut records = Vec::<Val>::new(&env);
         let mut index = start;
         while index < end {
+            let index_key: Val = DataKey::AssetId(index).into_val(&env);
             let asset_id: BytesN<32> = env
                 .storage()
                 .persistent()
-                .get(&DataKey::AssetId(index))
+                .get(&index_key)
                 .ok_or(RegistryError::NotFound)?;
-            extend_persistent_ttl(&env, &DataKey::AssetId(index));
-            records.push_back(Self::get_asset(env.clone(), asset_id)?);
+            extend_persistent_ttl(&env, &index_key);
+            // Each asset entry already stores the encoded RegistryAssetRecord.
+            let key: Val = DataKey::Asset(asset_id).into_val(&env);
+            let record = env
+                .storage()
+                .persistent()
+                .get(&key)
+                .ok_or(RegistryError::NotFound)?;
+            extend_persistent_ttl(&env, &key);
+            records.push_back(record);
             index += 1;
         }
         extend_instance_ttl(&env);
-        Ok(records)
+        Ok(records.to_val().into_val(&env))
     }
 }
 
+fn transition_pool(
+    env: &Env,
+    asset_id: &BytesN<32>,
+    pool: &Address,
+    lifecycle: AssetLifecycle,
+) -> Result<(), RegistryError> {
+    pool.require_auth();
+    let key: Val = DataKey::Asset(asset_id.clone()).into_val(env);
+    let mut record: RegistryAssetRecord = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .ok_or(RegistryError::NotFound)?;
+    if record.funding_pool.as_ref() != Some(pool) {
+        return Err(RegistryError::WrongPool);
+    }
+    if record.lifecycle != AssetLifecycle::Open {
+        return Err(RegistryError::WrongLifecycle);
+    }
+
+    record.lifecycle = lifecycle;
+    env.storage().persistent().set(&key, &record);
+    extend_persistent_ttl(env, &key);
+    extend_instance_ttl(env);
+    Ok(())
+}
+
 fn validate_terms(env: &Env, terms: &RegistryAssetTerms) -> Result<(), RegistryError> {
+    let zero_hash = BytesN::from_array(env, &[0; 32]);
     if terms.target_principal <= 0
         || terms.token_decimals > 18
         || terms.fee_policy_version == 0
         || terms.deadline <= env.ledger().timestamp()
         || terms.fee_recipient == terms.supplier
         || terms.funding_fee_bps >= BASIS_POINTS
-        || is_zero_hash(&terms.deal_hash)
-        || is_zero_hash(&terms.snapshot_hash)
-        || is_zero_hash(&terms.document_root)
+        || terms.deal_hash == zero_hash
+        || terms.snapshot_hash == zero_hash
+        || terms.document_root == zero_hash
     {
         return Err(RegistryError::InvalidTerms);
     }
     Ok(())
-}
-
-fn is_zero_hash(value: &BytesN<32>) -> bool {
-    value.to_array().iter().all(|byte| *byte == 0)
 }
 
 fn read_admin(env: &Env) -> Result<Address, RegistryError> {
@@ -321,10 +328,7 @@ fn extend_instance_ttl(env: &Env) {
         .extend_ttl(INSTANCE_TTL_THRESHOLD, INSTANCE_TTL_EXTEND_TO);
 }
 
-fn extend_persistent_ttl<K>(env: &Env, key: &K)
-where
-    K: soroban_sdk::IntoVal<Env, soroban_sdk::Val>,
-{
+fn extend_persistent_ttl(env: &Env, key: &Val) {
     env.storage()
         .persistent()
         .extend_ttl(key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_EXTEND_TO);

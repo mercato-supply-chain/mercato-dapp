@@ -444,7 +444,7 @@ flowchart LR
 | `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS` | Platform Stellar address — `approver`, `releaseSigner`, `disputeResolver`, `platformAddress`; also receives 1% at investor funding |
 | `NEXT_PUBLIC_TRUSTLESSLINE_ADDRESS` | USDC trustline contract address for repayment escrow |
 | `NEXT_PUBLIC_TRUSTLESS_NETWORK` | `testnet` or `mainnet` |
-| `NEXT_PUBLIC_TRUSTLESS_WORK_API_KEY` | Trustless Work API key |
+| `TRUSTLESS_API_KEY` | Trustless Work API key |
 | `NEXT_PUBLIC_USDC_ISSUER` | Classic USDC issuer for investor→supplier direct payments |
 
 ### 5.3 Current Single-Investor Repayment Sequence
@@ -1116,7 +1116,7 @@ sequenceDiagram
 | `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Supabase anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server | Supabase service role key |
-| `NEXT_PUBLIC_TRUSTLESS_WORK_API_KEY` | Public | Trustless Work API key |
+| `TRUSTLESS_API_KEY` | Server | Trustless Work API key |
 | `NEXT_PUBLIC_TRUSTLESS_NETWORK` | Public | `testnet` or `mainnet` |
 | `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS` | Public | Platform Stellar address (fee recipient + repayment escrow roles) |
 | `NEXT_PUBLIC_TRUSTLESSLINE_ADDRESS` | Public | USDC trustline contract address for repayment escrow |

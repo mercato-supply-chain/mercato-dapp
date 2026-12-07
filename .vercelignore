@@ -1,0 +1,4 @@
+/mainnet.env
+/.env
+/.env*.local
+/target/
