@@ -5,10 +5,8 @@ use credit_protocol::{
     RegistryAssetTerms,
 };
 use soroban_sdk::{
-    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error,
-    token::Client as TokenClient,
-    vec, Address, BytesN, Env, IntoVal, Symbol, Val, Vec,
+    token::Client as TokenClient, Address, BytesN, Env, IntoVal, Val, Vec, I256,
 };
 
 const INSTANCE_TTL_THRESHOLD: u32 = 100_000;
@@ -17,7 +15,7 @@ const PERSISTENT_TTL_THRESHOLD: u32 = 100_000;
 const PERSISTENT_TTL_EXTEND_TO: u32 = 500_000;
 const MAX_POSITION_READ: u32 = 25;
 const MAX_REFUND_BATCH: u32 = 20;
-const BASIS_POINTS: i128 = 10_000;
+const BASIS_POINTS: i32 = 10_000;
 
 #[contract]
 pub struct CreditFunding;
@@ -200,11 +198,15 @@ struct ExcessRecoveryEvent {
 #[contractimpl]
 impl CreditFunding {
     pub fn __constructor(env: Env, registry: Address, asset_id: BytesN<32>) {
-        let record = CreditRegistryClient::new(&env, &registry).get_asset(&asset_id);
-        if record.lifecycle != RegistryLifecycle::Open || record.funding_pool.is_some() {
+        // The factory validates the frozen terms before deploying its pool.
+        // Calling get_asset here would re-enter the registry during deployment.
+        let expected_pool = env
+            .deployer()
+            .with_address(registry.clone(), asset_id.clone())
+            .deployed_address();
+        if expected_pool != env.current_contract_address() {
             panic_with_error!(&env, FundingError::InvalidConfiguration);
         }
-        validate_terms(&env, &record.terms);
 
         let state = PoolState {
             lifecycle: Lifecycle::Open,
@@ -231,7 +233,7 @@ impl CreditFunding {
     ) -> Result<u32, FundingError> {
         investor.require_auth();
         let record = require_registered_open(&env)?;
-        let config = record.terms.clone();
+        let config = record.terms;
         let mut state = read_state(&env)?;
 
         if state.lifecycle != Lifecycle::Open {
@@ -252,7 +254,7 @@ impl CreditFunding {
             return Err(FundingError::TargetExceeded);
         }
 
-        let position_key = DataKey::PositionForInvestor(investor.clone());
+        let position_key: Val = DataKey::PositionForInvestor(investor.clone()).into_val(&env);
         let existing_id: Option<u32> = env.storage().persistent().get(&position_key);
         let (position_id, mut position) = if let Some(id) = existing_id {
             let position = read_position(&env, id)?;
@@ -290,7 +292,7 @@ impl CreditFunding {
             .funded_principal
             .checked_add(principal_units)
             .ok_or(FundingError::ArithmeticOverflow)?;
-        let next_fee_total = calculate_fee(next_principal, config.funding_fee_bps)?;
+        let next_fee_total = calculate_fee(&env, next_principal, config.funding_fee_bps)?;
         let funding_fee_units = next_fee_total
             .checked_sub(state.funding_fees)
             .ok_or(FundingError::ArithmeticOverflow)?;
@@ -339,11 +341,12 @@ impl CreditFunding {
             &transfer_units,
         );
 
-        env.storage()
-            .persistent()
-            .set(&DataKey::Position(position_id), &position);
-        env.storage().persistent().set(&position_key, &position_id);
-        extend_persistent_ttl(&env, &DataKey::Position(position_id));
+        let key: Val = DataKey::Position(position_id).into_val(&env);
+        env.storage().persistent().set(&key, &position);
+        if existing_id.is_none() {
+            env.storage().persistent().set(&position_key, &position_id);
+        }
+        extend_persistent_ttl(&env, &key);
         extend_persistent_ttl(&env, &position_key);
         env.storage().instance().set(&DataKey::State, &state);
         extend_instance_ttl(&env);
@@ -385,7 +388,7 @@ impl CreditFunding {
 
         let registry = read_registry(&env)?;
         let pool = env.current_contract_address();
-        authorize_registry_transition(&env, &registry, "mark_settled", &record.asset_id);
+        // The registry authenticates its direct caller with pool.require_auth().
         CreditRegistryClient::new(&env, &registry).mark_settled(&record.asset_id, &pool);
 
         state.lifecycle = Lifecycle::Settled;
@@ -431,7 +434,6 @@ impl CreditFunding {
 
         let registry = read_registry(&env)?;
         let pool = env.current_contract_address();
-        authorize_registry_transition(&env, &registry, "mark_cancelled", &record.asset_id);
         CreditRegistryClient::new(&env, &registry).mark_cancelled(&record.asset_id, &pool);
 
         state.lifecycle = Lifecycle::Cancelled;
@@ -495,7 +497,8 @@ impl CreditFunding {
         if amount <= 0 {
             return Err(FundingError::InvalidAmount);
         }
-        let config = read_terms(&env)?;
+        let record = read_asset_record(&env)?;
+        let config = record.terms;
         let state = read_state(&env)?;
         config.excess_recipient.require_auth();
 
@@ -520,7 +523,7 @@ impl CreditFunding {
             &amount,
         );
         ExcessRecoveryEvent {
-            asset_id: read_asset_id(&env)?,
+            asset_id: record.asset_id,
             recipient: config.excess_recipient,
             amount,
         }
@@ -542,11 +545,9 @@ impl CreditFunding {
     pub fn position(env: Env, position_id: u32) -> Result<Position, FundingError> {
         let mut position = read_position(&env, position_id)?;
         let state = read_state(&env)?;
-        position.status = match state.lifecycle {
-            Lifecycle::Settled => PositionStatus::Settled,
-            Lifecycle::Cancelled => position.status,
-            Lifecycle::Open | Lifecycle::ReadyToSettle => position.status,
-        };
+        if state.lifecycle == Lifecycle::Settled {
+            position.status = PositionStatus::Settled;
+        }
         Ok(position)
     }
 
@@ -554,7 +555,7 @@ impl CreditFunding {
         env: Env,
         investor: Address,
     ) -> Result<Option<Position>, FundingError> {
-        let key = DataKey::PositionForInvestor(investor);
+        let key: Val = DataKey::PositionForInvestor(investor).into_val(&env);
         let id: Option<u32> = env.storage().persistent().get(&key);
         if let Some(position_id) = id {
             extend_persistent_ttl(&env, &key);
@@ -580,7 +581,11 @@ impl CreditFunding {
         let mut result = Vec::new(&env);
         let mut position_id = start_position_id;
         while position_id < end {
-            result.push_back(Self::position(env.clone(), position_id)?);
+            let mut position = read_position(&env, position_id)?;
+            if state.lifecycle == Lifecycle::Settled {
+                position.status = PositionStatus::Settled;
+            }
+            result.push_back(position);
             position_id += 1;
         }
         Ok(result)
@@ -615,11 +620,10 @@ fn refund_position(env: &Env, investor: Address, position_id: u32) -> Result<i12
         .ok_or(FundingError::Insolvent)?;
     position.status = PositionStatus::Refunded;
 
-    env.storage()
-        .persistent()
-        .set(&DataKey::Position(position_id), &position);
+    let key: Val = DataKey::Position(position_id).into_val(env);
+    env.storage().persistent().set(&key, &position);
     env.storage().instance().set(&DataKey::State, &state);
-    extend_persistent_ttl(env, &DataKey::Position(position_id));
+    extend_persistent_ttl(env, &key);
     extend_instance_ttl(env);
     TokenClient::new(env, &config.token).transfer(
         &env.current_contract_address(),
@@ -628,7 +632,7 @@ fn refund_position(env: &Env, investor: Address, position_id: u32) -> Result<i12
     );
 
     RefundEvent {
-        asset_id: read_asset_id(env)?,
+        asset_id: position.registry_asset_id.clone(),
         position_id,
         investor: position.investor.clone(),
         principal_units: position.principal_units,
@@ -647,17 +651,13 @@ fn refund_position(env: &Env, investor: Address, position_id: u32) -> Result<i12
     Ok(refund_amount)
 }
 
-fn calculate_fee(principal_units: i128, fee_bps: u32) -> Result<i128, FundingError> {
-    let rate = i128::from(fee_bps);
-    let whole = (principal_units / BASIS_POINTS)
-        .checked_mul(rate)
-        .ok_or(FundingError::ArithmeticOverflow)?;
-    let remainder = (principal_units % BASIS_POINTS)
-        .checked_mul(rate)
-        .ok_or(FundingError::ArithmeticOverflow)?
-        / BASIS_POINTS;
-    whole
-        .checked_add(remainder)
+fn calculate_fee(env: &Env, principal_units: i128, fee_bps: u32) -> Result<i128, FundingError> {
+    // Widen before multiplying so the cumulative fee rounds down just once,
+    // including for principals near i128::MAX.
+    I256::from_i128(env, principal_units)
+        .mul(&I256::from_i128(env, i128::from(fee_bps)))
+        .div(&I256::from_i32(env, BASIS_POINTS))
+        .to_i128()
         .ok_or(FundingError::ArithmeticOverflow)
 }
 
@@ -705,47 +705,8 @@ fn require_registered_open(env: &Env) -> Result<RegistryAssetRecord, FundingErro
     Ok(record)
 }
 
-fn validate_terms(env: &Env, terms: &RegistryAssetTerms) {
-    if terms.target_principal <= 0
-        || terms.deadline <= env.ledger().timestamp()
-        || terms.fee_policy_version == 0
-        || terms.token_decimals > 18
-        || terms.supplier == env.current_contract_address()
-        || terms.fee_recipient == terms.supplier
-        || terms.fee_recipient == env.current_contract_address()
-        || terms.excess_recipient == env.current_contract_address()
-    {
-        panic_with_error!(env, FundingError::InvalidConfiguration);
-    }
-    if terms.funding_fee_bps >= BASIS_POINTS as u32 {
-        panic_with_error!(env, FundingError::InvalidFeePolicy);
-    }
-    if TokenClient::new(env, &terms.token).decimals() != terms.token_decimals {
-        panic_with_error!(env, FundingError::WrongTokenDecimals);
-    }
-}
-
-fn authorize_registry_transition(
-    env: &Env,
-    registry: &Address,
-    function: &str,
-    asset_id: &BytesN<32>,
-) {
-    let pool = env.current_contract_address();
-    let args: Vec<Val> = vec![env, asset_id.into_val(env), pool.into_val(env)];
-    let invoke = InvokerContractAuthEntry::Contract(SubContractInvocation {
-        context: ContractContext {
-            contract: registry.clone(),
-            fn_name: Symbol::new(env, function),
-            args,
-        },
-        sub_invocations: Vec::new(env),
-    });
-    env.authorize_as_current_contract(vec![env, invoke]);
-}
-
 fn read_position(env: &Env, position_id: u32) -> Result<Position, FundingError> {
-    let key = DataKey::Position(position_id);
+    let key: Val = DataKey::Position(position_id).into_val(env);
     let position = env
         .storage()
         .persistent()
@@ -761,10 +722,7 @@ fn extend_instance_ttl(env: &Env) {
         .extend_ttl(INSTANCE_TTL_THRESHOLD, INSTANCE_TTL_EXTEND_TO);
 }
 
-fn extend_persistent_ttl<K>(env: &Env, key: &K)
-where
-    K: soroban_sdk::IntoVal<Env, soroban_sdk::Val>,
-{
+fn extend_persistent_ttl(env: &Env, key: &Val) {
     env.storage()
         .persistent()
         .extend_ttl(key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_EXTEND_TO);

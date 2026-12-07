@@ -1,7 +1,5 @@
 export {
   TrustlessWorkProvider,
-  TRUSTLESS_BASE_URL,
-  TRUSTLESS_API_KEY,
   MERCATO_PLATFORM_ADDRESS,
 } from './config'
 export { signTransaction, NETWORK_PASSPHRASE } from './wallet-kit'

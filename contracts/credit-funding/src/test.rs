@@ -146,7 +146,11 @@ fn fixture_with_target(balance_a: i128, balance_b: i128, target: i128) -> Fixtur
         funding_pool: None,
     };
     let registry = env.register(TestRegistry, (record,));
-    let pool = env.register(CreditFunding, (&registry, &asset_id));
+    let pool = env
+        .deployer()
+        .with_address(registry.clone(), asset_id.clone())
+        .deployed_address();
+    env.register_at(&pool, CreditFunding, (&registry, &asset_id));
     TestRegistryClient::new(&env, &registry).bind_pool(&pool);
 
     Fixture {
@@ -396,4 +400,18 @@ fn contribution_after_deadline_is_rejected_without_changing_funding_state() {
     assert_call_fails(funding.try_contribute(&f.investor_a, &100, &1, &nonce_ref(&f.env, 1)));
     assert_eq!(funding.pool().state.position_count, 0);
     assert_eq!(funding.pool().state.funded_principal, 0);
+}
+
+#[test]
+fn cumulative_fee_rounds_down_across_the_full_principal_range() {
+    let env = Env::new_with_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    });
+    for principal in [0, 1, 9999, 10_000, 10_001, i128::MAX] {
+        for bps in [0u32, 1, 100, 9999] {
+            let rate = i128::from(bps);
+            let expected = (principal / 10_000) * rate + ((principal % 10_000) * rate) / 10_000;
+            assert_eq!(calculate_fee(&env, principal, bps), Ok(expected));
+        }
+    }
 }
