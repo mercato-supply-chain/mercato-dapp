@@ -73,7 +73,8 @@ export function UserNav({ user, profile, onLogout, wallet, variant }: UserNavPro
   }
 
   const name = displayName(profile, user.email)
-  const shortName = name.split(' ')[0] || name
+  const accountLabel = name || t('nav.account')
+  const shortName = name ? name.split(' ')[0] || name : accountLabel
 
   if (variant === 'desktop') {
     const userTrigger = (
@@ -84,7 +85,7 @@ export function UserNav({ user, profile, onLogout, wallet, variant }: UserNavPro
         className="h-10 gap-2 rounded-full pl-1 pr-2 hover:bg-muted/60"
       >
         <UserAvatar
-          name={name || '?'}
+          name={accountLabel}
           userType={profile?.user_type}
           avatarUrl={profile?.avatar_url}
           size="sm"

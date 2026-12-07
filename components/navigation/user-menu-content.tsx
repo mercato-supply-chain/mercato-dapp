@@ -29,6 +29,7 @@ import {
   isUserMenuItemActive,
   type UserMenuItem,
 } from '@/lib/navigation/user-menu-model'
+import { visibleAccountEmail } from '@/lib/profile/account-email'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +37,13 @@ const EXPLORER_NETWORK =
   process.env.NEXT_PUBLIC_TRUSTLESS_NETWORK === 'mainnet' ? 'public' : 'testnet'
 
 export function displayName(profile: NavProfile | null, email?: string) {
-  return profile?.full_name || profile?.contact_name || profile?.company_name || email || ''
+  return (
+    profile?.full_name ||
+    profile?.contact_name ||
+    profile?.company_name ||
+    visibleAccountEmail(email) ||
+    ''
+  )
 }
 
 type UserMenuContentProps = {
@@ -60,6 +67,8 @@ export function UserMenuHeader({
 }) {
   const { t } = useI18n()
   const name = displayName(profile, user.email)
+  const title = name || t('nav.account')
+  const email = visibleAccountEmail(user.email)
   const userType = profile?.user_type
   const theme = userType ? getRoleTheme(userType) : null
 
@@ -67,14 +76,16 @@ export function UserMenuHeader({
     <div className={cn('px-3 py-3', className)}>
       <div className="flex items-start gap-3">
         <UserAvatar
-          name={name || user.email || '?'}
+          name={title}
           userType={userType}
           avatarUrl={profile?.avatar_url}
           size="md"
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold leading-tight">{name || user.email}</p>
-          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+          <p className="truncate text-sm font-semibold leading-tight">{title}</p>
+          {email && email !== title ? (
+            <p className="truncate text-xs text-muted-foreground">{email}</p>
+          ) : null}
           {userType && (
             <span
               className={cn(

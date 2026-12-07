@@ -3,6 +3,7 @@
 import { Mail } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { localizedUserType } from '@/components/navigation/user-avatar'
+import { visibleAccountEmail } from '@/lib/profile/account-email'
 import { useI18n } from '@/lib/i18n/provider'
 
 type SettingsAccountCardProps = {
@@ -12,6 +13,7 @@ type SettingsAccountCardProps = {
 
 export function SettingsAccountCard({ email, userType }: SettingsAccountCardProps) {
   const { t } = useI18n()
+  const shownEmail = visibleAccountEmail(email)
 
   return (
     <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
@@ -22,10 +24,14 @@ export function SettingsAccountCard({ email, userType }: SettingsAccountCardProp
         <div>
           <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <Mail className="h-3.5 w-3.5" aria-hidden />
-            {t('settings.accountEmail')}
+            {shownEmail ? t('settings.accountEmail') : t('settings.embeddedSignInLabel')}
           </dt>
-          <dd className="mt-1 truncate text-sm font-medium">{email}</dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t('settings.emailLockedHint')}</p>
+          <dd className="mt-1 truncate text-sm font-medium">
+            {shownEmail ?? t('settings.embeddedSignIn')}
+          </dd>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {shownEmail ? t('settings.emailLockedHint') : t('settings.embeddedSignInHint')}
+          </p>
         </div>
         <div>
           <dt className="text-xs font-medium text-muted-foreground">{t('settings.userTypeLabel')}</dt>
