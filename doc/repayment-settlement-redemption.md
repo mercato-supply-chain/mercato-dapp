@@ -1,4 +1,4 @@
-# Deliverable 3 — Repayment allocation, settlement, redemption, and the end-to-end lifecycle
+# Repayment allocation, settlement, redemption, and the end-to-end lifecycle
 
 This document describes how money moves through Mercato, who does each step, and how an opted-in credit deal is allocated, settled, and redeemed. It is written from the running code. Companion documents: [how-money-moves.md](./how-money-moves.md) (screen-by-screen), [rwa-architecture.md](./rwa-architecture.md) (schema and commitments), [rwa-repayment-capability.md](./rwa-repayment-capability.md) (Trustless Work boundary).
 
