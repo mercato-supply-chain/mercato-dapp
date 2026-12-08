@@ -21,6 +21,24 @@ const operations = new Map<string, 'public' | 'user' | 'admin'>([
 
 type Context = { params: Promise<{ path: string[] }> }
 
+async function trustlessErrorMessage(response: Response): Promise<string> {
+  const fallback = 'Trustless Work rejected the request'
+  const text = await response.text()
+  if (!text.trim()) return fallback
+  try {
+    const body = JSON.parse(text) as { message?: unknown; error?: unknown }
+    const message = [body.message, body.error].find(
+      (value): value is string => typeof value === 'string' && value.trim().length > 0,
+    )
+    if (message) return message.replace(/\s+/g, ' ').trim().slice(0, 300)
+  } catch {
+    // Trustless Work sometimes returns plain text.
+  }
+  const plain = text.replace(/\s+/g, ' ').trim()
+  if (!plain || plain.startsWith('<')) return fallback
+  return plain.slice(0, 300)
+}
+
 async function forward(request: NextRequest, context: Context) {
   const { path } = await context.params
   const endpoint = path.join('/')
@@ -60,7 +78,10 @@ async function forward(request: NextRequest, context: Context) {
       cache: 'no-store',
     })
     if (!response.ok) {
-      return Response.json({ error: 'Trustless Work rejected the request' }, { status: response.status })
+      return Response.json(
+        { error: await trustlessErrorMessage(response) },
+        { status: response.status },
+      )
     }
     return Response.json(await response.json(), { status: response.status, headers: { 'Cache-Control': 'no-store' } })
   } catch {
