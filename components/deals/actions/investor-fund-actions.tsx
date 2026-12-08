@@ -17,7 +17,7 @@ import type { Deal } from '@/lib/types'
 import type { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/lib/format'
 import { useI18n } from '@/lib/i18n/provider'
-import { MERCATO_PLATFORM_ADDRESS } from '@/lib/trustless/config'
+import { MERCATO_FEE_ADDRESS } from '@/lib/trustless/config'
 import { investorFundingTotal } from '@/lib/deals/fees'
 import { usePollarSession } from '@/providers/pollar-provider'
 import { useWallet } from '@/hooks/use-wallet'
@@ -246,7 +246,7 @@ export function InvestorFundActions({
       toast.error(t('dealDetail.toastSupplierAddressMissing'))
       return
     }
-    if (!MERCATO_PLATFORM_ADDRESS) {
+    if (!MERCATO_FEE_ADDRESS) {
       toast.error(t('createDeal.platformMissing'))
       return
     }
@@ -273,7 +273,7 @@ export function InvestorFundActions({
         const unsignedXdr = await buildUsdcSplitPaymentXdr({
           sourceAddress: walletAddress,
           supplierAddress: deal.supplierAddress,
-          platformAddress: MERCATO_PLATFORM_ADDRESS,
+          platformAddress: MERCATO_FEE_ADDRESS,
           principal,
         })
 

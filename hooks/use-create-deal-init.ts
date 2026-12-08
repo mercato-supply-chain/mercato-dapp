@@ -1,21 +1,38 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import type { SupplierProductRow } from '@/app/create-deal/types'
+import { payableSupplierAddress } from '@/lib/deals/order-fields'
+import type { PayableSupplier } from '@/app/create-deal/types'
+
+type CompanyRow = {
+  id: string
+  company_name: string | null
+  bio: string | null
+  address: string | null
+  logo_url: string | null
+  sector: string | null
+  country: string | null
+  verified: boolean | null
+}
 
 export function useCreateDealInit(options?: { redirectIfUnauthenticated?: boolean }) {
   const redirectIfUnauthenticated = options?.redirectIfUnauthenticated !== false
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const [userId, setUserId] = useState<string | null>(null)
-  const [supplierProducts, setSupplierProducts] = useState<SupplierProductRow[]>([])
+  const [suppliers, setSuppliers] = useState<PayableSupplier[]>([])
   const [isReady, setIsReady] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
+
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (cancelled) return
       if (!user) {
         if (redirectIfUnauthenticated) {
           router.push('/auth/login')
@@ -24,40 +41,45 @@ export function useCreateDealInit(options?: { redirectIfUnauthenticated?: boolea
         return
       }
       setUserId(user.id)
-      let products: SupplierProductRow[] = []
-      try {
-        const res = await fetch('/api/catalog?page=1&pageSize=50')
-        if (res.ok) {
-          const json: unknown = await res.json()
-          if (json && typeof json === 'object' && 'data' in json) {
-            const rows = (json as { data?: unknown }).data
-            if (Array.isArray(rows)) {
-              products = rows as SupplierProductRow[]
-            }
-          } else if (Array.isArray(json)) {
-            products = json as SupplierProductRow[]
-          }
-        }
-      } catch {
-        // fallback: load via client (requires RLS policy supplier_products_select_all)
+
+      const { data, error } = await supabase
+        .from('supplier_companies')
+        .select('id, company_name, bio, address, logo_url, sector, country, verified')
+        .order('company_name')
+
+      if (cancelled) return
+      if (error) {
+        console.error('[useCreateDealInit] suppliers', error)
+        setSuppliers([])
+        setIsReady(true)
+        return
       }
-      if (products.length === 0) {
-        const productsResult = await supabase
-          .from('supplier_products')
-          .select(
-            'id, supplier_id, name, category, price_per_unit, description, image_url, sku, unit, stock_quantity, reserved_quantity, reorder_point, supplier:supplier_companies(id, company_name, logo_url)'
-          )
-          .order('category')
-          .order('name')
-          .range(0, 49)
-        // Untyped Supabase select — normalize to the catalog row contract.
-        products = ((productsResult.data ?? []) as unknown as SupplierProductRow[])
-      }
-      setSupplierProducts(products)
+
+      const payable = ((data ?? []) as CompanyRow[]).flatMap((row) => {
+        const address = payableSupplierAddress(row.address)
+        if (!address) return []
+        return [
+          {
+            id: row.id,
+            company_name: row.company_name?.trim() || 'Supplier',
+            bio: row.bio?.trim() || null,
+            address,
+            logo_url: row.logo_url,
+            sector: row.sector,
+            country: row.country,
+            verified: Boolean(row.verified),
+          },
+        ]
+      })
+      setSuppliers(payable)
       setIsReady(true)
     }
-    init()
+
+    void init()
+    return () => {
+      cancelled = true
+    }
   }, [redirectIfUnauthenticated, router, supabase])
 
-  return { userId, supplierProducts, isReady }
+  return { userId, suppliers, isReady }
 }

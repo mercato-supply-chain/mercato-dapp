@@ -206,28 +206,6 @@ export async function getDashboardData(
         pendingDeliveries,
       }
 
-      const companyForCard =
-        filterByCompany ?? (supplierCompanies.length === 1 ? supplierCompanies[0].id : null)
-      if (companyForCard) {
-        const productsRes = await supabase
-          .from('supplier_products')
-          .select('id, name, category, image_url')
-          .eq('supplier_id', companyForCard)
-        const productList = unwrap('supplier.products', productsRes) ?? []
-        const categories = [
-          ...new Set(productList.map((p) => (p as { category: string }).category).filter(Boolean)),
-        ]
-        const productNames = productList.map((p) => (p as { name: string }).name).filter(Boolean)
-        const items = productList.map((p) => {
-          const row = p as { id: string; name: string; image_url?: string | null }
-          return {
-            id: row.id,
-            name: row.name,
-            image_url: row.image_url ?? null,
-          }
-        })
-        supplierProductsForCard = { categories, products: productNames, items }
-      }
     }
   } else if (userType === 'admin') {
     const vaultConfigured = Boolean(

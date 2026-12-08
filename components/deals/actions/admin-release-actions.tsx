@@ -9,10 +9,7 @@ import type { Deal } from '@/lib/types'
 import { formatCurrency } from '@/lib/format'
 import { useI18n } from '@/lib/i18n/provider'
 import { useWallet } from '@/hooks/use-wallet'
-import {
-  canWalletSignSorobanTx,
-  getWalletCapabilityLimitation,
-} from '@/lib/mercato-wallet'
+import { canWalletSignEscrowTx } from '@/lib/mercato-wallet'
 import { useRepaymentEscrow } from '@/hooks/use-repayment-escrow'
 import { useOptionalDealRepaymentController } from '@/components/deals/deal-repayment-panel'
 import {
@@ -56,8 +53,7 @@ export function AdminReleaseActions({
     status,
   )
 
-  const canSignSoroban = canWalletSignSorobanTx(provider)
-  const capabilityWarning = isConnected ? getWalletCapabilityLimitation(provider) : null
+  const canSignEscrow = canWalletSignEscrowTx(provider)
 
   const approveAndReleaseMilestone = controller
     ? controller.escrow.approveAndReleaseMilestone
@@ -95,8 +91,8 @@ export function AdminReleaseActions({
 
   const handleRelease = async () => {
     if (!walletInfo?.address || !deal.escrowAddress || !currentMilestone) return
-    if (!canSignSoroban) {
-      if (capabilityWarning) toast.error(capabilityWarning)
+    if (!canSignEscrow) {
+      toast.error(t('dealDetail.repaymentWalletRequired'))
       return
     }
     await runTask(async () => {
@@ -119,8 +115,8 @@ export function AdminReleaseActions({
 
   const handleAddMilestone = async () => {
     if (!walletInfo?.address || !deal.escrowAddress) return
-    if (!canSignSoroban) {
-      if (capabilityWarning) toast.error(capabilityWarning)
+    if (!canSignEscrow) {
+      toast.error(t('dealDetail.repaymentWalletRequired'))
       return
     }
     const parsed = Number.parseFloat(addAmount || String(remainingToSchedule))
@@ -151,15 +147,11 @@ export function AdminReleaseActions({
 
   return (
     <>
-      {capabilityWarning && (canRelease || (canAddMilestone && remainingToSchedule > 0)) ? (
-        <p className="text-xs text-muted-foreground">{capabilityWarning}</p>
-      ) : null}
-
       {canRelease ? (
         <Button
           type="button"
           onClick={handleRelease}
-          disabled={working || !isConnected || !canSignSoroban}
+          disabled={working || !isConnected || !canSignEscrow}
           className="w-full"
         >
           {working
@@ -193,7 +185,7 @@ export function AdminReleaseActions({
             type="button"
             variant="outline"
             onClick={handleAddMilestone}
-            disabled={working || !isConnected || !canSignSoroban}
+            disabled={working || !isConnected || !canSignEscrow}
             className="w-full"
           >
             {working

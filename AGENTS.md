@@ -29,7 +29,8 @@ Read documents in this order depending on your task:
 | **[env.sample](env.sample)** | Complete environment variable list |
 | **[doc/rwa-architecture.md](doc/rwa-architecture.md)** | Credit-asset schema, allowed state edges, issuance → contribute → settle → redeem |
 | **[doc/how-money-moves.md](doc/how-money-moves.md)** | Which screen calls which contract, and which calls have no screen |
-| **[doc/deliverable-3-repayment-settlement-redemption.md](doc/deliverable-3-repayment-settlement-redemption.md)** | Repayment allocation, supplier settlement, investor redemption, and both end-to-end lifecycles |
+| **[doc/repayment-settlement-redemption.md](doc/repayment-settlement-redemption.md)** | Repayment allocation, supplier settlement, investor redemption, and both end-to-end lifecycles |
+| **[doc/rwa-mainnet-deployment.md](doc/rwa-mainnet-deployment.md)** | Mainnet registry contract id, admin, USDC SAC, WASM hashes, and deploy transactions |
 | **[doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)** | Testnet contract ids and tx hashes. Lifecycle tables under that deploy record are a template. |
 | **[lib/anchors/README.md](lib/anchors/README.md)** | Fiat ramp anchor interface and provider clients |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | Branch policy (`develop`), PR expectations, Drips Wave |
@@ -131,7 +132,7 @@ Use this path only when `deals.rwa_opted_in` is true and `RWA_ENABLED=true`. Def
 
 Issuance identity is `network:registry_contract:asset_id`. Asset id, deal hash, snapshot hash, and document root are SHA-256 values from `lib/rwa/bindings.ts` and `lib/rwa/commitment.ts`. Registry terms store `deal_hash`, `snapshot_hash`, and `document_root` (`contracts/credit-protocol`).
 
-Signing: `RWA_REGISTRY_ADMIN_ADDRESS` must sign issuance and must be the registry constructor admin. Investors sign `contribute`. Platform fee recipient is `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`.
+Signing: `RWA_REGISTRY_ADMIN_ADDRESS` must sign issuance and must be the registry constructor admin. Investors sign `contribute`. The 1% fee recipient is `NEXT_PUBLIC_MERCATO_FEE_ADDRESS` (falls back to `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`). That address is not an escrow role.
 
 Testnet deployment (public ids; secret stays in the local Stellar CLI identity `mercato-rwa-testnet`):
 
@@ -313,7 +314,7 @@ doc/                    # Architecture docs
 Required for core flows:
 
 - **Supabase:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-- **Trustless Work:** `TRUSTLESS_API_KEY`, `NEXT_PUBLIC_TRUSTLESS_NETWORK`, `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`, `NEXT_PUBLIC_TRUSTLESSLINE_ADDRESS`
+- **Trustless Work:** `TRUSTLESS_API_KEY`, `NEXT_PUBLIC_TRUSTLESS_NETWORK`, `NEXT_PUBLIC_MERCATO_FEE_ADDRESS`, `NEXT_PUBLIC_TRUSTLESSLINE_ADDRESS`. Escrow roles are the admin wallet that creates the escrow.
 - **USDC (classic):** `NEXT_PUBLIC_USDC_ISSUER` (optional; network defaults)
 
 Opt-in features:

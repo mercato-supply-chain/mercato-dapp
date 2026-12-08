@@ -7,6 +7,7 @@ import {
   buildStartDisputePayload,
   contractIdFromSendResult,
   planAddMilestone,
+  rolesFromIndexerEscrow,
   planRepaymentDeploy,
   repaymentDueAtIso,
   requireUnsigned,
@@ -124,9 +125,6 @@ export function createRepaymentEscrowCommands(deps: RepaymentEscrowCommandDeps) 
   async function deployRepaymentEscrow(
     params: DeployRepaymentParams,
   ): Promise<{ contractId: string }> {
-    if (!deps.config.platformAddress) {
-      throw new Error('Platform address not configured')
-    }
     if (!deps.config.trustline.address) {
       throw new Error('USDC trustline not configured')
     }
@@ -142,7 +140,7 @@ export function createRepaymentEscrowCommands(deps: RepaymentEscrowCommandDeps) 
         dealId: params.dealId,
         productName: params.productName,
         signer: params.adminAddress,
-        roles: deps.config.roles(),
+        roles: deps.config.roles(params.adminAddress),
         trustline: deps.config.trustline,
       })
     } else {
@@ -170,7 +168,7 @@ export function createRepaymentEscrowCommands(deps: RepaymentEscrowCommandDeps) 
       planned = planRepaymentDeploy({
         params,
         investorAddress: investor,
-        roles: deps.config.roles(),
+        roles: deps.config.roles(params.adminAddress),
         trustline: deps.config.trustline,
       })
     }
@@ -304,9 +302,6 @@ export function createRepaymentEscrowCommands(deps: RepaymentEscrowCommandDeps) 
   }
 
   async function addRepaymentMilestone(params: AddMilestoneParams) {
-    if (!deps.config.platformAddress) {
-      throw new Error('Platform address not configured')
-    }
     const escrow = await deps.indexer.getByContractId(params.contractId)
     if (!escrow) throw new Error('Escrow not found in indexer')
 
@@ -323,7 +318,7 @@ export function createRepaymentEscrowCommands(deps: RepaymentEscrowCommandDeps) 
       escrow,
       totalGrossed,
       investorAddress: investor,
-      roles: deps.config.roles(),
+      roles: rolesFromIndexerEscrow(escrow) ?? deps.config.roles(params.adminAddress),
     })
 
     const updateResponse = await deps.builder.updateEscrow(

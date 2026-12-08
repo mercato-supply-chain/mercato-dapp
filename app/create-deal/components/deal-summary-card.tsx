@@ -2,7 +2,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatPercent, formatUSDC } from '@/lib/format'
-import { ProductImage } from '@/components/media/product-image'
 import { SupplierLogo } from '@/components/suppliers/supplier-logo'
 import type { CreateDealFormData } from '../types'
 import { useI18n } from '@/lib/i18n/provider'
@@ -10,7 +9,6 @@ import { useI18n } from '@/lib/i18n/provider'
 interface DealSummaryCardProps {
   formData: Pick<CreateDealFormData, 'supplierName' | 'term' | 'fundingWindowDays'>
   productName: string
-  productImageUrl?: string | null
   supplierLogoUrl?: string | null
   totalAmount: number
   fundingTotal: number
@@ -23,7 +21,6 @@ interface DealSummaryCardProps {
 export function DealSummaryCard({
   formData,
   productName,
-  productImageUrl,
   supplierLogoUrl,
   totalAmount,
   fundingTotal,
@@ -40,14 +37,9 @@ export function DealSummaryCard({
         <CardTitle>{t('createDeal.summaryTitle')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-start gap-3">
-          {productImageUrl ? (
-            <ProductImage imageUrl={productImageUrl} alt={productName || 'Product'} size="sm" />
-          ) : null}
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-muted-foreground">{t('createDeal.summaryProduct')}</p>
-            <p className="font-medium">{productName || t('createDeal.summaryNotSet')}</p>
-          </div>
+        <div>
+          <p className="text-sm text-muted-foreground">{t('createDeal.summaryProduct')}</p>
+          <p className="font-medium">{productName.trim() || t('createDeal.summaryNotSet')}</p>
         </div>
         <div>
           <p className="text-sm text-muted-foreground">{t('createDeal.summarySupplierReceives')}</p>

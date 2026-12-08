@@ -119,9 +119,10 @@ export type EscrowTrustline = {
 }
 
 export interface RepaymentEscrowConfig {
+  /** Classic 1% fee destination. Not an escrow role. */
   platformAddress: string
   trustline: EscrowTrustline
-  roles: () => RepaymentEscrowRoles
+  roles: (signer: string) => RepaymentEscrowRoles
 }
 
 export interface EscrowBuilder {

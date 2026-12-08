@@ -20,8 +20,25 @@ export type RevalidationResult =
   | { readonly status: 'unchanged' }
   | { readonly status: 'stale'; readonly changedFields: readonly StaleFieldDiff[] }
 
+const ESCROW_READY_DEAL_STATUSES = new Set(['funded', 'in_progress'])
+const ESCROW_READY_REPAYMENT_STATUSES = new Set(['none', 'order_confirmed'])
+
+/** Funded deals can open a repayment escrow before anyone confirms shipment. */
+export function isRepaymentEscrowCreatable(input: {
+  dealStatus: string | null
+  repaymentStatus: string | null
+  escrowContractAddress: string | null
+}): boolean {
+  return (
+    ESCROW_READY_DEAL_STATUSES.has(input.dealStatus ?? '') &&
+    ESCROW_READY_REPAYMENT_STATUSES.has(input.repaymentStatus ?? '') &&
+    !input.escrowContractAddress
+  )
+}
+
 export type AuthoritativeRepaymentSnapshot = {
   readonly dealId: string
+  readonly dealStatus: string | null
   readonly repaymentStatus: string | null
   readonly escrowContractAddress: string | null
   readonly investorAddress: string | null
@@ -53,9 +70,13 @@ export function buildAuthoritativeSnapshot(
 
   return {
     dealId: row.id,
+    dealStatus: row.status ?? null,
     repaymentStatus: row.repayment_status ?? null,
     escrowContractAddress: row.escrow_contract_address ?? null,
-    investorAddress: row.investor?.address?.trim() ?? null,
+    investorAddress:
+      row.investor?.address?.trim() ||
+      row.investor?.stellar_public_key?.trim() ||
+      null,
     principal,
     aprPercent,
     termDays,
@@ -78,11 +99,17 @@ export function compareAuthoritativeSnapshot(
 ): readonly StaleFieldDiff[] {
   const diffs: StaleFieldDiff[] = []
 
-  if (snapshot.repaymentStatus !== 'order_confirmed') {
+  if (
+    !isRepaymentEscrowCreatable({
+      dealStatus: snapshot.dealStatus,
+      repaymentStatus: snapshot.repaymentStatus,
+      escrowContractAddress: snapshot.escrowContractAddress,
+    })
+  ) {
     diffs.push({
       field: 'deal.repayment_status',
-      reviewed: 'order_confirmed',
-      authoritative: snapshot.repaymentStatus ?? '',
+      reviewed: 'funded',
+      authoritative: `${snapshot.dealStatus ?? ''}/${snapshot.repaymentStatus ?? ''}`,
     })
   }
 
@@ -131,14 +158,6 @@ export function compareAuthoritativeSnapshot(
       field: 'config.network',
       reviewed: draft.network,
       authoritative: config.network,
-    })
-  }
-
-  if (draft.roles.platformAddress !== config.platformAddress) {
-    diffs.push({
-      field: 'config.platform_address',
-      reviewed: draft.roles.platformAddress,
-      authoritative: config.platformAddress,
     })
   }
 

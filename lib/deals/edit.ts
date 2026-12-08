@@ -1,5 +1,5 @@
 import type { Deal } from '@/lib/types'
-import type { CreateDealFormData, SupplierProductRow } from '@/app/create-deal/types'
+import type { CreateDealFormData } from '@/app/create-deal/types'
 
 type EditableDeal = Pick<
   Deal,
@@ -8,11 +8,10 @@ type EditableDeal = Pick<
   | 'investorId'
   | 'fundedAt'
   | 'pymeId'
-  | 'productId'
   | 'productName'
   | 'quantity'
+  | 'priceUSDC'
   | 'description'
-  | 'category'
   | 'supplier'
   | 'supplierId'
   | 'term'
@@ -38,36 +37,19 @@ export function canEditDeal(
   return opts.isAdmin || opts.isPyme
 }
 
-/** Match catalog product by supplier + name for prefilling the edit form. */
-export function findCatalogProductForDeal(
-  deal: Pick<Deal, 'supplierId' | 'productName'>,
-  products: SupplierProductRow[],
-): SupplierProductRow | undefined {
-  if (!deal.supplierId || !deal.productName) return undefined
-  return products.find(
-    (p) => p.supplier_id === deal.supplierId && p.name === deal.productName,
-  )
-}
-
-export function dealToFormData(
-  deal: EditableDeal,
-  products: SupplierProductRow[],
-): CreateDealFormData {
-  const byId = deal.productId
-    ? products.find((p) => p.id === deal.productId)
-    : undefined
-  const matched = byId ?? findCatalogProductForDeal(deal, products)
-  const supplierProduct = products.find((p) => p.supplier_id === deal.supplierId)
-  const supplierContact = ''
+export function dealToFormData(deal: EditableDeal): CreateDealFormData {
+  const unitPrice =
+    deal.quantity > 0 && deal.priceUSDC > 0
+      ? String(Math.round((deal.priceUSDC / deal.quantity) * 100) / 100)
+      : ''
 
   return {
-    category: deal.category ?? matched?.category ?? '',
     supplierId: deal.supplierId ?? '',
-    supplierName: deal.supplier || supplierProduct?.supplier?.company_name || '',
-    supplierContact,
-    productId: matched?.id ?? '',
+    supplierName: deal.supplier || '',
+    productName: deal.productName || '',
     description: deal.description ?? '',
     quantity: deal.quantity > 0 ? String(deal.quantity) : '',
+    unitPrice,
     term: deal.term > 0 ? String(deal.term) : '60',
     fundingWindowDays:
       deal.fundingWindowDays && deal.fundingWindowDays > 0

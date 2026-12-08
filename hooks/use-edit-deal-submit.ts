@@ -6,14 +6,14 @@ interface EditDealParams {
   dealId: string
   userId: string | null
   isAdmin: boolean
-  productId: string
   supplierId: string
+  productName: string
   description: string
   productQuantity: number
+  unitPrice: number
   termDays: number
   yieldBonusApr: number
   supplierName: string
-  supplierContact: string | null
   fundingWindowDays: number
   previousFundingWindowDays?: number | null
 }
@@ -30,21 +30,21 @@ export function useEditDealSubmit() {
 
     try {
       if (!params.userId) return { ok: false, error: 'User not authenticated' }
-      if (!params.productId) throw new Error('Product is required')
+      if (!params.productName.trim()) throw new Error('Product is required')
 
       const response = await fetch('/api/deals/update', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           dealId: params.dealId,
-          productId: params.productId,
           supplierId: params.supplierId,
+          productName: params.productName,
           quantity: params.productQuantity,
+          unitPrice: params.unitPrice,
           termDays: params.termDays,
           fundingWindowDays: params.fundingWindowDays,
           description: params.description,
           supplierName: params.supplierName,
-          supplierContact: params.supplierContact,
           yieldBonusApr: params.yieldBonusApr,
           previousFundingWindowDays: params.previousFundingWindowDays,
         }),

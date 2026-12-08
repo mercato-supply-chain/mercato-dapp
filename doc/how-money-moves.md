@@ -4,12 +4,14 @@ This is a walkthrough of the running app: which person clicks which screen, what
 
 The short version: a deal you create in the UI is a Supabase row. The buttons on that deal send classic USDC and, later, a Trustless Work escrow. The credit registry and funding-pool contracts in `contracts/` run only on an opt-in path the create-deal form never turns on.
 
+Which network those contracts talk to follows `NEXT_PUBLIC_TRUSTLESS_NETWORK` (testnet unless that variable is `mainnet`). A mainnet registry is deployed and recorded in [rwa-mainnet-deployment.md](./rwa-mainnet-deployment.md). The testnet registry in [rwa-testnet-evidence.md](./rwa-testnet-evidence.md) is a different contract. Neither deploy has a recorded two-investor fund and redeem.
+
 ## Two money paths
 
 | | Default deal | Credit pool (opt-in) |
 |---|---|---|
 | How a deal enters the path | Creating a deal. `deals.rwa_opted_in` stays `false`. | Someone sets `deals.rwa_opted_in = true` in the database, and `RWA_ENABLED=true`. The create-deal form has no control for this. |
-| Who pays the supplier | One investor, at the Fund click, in classic USDC. | The funding-pool contract, and only after `settle`. |
+| Who pays the supplier | One investor, at the Fund click, in classic USDC. The dialog amount is what the supplier receives, and that click also closes the deal to other investors. | The funding-pool contract, and only after `settle`. A partial `contribute` leaves the supplier unpaid. |
 | `deals.investor_id` | Set to that investor. | Stays null. Positions live in `rwa_positions`. |
 | Investor cap | One. The fund update requires `investor_id` to be null. | Two. `RWA_MAX_INVESTORS` in `lib/rwa/bindings.ts`, checked when a contribution is prepared. |
 | Contract at funding | None. A Stellar payment. | `credit-funding` `contribute`. |
@@ -39,9 +41,11 @@ What happens: a row is inserted in `deals`. `status` is `seeking_funding`. The a
 
 ### 2. Investor funds the supplier
 
-Screen: deal page, Fund. Code: `fundRwaDeal` is skipped; `handleFundDeal` builds the payment in `lib/stellar/build-usdc-split-payment.ts`.
+Screen: deal page, Fund. The dialog is `components/deals/deal-fund-dialog.tsx`: review an amount, check the wallet, confirm. Code: `fundRwaDeal` is skipped; `handleFundDeal` builds the payment in `lib/stellar/build-usdc-split-payment.ts`.
 
-What the investor signs: one classic Stellar transaction. The invoice principal goes to the supplier address. One percent goes to `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`. Fee math is `investorFundingTotal` in `lib/deals/fees.ts` (`PLATFORM_FEE_PERCENT = 1`).
+What the investor signs: one classic Stellar transaction for the principal typed in the dialog. That principal goes to the supplier address. One percent of that same principal goes to `NEXT_PUBLIC_MERCATO_FEE_ADDRESS` (or `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS` when the fee address is empty). Fee math is `investorFundingTotal` in `lib/deals/fees.ts` (`PLATFORM_FEE_PERCENT = 1`). The dialog will not continue until an amount is entered, and it will not accept more than the invoice. It does not require the full invoice.
+
+Step 2 of the same dialog can withdraw USDC from the DeFindex vault into the connected wallet first (`components/vault-to-deal-allocator.tsx`). That is a separate signature. It does not set `investor_id` or change `deals.status`.
 
 What the app writes, only if the deal is still `seeking_funding` and `investor_id` is null:
 
@@ -56,7 +60,7 @@ The investor's Stellar address is also saved on `profiles.address`, because late
 
 Pollar signs with `signAndSubmitTx`. Freighter and Albedo sign through `lib/trustless/wallet-kit.ts` and the app submits the signed XDR.
 
-The supplier has the invoice as soon as this transaction succeeds. Repayment has not started. `repayment_status` is still `none`.
+The supplier receives the signed principal as soon as this transaction succeeds, and the row is no longer open to another investor, even when the typed amount is below the invoice. The dialog's partial-fill sentence ("the supplier is paid once the target is reached") matches the credit pool, not this path. Repayment has not started. `repayment_status` is still `none`.
 
 ### 3. Supplier ships
 
@@ -68,9 +72,7 @@ Screen: deal page, delivery panel. `components/deals/actions/supplier-ship-actio
 
 Screen: deal page. `components/deals/actions/pyme-confirm-delivery-actions.tsx`.
 
-The update sets `repayment_status` to `order_confirmed`, and only if it was `none`. This is the gate for the admin queue. `lib/admin/get-admin-queue-data.ts` lists deals for escrow creation with `.eq('repayment_status', 'order_confirmed')`.
-
-Until this click, Approvals stays empty for that deal.
+The update sets `repayment_status` to `order_confirmed`, and only if it was `none`. This click is not required before the repayment escrow. The admin queue already lists the deal once it is funded.
 
 ### 5. Admin deploys the repayment escrow
 
@@ -78,9 +80,10 @@ Screen: `/dashboard/admin/approvals`. Component: `app/dashboard/admin/create-rep
 
 Preconditions the screen enforces:
 
-- A connected wallet.
-- That wallet equals `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`.
+- A connected admin wallet, Pollar or an external Stellar wallet.
 - A reviewed deployment draft. Direct deploy without a draft is rejected.
+
+The wallet that signs creation becomes approver, service provider, release signer, platform address, and dispute resolver. That address can resolve a dispute. Trustless Work rejects a dispute opened by the resolver, so this wallet does not open one. `NEXT_PUBLIC_MERCATO_FEE_ADDRESS` receives the 1% funding fee and is not an escrow role. The queue includes deals whose status is `funded` or `in_progress`, whose repayment status is `none` or `order_confirmed`, and which have no escrow address yet (`lib/admin/get-admin-queue-data.ts`).
 
 What runs: the Trustless Work client builds an unsigned multi-release deploy (`deployEscrow(payload, 'multi-release')`). The admin signs it. Trustless Work deploys the escrow contract. Mercato does not contain that contract's source. The integration lives in `lib/trustless/` and `@trustless-work/*` calls inside the repayment hook.
 
@@ -110,7 +113,7 @@ The PyME signs a Trustless Work fund transaction that deposits USDC into `escrow
 
 `repayment_status` values `funding`, `ready_to_release`, `partially_released`, and `released` are derived from the Trustless Work indexer in `lib/deals/repayment-escrow-helpers.ts`. They are written back when the app syncs. They are not a separate on-chain enum Mercato owns.
 
-Pollar is limited here. Trustless Work signing expects Stellar Wallets Kit (`PollarWalletKitLimitations` in `lib/mercato-wallet.ts`).
+Pollar and Stellar Wallets Kit can both sign this fund when `canWalletSignEscrowTx` is true (`lib/mercato-wallet.ts`).
 
 ### 7. Admin approves and releases
 
@@ -157,6 +160,14 @@ Source:
 - `contracts/credit-funding` — one pool per asset, deployed by the registry.
 - `contracts/credit-protocol` — shared types. Not a deployed contract.
 
+Mainnet registry, deployed 2026-12-07 (full table and transaction hashes in [rwa-mainnet-deployment.md](./rwa-mainnet-deployment.md)):
+
+| Role | Id |
+|---|---|
+| Registry | `CAMERCAWIQULJC3XTMAM2LKYY574LH7TGIZCLXH5FYV3YFDFSVNCW5FN` |
+| Registry admin | `GCNN2B23WJT5ZZ25FGK7M6N44SI3S7KUSM6J4GKEHMVN7VDYGC336XPN` |
+| USDC SAC | `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75` |
+
 Testnet ids already recorded in [rwa-testnet-evidence.md](./rwa-testnet-evidence.md):
 
 | Role | Id |
@@ -165,7 +176,7 @@ Testnet ids already recorded in [rwa-testnet-evidence.md](./rwa-testnet-evidence
 | Registry admin | `GAGZSSVI7IJ7G4B57SCOPHFYV3YSS76ONOC22XOOEF47SP4OZJPG4BXS` |
 | USDC SAC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 
-A full two-investor fund and redeem on that deploy is not recorded. Do not treat a local click-through as that evidence.
+A full two-investor fund and redeem is not recorded on either deploy. Do not treat a local click-through as that evidence.
 
 ### Registry
 
@@ -194,7 +205,7 @@ Constructor, called by the registry during deploy: `(registry, asset_id)`. It re
 | `refund_to_recorded_wallet(position_id)` | Nobody | Same payout, still to the stored wallet. | Nothing builds this transaction. |
 | `refund_batch(start, limit)` | Nobody | Cancelled pool. Walks positions and refunds open ones. | Nothing builds this transaction. |
 | `recover_excess(amount)` | `excess_recipient` | Sends only the surplus above accounted liabilities. | Not wired. |
-| `pool` / `position` / `positions` | Nobody | Reads. | Chain reconcile reads events, not these, for confirm. |
+| `pool` / `position` / `position_for_investor` / `positions` | Nobody | Reads. | Chain reconcile reads events, not these, for confirm. |
 
 The pool holds USDC until `settle` or a refund. Reaching the target does not pay the supplier.
 
@@ -212,6 +223,7 @@ Written by service-role RPCs after a transaction is verified. The browser does n
 | `rwa_receipts` | Verified chain receipts, unique on network, tx hash, and event index |
 | `rwa_issuance_attempts` | `register_asset` and `create_funding_pool` attempts. No client policies. |
 | `rwa_repayment_payout_intents` | Per-position repayment intents |
+| `rwa_position_settlements` | One redemption receipt per position. `rwa_redeem_position` appends a row here and sets the credit asset to `settled` when every position is redeemed |
 
 `rwa_assets.lifecycle = settled` means the supplier was paid. It does not mean investors have been repaid. Investor repayment still goes through the Trustless Work escrow.
 
@@ -232,7 +244,7 @@ Routes, all `requireAdmin`:
 
 - `RWA_ENABLED=true`
 - `RWA_REGISTRY_CONTRACT_ID` and `RWA_USDC_SAC_ADDRESS` are set and look like contract ids
-- `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS` is set
+- `NEXT_PUBLIC_MERCATO_FEE_ADDRESS` is set (falls back to `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`)
 - `deals.rwa_opted_in` is true
 - The deal is not cancelled, has no `investor_id`, and has no `funded_at`
 - `supplier_id` and `escrow_contract_address` are set
@@ -285,7 +297,7 @@ The route body is `{ assetId, txHash }`. `txHash` is required (`app/api/rwa/sett
 
 The button on the deal page (`components/deals/actions/admin-settle-supplier-action.tsx`) renders when `rwaLifecycle === 'ready_to_settle'` and posts `{ assetId }` only. It does not call `settle` and it does not send a hash, so that click cannot complete settlement. Someone has to submit `settle` on the pool first (any account can; the pool authorizes `mark_settled` itself), then an admin has to POST the hash.
 
-`POST /api/rwa/refunds` is the same shape for a refund event: `{ assetId, positionId, txHash }` on the route, admin, and it records a refund that the chain already paid to the stored wallet. No screen builds `cancel` or `refund`.
+`POST /api/rwa/refunds` records a refund the chain already paid. The body is `{ assetId, positionId, txHash }`. The caller must be logged in, and `recordPositionRefund` accepts the call only when that account owns the position (`app/api/rwa/refunds/route.ts`). No screen builds `cancel` or `refund`.
 
 ## Repayment after a credit-pool settlement
 
@@ -293,7 +305,7 @@ Once the supplier is paid, shipping and delivery confirmation are the same datab
 
 `GET /api/rwa/repayment/schedule?dealId=` (`lib/rwa/position-servicing.ts`) builds one tranche per confirmed position. Interest dust goes to the last position. Each tranche is grossed for the 1% plus 0.3% release fees. The schedule is used when the admin deploys the escrow, so each investor is a separate milestone receiver. The receiver address is the wallet stored on that position.
 
-`POST /api/rwa/repayment/confirm` runs after a release and calls `rwa_redeem_position` so the credit position is marked repaid. The admin approvals screen calls it (`app/dashboard/admin/pending-approvals.tsx`). The USDC the investor receives still comes from the Trustless Work release, not from the funding pool. The pool already paid the supplier at `settle`.
+`POST /api/rwa/repayment/confirm` calls `rwa_redeem_position` so the credit position is marked repaid. The admin approvals screen calls it after a release, and only when that milestone is bound to a position and the release returned a transaction hash (`app/dashboard/admin/pending-approvals.tsx`). Pollar's sign-and-submit path does not return a hash, so that confirm call is skipped. The USDC the investor receives still comes from the Trustless Work release, not from the funding pool. The pool already paid the supplier at `settle`.
 
 ## DeFindex vault
 
@@ -306,7 +318,7 @@ This is a third contract, shared by the platform, and it is not on the deal time
 
 `hooks/useDefindex.ts` builds an unsigned XDR on the server and has the wallet sign it. The vault address comes from `NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS` / `MERCATO_DEFINDEX_VAULT_ADDRESS`. Balance reads go to `/api/defindex/balance`.
 
-Leaving USDC in the vault does not fund a deal. Funding a deal does not deposit into the vault.
+The fund dialog can withdraw the shortfall (or the whole typed amount, when the wallet is empty) into the investor's wallet before the funding signature. That withdrawal does not fund the deal. A successful fund does not deposit into the vault. The vault screen is on the investor and PyME dashboards. Suppliers do not have it.
 
 ## Wallets
 
@@ -315,9 +327,10 @@ Leaving USDC in the vault does not fund a deal. Funding a deal does not deposit 
 | Classic USDC fund | Yes | Yes |
 | `contribute` | Yes | Refused on the deal page |
 | Issuance and pool deploy | The registry admin must sign. No UI. | Refused by the same rule as other RWA admin calls |
-| Deploy or release the repayment escrow | Yes | Deploy can submit through Pollar and then poll the indexer. Release signing expects Stellar Wallets Kit. |
-| Fund the repayment escrow | Yes | Limited |
-| Vault deposit and withdraw | Yes | Yes |
+| Deploy the repayment escrow | Yes | The approvals hook can submit through Pollar and then poll the indexer for the contract id. |
+| Fund the repayment escrow | Yes | Yes. The deal-page button checks `canWalletSignEscrowTx`. |
+| Approve or release a milestone on the deal page | Yes | Yes. Same escrow-signing check. |
+| Vault deposit and withdraw | Yes | Yes. `canSignTransactions` is true for a verified Pollar wallet. |
 
 Connection UI: `/dashboard/wallets`. Pollar metadata is stored on `profiles` (`wallet_provider`, `pollar_wallet_id`, `stellar_public_key`, `wallet_status`).
 
@@ -327,7 +340,7 @@ Default funding and escrow need:
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - `TRUSTLESS_API_KEY`, `NEXT_PUBLIC_TRUSTLESS_NETWORK`
-- `NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS`
+- `NEXT_PUBLIC_MERCATO_FEE_ADDRESS` (the 1% funding fee; not an escrow role)
 - `NEXT_PUBLIC_USDC_ISSUER` when you are not using the network default
 
 Credit pool additionally needs `RWA_ENABLED=true`, `RWA_REGISTRY_CONTRACT_ID`, `RWA_USDC_SAC_ADDRESS`, and `RWA_REGISTRY_ADMIN_ADDRESS`. Network follows `NEXT_PUBLIC_TRUSTLESS_NETWORK`. Optional RPC override: `RWA_SOROBAN_RPC_URL`.
@@ -339,9 +352,10 @@ The full list is [env.sample](../env.sample).
 | You can do it from a screen | You can do it only by calling an API, after signing elsewhere |
 |---|---|
 | Create a deal | Opt a deal into the credit pool (`rwa_opted_in`) |
-| Fund with classic USDC | `register_asset` and `create_funding_pool` |
-| Ship and confirm delivery | `settle`, `cancel`, `refund`, `refund_batch`, `recover_excess` |
-| Deploy, fund, approve, and release the Trustless Work escrow | Record settlement or a refund, once you already have the transaction hash |
+| Fund with classic USDC, including a typed amount below the invoice | `register_asset` and `create_funding_pool` |
+| Withdraw vault USDC into the wallet from the fund dialog | `settle`, `cancel`, `refund`, `refund_batch`, `recover_excess` |
+| Ship and confirm delivery | Record supplier settlement, once you already have the transaction hash (admin) |
+| Deploy, fund, approve, and release the Trustless Work escrow | Record a refund, once you already have the transaction hash (the investor who owns the position) |
 | `contribute`, once an asset id exists on the deal | |
 | Deposit and withdraw the DeFindex vault | |
 
@@ -351,6 +365,7 @@ The full list is [env.sample](../env.sample).
 |---|---|
 | Deal page decides which buttons to show | `app/deals/[id]/deal-detail-view.tsx` |
 | Classic payment vs `contribute` | `components/deals/actions/investor-fund-actions.tsx` |
+| Amount, vault withdrawal, and confirm steps | `components/deals/deal-fund-dialog.tsx`, `components/vault-to-deal-allocator.tsx` |
 | Classic USDC XDR | `lib/stellar/build-usdc-split-payment.ts` |
 | Soroban invoke XDR | `lib/stellar/build-soroban-invoke.ts` |
 | Issuance | `lib/rwa/issuance.ts`, `app/api/rwa/issuance/` |

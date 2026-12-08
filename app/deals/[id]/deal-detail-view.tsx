@@ -8,7 +8,6 @@ import type { Deal } from '@/lib/types'
 import { getFundingTimeRemainingMs } from '@/lib/deals'
 import { canEditDeal } from '@/lib/deals/edit'
 import { resolveDealViewerRole } from '@/lib/deals/viewer-role'
-import { MERCATO_PLATFORM_ADDRESS } from '@/lib/trustless/config'
 import { useDealDetail } from '@/hooks/use-deal-detail'
 import { Navigation } from '@/components/navigation'
 import { Button } from '@/components/ui/button'
@@ -65,7 +64,6 @@ export default function DealDetailPage({ initialDeal }: { initialDeal?: Deal } =
     partyReputationsLoading,
     fetchDeal,
     supabase,
-    walletInfo,
     handleConnect,
     loadError,
     retry,
@@ -298,12 +296,11 @@ export default function DealDetailPage({ initialDeal }: { initialDeal?: Deal } =
       </p>
     ) : null
 
-  const isPlatformReleaseSigner =
-    viewerRole !== 'guest' &&
-    Boolean(MERCATO_PLATFORM_ADDRESS && walletInfo?.address === MERCATO_PLATFORM_ADDRESS)
-
   const adminApprovalsNotice =
-    (deal.repaymentStatus ?? 'none') === 'order_confirmed' ? (
+    !deal.escrowAddress &&
+    (deal.status === 'funded' || deal.status === 'in_progress') &&
+    ((deal.repaymentStatus ?? 'none') === 'none' ||
+      deal.repaymentStatus === 'order_confirmed') ? (
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-muted-foreground">
           {t('dealDetail.repaymentAdminCreateHint')}
@@ -330,12 +327,8 @@ export default function DealDetailPage({ initialDeal }: { initialDeal?: Deal } =
       return (
         <>
           <PymeRepayActions deal={deal} />
-          {isPlatformReleaseSigner ? <AdminReleaseActions deal={deal} /> : null}
         </>
       )
-    }
-    if (isPlatformReleaseSigner) {
-      return <AdminReleaseActions deal={deal} />
     }
     return null
   })()

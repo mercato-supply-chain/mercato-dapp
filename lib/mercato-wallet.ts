@@ -66,6 +66,13 @@ export function canWalletSignClassicTx(
  * Pollar does not yet support Soroban contract invocations reliably — escrow
  * deploy and release still require a Stellar Wallets Kit wallet.
  */
+/** Repayment escrow signing works with Pollar or an external Stellar wallet. */
+export function canWalletSignEscrowTx(
+  provider: WalletProviderType | null | undefined,
+): boolean {
+  return provider === 'stellar-wallets-kit' || provider === 'pollar'
+}
+
 export function canWalletSignSorobanTx(
   provider: WalletProviderType | null | undefined,
 ): boolean {
