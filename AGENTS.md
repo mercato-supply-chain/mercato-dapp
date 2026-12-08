@@ -29,6 +29,7 @@ Read documents in this order depending on your task:
 | **[env.sample](env.sample)** | Complete environment variable list |
 | **[doc/rwa-architecture.md](doc/rwa-architecture.md)** | Credit-asset schema, allowed state edges, issuance → contribute → settle → redeem |
 | **[doc/how-money-moves.md](doc/how-money-moves.md)** | Which screen calls which contract, and which calls have no screen |
+| **[doc/deliverable-3-repayment-settlement-redemption.md](doc/deliverable-3-repayment-settlement-redemption.md)** | Repayment allocation, supplier settlement, investor redemption, and both end-to-end lifecycles |
 | **[doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)** | Testnet contract ids and tx hashes. Lifecycle tables under that deploy record are a template. |
 | **[lib/anchors/README.md](lib/anchors/README.md)** | Fiat ramp anchor interface and provider clients |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | Branch policy (`develop`), PR expectations, Drips Wave |

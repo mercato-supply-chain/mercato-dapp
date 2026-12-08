@@ -17,6 +17,7 @@ import { NotificationDropdown } from '@/components/notifications/notification-dr
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { useI18n } from '@/lib/i18n/provider'
 import { useNavAuth } from '@/components/providers/nav-auth-provider'
+import { needsOnboarding } from '@/lib/profile/onboarding'
 
 const NAV_HEIGHT_PX = 64
 
@@ -64,8 +65,9 @@ export function Navigation({ overHero = false }: { overHero?: boolean } = {}) {
   }
 
   const isAuthenticated = authReady && !!user
+  const settingUp = isAuthenticated && needsOnboarding(profile?.user_type)
   const closeMobile = () => setMobileOpen(false)
-  const logoHref = isAuthenticated ? '/dashboard' : '/'
+  const logoHref = !isAuthenticated ? '/' : settingUp ? '/settings?onboarding=1' : '/dashboard'
   const walletProps = wallet
     ? {
         isConnected: wallet.isConnected,
@@ -102,6 +104,7 @@ export function Navigation({ overHero = false }: { overHero?: boolean } = {}) {
             <span className="text-xl font-semibold tracking-tight">{t('common.brand')}</span>
           </Link>
           {authReady &&
+            !settingUp &&
             (isAuthenticated ? (
               <NavLinks variant="desktop" />
             ) : (
@@ -112,7 +115,7 @@ export function Navigation({ overHero = false }: { overHero?: boolean } = {}) {
         <div className="flex items-center gap-2 sm:gap-3">
           <LanguageSwitcher />
           <ThemeToggle />
-          {isAuthenticated && <NotificationDropdown />}
+          {isAuthenticated && !settingUp && <NotificationDropdown />}
           <div className="hidden items-center gap-2 md:flex md:gap-3">
             {authReady && !isAuthenticated && (
               <>
@@ -142,13 +145,16 @@ export function Navigation({ overHero = false }: { overHero?: boolean } = {}) {
               menuLabel={t('nav.openMenu')}
             >
               <nav className="flex flex-col gap-4" aria-label={t('nav.main')}>
-                {authReady &&
-                  (isAuthenticated ? (
-                    <NavLinks variant="mobile" onNavigate={closeMobile} />
-                  ) : (
-                    <PublicNavLinks variant="mobile" onNavigate={closeMobile} />
-                  ))}
-                <div className="my-2 border-t border-border" />
+                {authReady && !settingUp ? (
+                  <>
+                    {isAuthenticated ? (
+                      <NavLinks variant="mobile" onNavigate={closeMobile} />
+                    ) : (
+                      <PublicNavLinks variant="mobile" onNavigate={closeMobile} />
+                    )}
+                    <div className="my-2 border-t border-border" />
+                  </>
+                ) : null}
                 <UserNav
                   variant="mobile"
                   user={authReady ? user : null}

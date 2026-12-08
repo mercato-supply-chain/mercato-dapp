@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { EMBEDDED_PLACEHOLDER_EMAIL_SUFFIX } from '@/lib/profile/account-email'
 import { createServiceClient } from '@/lib/supabase/service'
 import { verifyPollarAccessToken, type PollarNetwork } from '@/lib/pollar/verify-access-token'
 
@@ -10,7 +11,7 @@ function isEmailLooksValid(value: string): boolean {
 
 function syntheticEmbeddedEmail(pollarUserId: string): string {
   const safe = pollarUserId.replace(/[^a-zA-Z0-9_-]/g, '') || 'user'
-  return `pollar-${safe}@mercato.embedded.invalid`
+  return `pollar-${safe}${EMBEDDED_PLACEHOLDER_EMAIL_SUFFIX}`
 }
 
 function isEmailAlreadyExistsError(err: { message?: string; code?: string; status?: number }): boolean {

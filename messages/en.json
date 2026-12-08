@@ -506,6 +506,9 @@
     "sectionWalletDesc": "Connect Pollar embedded or an external Stellar wallet for escrow and payouts.",
     "sectionAccount": "Account",
     "accountEmail": "Sign-in email",
+    "embeddedSignInLabel": "Sign-in",
+    "embeddedSignIn": "Pollar wallet",
+    "embeddedSignInHint": "No email is attached to this account.",
     "trustTitle": "Trust signal",
     "trustDescription": "Optional USDC commitment shown on your reputation profile.",
     "title": "Settings",
@@ -563,7 +566,12 @@
       "stepProfile": "Your profile",
       "stepDone": "Done",
       "roleHeading": "How will you use Mercato?",
-      "roleDescription": "This sets your dashboard, navigation, and available actions. You can’t change it later without support.",
+      "roleDescription": "This choice sets your dashboard, navigation, and actions. Support can change it later.",
+      "roleDetail": {
+        "pyme": "Buy inventory now. Investors pay your supplier, and you repay after delivery.",
+        "investor": "Fund a supplier invoice in USDC and get repaid as milestones clear.",
+        "supplier": "Ship the goods and receive the invoice amount up front."
+      },
       "roleRequired": "Select an account type to continue.",
       "profileHeading": "Profile details",
       "profileHint": {

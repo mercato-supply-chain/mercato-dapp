@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { UserAvatar, localizedUserType } from '@/components/navigation/user-avatar'
 import { getRoleTheme } from '@/lib/dashboard/role-theme'
+import { visibleAccountEmail } from '@/lib/profile/account-email'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +22,7 @@ export function SettingsHero({ displayName, email, userType, companyName, avatar
   const { t } = useI18n()
   const theme = getRoleTheme(userType)
   const roleLabel = localizedUserType(userType, t)
+  const shownEmail = visibleAccountEmail(email)
 
   return (
     <div
@@ -49,7 +51,9 @@ export function SettingsHero({ displayName, email, userType, companyName, avatar
             <h1 className="mt-1 font-display text-3xl font-normal leading-tight tracking-tight md:text-4xl">
               {displayName}
             </h1>
-            <p className="mt-1 truncate text-sm text-muted-foreground">{email}</p>
+            {shownEmail ? (
+              <p className="mt-1 truncate text-sm text-muted-foreground">{shownEmail}</p>
+            ) : null}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Badge variant="outline" className={cn('gap-1.5 font-semibold ring-1', theme.badge)}>
                 {theme.icon}
