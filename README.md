@@ -6,15 +6,15 @@
 
 ### What MERCATO is
 
-MERCATO is a **supply chain finance** application: it helps **small and medium businesses** (we use the Latin American term **PyME** — *pequeñas y medianas empresas*) buy inventory with **investor capital**, pays **suppliers in full up front**, and settles repayment to investors via **Trustless Work multi-release escrow** in **USDC** on the [Stellar](https://stellar.org) network. The default deal is one investor paying the supplier with classic USDC. An opted-in deal (`deals.rwa_opted_in`) uses the Soroban credit registry and funding pool: up to two investors contribute USDC, and the supplier is paid only after the target is met. DeFindex lets investor capital stay in a Stellar vault until the investor allocates it to a purchase order.
+MERCATO is a **supply chain finance** application: it helps **small and medium businesses** (we use the Latin American term **PyME** — *pequeñas y medianas empresas*) buy inventory with **investor capital**, pays **suppliers up front**, and settles repayment to investors via **Trustless Work multi-release escrow** in **USDC** on the [Stellar](https://stellar.org) network. The default deal is one investor paying the supplier with classic USDC for the amount they type in the fund dialog. An opted-in deal (`deals.rwa_opted_in`) uses the Soroban credit registry and funding pool: up to two investors contribute USDC, and the supplier is paid only after the target is met and the pool is settled. Investors and PyMEs can hold USDC in a DeFindex vault and withdraw it into a wallet before funding. The app speaks English, Spanish, and Brazilian Portuguese.
 
 ### Who benefits
 
 | Stakeholder | What they get |
 |--------------|----------------|
-| **PyME (buyer)** | Capital to cover supplier invoices for a defined term, repaid after the sales cycle. Planned DeFindex access is earned through reliable repayment behavior. |
-| **Investor** | Fund a deal directly, or take one of two positions in an opted-in credit pool. Idle capital can remain in a DeFindex vault until the investor chooses a deal. Investors are not reputation-gated. |
-| **Supplier** | **Full invoice payment up front** (fee-free) when a direct investor funds the deal, or when an opted-in pool reaches its target. Planned DeFindex access is earned through reliable fulfillment behavior. |
+| **PyME (buyer)** | Capital to cover supplier invoices for a defined term, repaid after the sales cycle. The PyME dashboard includes the DeFindex vault today. Reputation-gated eligibility for new deposits is still planned. |
+| **Investor** | Fund a deal directly, or take one of two positions in an opted-in credit pool. Idle USDC can sit in a DeFindex vault, and the fund dialog can withdraw it into the wallet before the funding signature. Investors are not reputation-gated. |
+| **Supplier** | Invoice payment up front (fee-free) when a direct investor funds the deal, or when an opted-in pool is settled at its target. A direct fund pays the amount the investor signed, and that click closes the deal. The supplier dashboard does not include the vault. |
 
 ### Why Stellar (and this ecosystem)
 
@@ -30,10 +30,10 @@ MERCATO is built **on and around Stellar** by composing **many Stellar-focused p
 
 **Opt-in multi-investor financing (wired):**
 
-- **Credit registry + funding pool** — `contracts/credit-registry` and `contracts/credit-funding` (soroban-sdk 29). An admin registers the asset and deploys a pool. Each investor signs `contribute`. The supplier is paid only when confirmed principal equals the target. Positions are contract storage, not SEP-41 tokens. The product cap is two investors. The canonical write-up is [doc/rwa-architecture.md](doc/rwa-architecture.md). The current Testnet registry was deployed on 2026-11-17 with a 4 KiB shadow stack; a full two-investor lifecycle run is not recorded ([doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)).
+- **Credit registry + funding pool** — `contracts/credit-registry` and `contracts/credit-funding` (soroban-sdk 29). An admin registers the asset and deploys a pool. Each investor signs `contribute`. The supplier is paid only when `settle` runs after confirmed principal equals the target. Positions are contract storage, not SEP-41 tokens. The product cap is two investors. The canonical write-up is [doc/rwa-architecture.md](doc/rwa-architecture.md). Screen-by-screen money movement is [doc/how-money-moves.md](doc/how-money-moves.md). A mainnet registry was deployed on 2026-12-07 ([doc/rwa-mainnet-deployment.md](doc/rwa-mainnet-deployment.md)). The Testnet registry was deployed on 2026-11-17 ([doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)). A full two-investor lifecycle is not recorded on either network. The running app follows `NEXT_PUBLIC_TRUSTLESS_NETWORK`.
 
 **Planned architecture:**
-- **DeFindex capital allocation** — connect a confirmed investor vault withdrawal to either full-order direct funding or an opted-in pool contribution. The withdrawal itself does not fund the deal.
+- **DeFindex capital allocation** — a single continued flow from a vault withdrawal into the funding signature. Today those are two separate signatures in the fund dialog, and the withdrawal itself does not fund the deal.
 - **Soroban reputation eligibility** — role-specific on-chain scores gate new DeFindex deposits and other risk-increasing actions for PyMEs and suppliers. Investors remain ungated, and withdrawals are always available.
 - **[MoneyGram Ramps](https://developers.stellar.org/docs/tools/ramps/moneygram)** — the sole planned fiat ramp, using SEP-10 and SEP-24 for USDC cash-in/cash-out. Partner onboarding and corridor validation for Costa Rica and Argentina are required.
 - **[Privy](https://docs.privy.io/)** — planned additive embedded-wallet option, enabled only after classic XDR, SEP-10, and Soroban signing capabilities pass validation.
@@ -47,13 +47,13 @@ Together, these choices preserve MERCATO's **non-custodial model**: users author
 ## How it works (end-to-end)
 
 1. **Deal setup** — The PyME describes the purchase (product, supplier, price, term, yield). The deal is published to the marketplace **without** deploying escrow yet.
-2. **Funding** — On a default deal, one investor pays the **supplier invoice in full** plus a **1% platform fee** in one classic Stellar USDC transaction. On an opted-in deal, each investor contributes to the Soroban funding pool (Stellar Wallets Kit). The supplier is paid only after the target is reached, and `deals.investor_id` stays empty.
-3. **Fulfillment** — The supplier ships (tracking ID); they already hold the invoice amount. The PyME later **confirms the order arrived**.
-4. **Repayment escrow** — An **admin** deploys a Trustless Work **multi-release** repayment escrow and the PyME micro-funds it. A single-investor deal pays that investor in time-sliced milestones. An opted-in deal pays one milestone per confirmed position. Confirming a release records the redemption and closes the credit asset when every position is settled.
+2. **Funding** — On a default deal, one investor pays the supplier the amount typed in the fund dialog, plus a **1% platform fee** on that amount, in one classic Stellar USDC transaction. That success closes the deal. On an opted-in deal, each investor contributes to the Soroban funding pool (Stellar Wallets Kit only). The supplier is paid only after `settle`, and `deals.investor_id` stays empty. If the wallet is short, the same dialog can first withdraw USDC from the investor's DeFindex vault. That withdrawal does not fund the deal.
+3. **Fulfillment** — The supplier ships (tracking ID). On a default deal they already hold the signed principal. On an opted-in deal they hold the invoice only after the pool is settled. The PyME later **confirms the order arrived**.
+4. **Repayment escrow** — Once the deal is funded, an **admin** can deploy a Trustless Work **multi-release** repayment escrow with the wallet that signs the request. The PyME can micro-fund it before shipment. A single-investor deal pays that investor in time-sliced milestones. An opted-in deal pays one milestone per confirmed position. Confirming a release records the redemption and closes the credit asset when every position is settled.
 
 ### DeFindex capital allocation
 
-Investors can keep idle capital productive in supported DeFindex vaults and later allocate it to a selected deal. MERCATO coordinates two separately authorized transactions:
+Investors can keep idle capital in a DeFindex vault and later move it toward a selected deal. The fund dialog already runs these as two separately authorized transactions:
 
 1. Withdraw the requested capital from the investor's DeFindex position to the investor's wallet.
 2. Revalidate the deal and sign either the direct-funding payment or an opted-in pool contribution.
@@ -79,7 +79,7 @@ Four roles — **pyme**, **investor**, **supplier**, **admin** — map to the fl
 | Capital management | [DeFindex](https://docs.defindex.io) vaults + investor financing allocation |
 | Reputation | Existing Supabase signals; role-specific Soroban eligibility planned |
 | Fiat ramp | MoneyGram SEP-10/SEP-24 planned; no other ramp is in the target architecture |
-| i18n | English + Spanish (`lib/i18n/`) |
+| i18n | English, Spanish, and Brazilian Portuguese (`lib/i18n/`, locales `en`, `es`, `pt-BR`) |
 | Styling | Tailwind, next-themes (light/dark) |
 
 ---
@@ -105,7 +105,10 @@ MoneyGram requires partner allowlisting, certification, KYB/legal completion, an
 | Document | Audience | Contents |
 |----------|----------|----------|
 | **[AGENTS.md](AGENTS.md)** | AI agents | Lifecycles, routes, API index, signing matrix, file map, implementation status. Read this before the other docs. |
+| **[doc/how-money-moves.md](doc/how-money-moves.md)** | Anyone using the app | Which screen calls which contract, for the default deal and the credit pool |
+| **[doc/repayment-settlement-redemption.md](doc/repayment-settlement-redemption.md)** | Engineers, reviewers | Repayment allocation, supplier settlement, investor redemption, and both lifecycles |
 | **[doc/rwa-architecture.md](doc/rwa-architecture.md)** | AI agents, engineers | Credit-asset model, state machine, issuance → pool → redemption sequence |
+| **[doc/rwa-mainnet-deployment.md](doc/rwa-mainnet-deployment.md)** | Engineers | Mainnet registry contract, admin, USDC SAC, and deploy transactions |
 | **[doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)** | AI agents | Testnet registry deployment. Lifecycle tables below the deploy record are a template, not receipts. |
 | **[doc/architecture.md](doc/architecture.md)** | Engineers | Mermaid diagrams, deep flows, env reference |
 | **[SETUP.md](SETUP.md)** | Developers | Local setup checklist |
@@ -204,14 +207,14 @@ cargo test --workspace
 - **Role-based flows**: PyME (create deal, confirm delivery, micro-fund repayment), Investor (browse/fund deals, manage vault capital), Supplier (profile, catalog, deliveries), Admin (escrow queue, releases, vault monitor).
 - **Wallet architecture**: Stellar Wallets Kit (Freighter, Albedo) and Pollar today; Privy is planned as an additive provider after capability validation.
 - **Create deal (no escrow at create)**: Multi-step form; deal stored in Supabase seeking funding.
-- **Direct funding**: One investor pays supplier principal + 1% platform fee in classic Stellar USDC.
-- **Opt-in credit pool**: Admin issues an opted-in deal (`register_asset`, then `create_funding_pool`). Investors contribute through `/api/rwa/contributions/*`. The supplier is paid from `/api/rwa/settlements/supplier` only when the pool is `ready_to_settle`. Pollar cannot sign this path.
+- **Direct funding**: One investor pays a typed principal plus a 1% platform fee on that principal, in classic Stellar USDC. The deal closes on that payment.
+- **Opt-in credit pool**: Admin issues an opted-in deal (`register_asset`, then `create_funding_pool`). Investors contribute through `/api/rwa/contributions/*`. The supplier is paid on chain by `settle`, then an admin records that transaction at `/api/rwa/settlements/supplier`. Pollar cannot sign this path.
 - **Multi-release repayment escrow**: Admin deploys a TW escrow after delivery confirmation; the PyME micro-funds; admin releases milestones. Opted-in deals use one milestone per position.
-- **DeFindex capital management**: View supported vaults and positions, deposit/withdraw with user authorization, and monitor vault activity.
-- **Vault-to-financing allocation**: Existing withdrawal UI foundation with planned durable allocation into direct or multi-investor funding.
+- **DeFindex capital management**: Investors and PyMEs view vault positions and deposit or withdraw with their own signature. Admins monitor the vault.
+- **Vault withdrawal before funding**: The fund dialog withdraws a shortfall from the vault into the wallet. The investor still signs the deal payment or pool contribution afterward.
 - **Marketplace**: Browse deals at `/deals` (search, status, category).
 - **MoneyGram ramp (planned)**: Sole target fiat ramp using SEP-10/SEP-24 cash-in and cash-out; existing legacy ramp providers are not planned for production.
-- **i18n**: English and Spanish.
+- **i18n**: English, Spanish, and Brazilian Portuguese.
 - **Reputation**: Current profile signals plus planned Soroban scores. Investors remain ungated; qualifying PyMEs and suppliers gain DeFindex access, while withdrawals always remain available.
 
 ---
