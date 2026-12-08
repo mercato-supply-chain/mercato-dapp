@@ -31,7 +31,7 @@ export default function EditDealContent() {
     isAdmin,
   } = useDealDetail(dealId)
 
-  const { supplierProducts, isReady: isCatalogReady } = useCreateDealInit({
+  const { suppliers, isReady: isSuppliersReady } = useCreateDealInit({
     redirectIfUnauthenticated: true,
   })
   const { submit, isSubmitting } = useEditDealSubmit()
@@ -46,16 +46,16 @@ export default function EditDealContent() {
   )
 
   const initialFormData = useMemo(() => {
-    if (!deal || !isCatalogReady || !allowed) return null
-    return dealToFormData(deal, supplierProducts)
-  }, [allowed, deal, isCatalogReady, supplierProducts])
+    if (!deal || !isSuppliersReady || !allowed) return null
+    return dealToFormData(deal)
+  }, [allowed, deal, isSuppliersReady])
 
-  const form = useCreateDealForm(supplierProducts, initialFormData)
+  const form = useCreateDealForm(suppliers, initialFormData)
 
   const handleSubmit = async () => {
     if (!deal || !userId) return
-    if (!form.selectedProduct) {
-      toast.error(t('createDeal.selectProduct'))
+    if (!form.formData.productName.trim()) {
+      toast.error(t('createDeal.productNameRequired'))
       return
     }
     if (!form.isFundingWindowValid) {
@@ -67,17 +67,14 @@ export default function EditDealContent() {
       dealId: deal.id,
       userId,
       isAdmin,
-      productId: form.formData.productId,
       supplierId: form.formData.supplierId,
-      description:
-        form.formData.description ||
-        form.selectedProduct.description ||
-        t('createDeal.missingDescription'),
+      productName: form.formData.productName,
+      description: form.formData.description,
       productQuantity: Number(form.formData.quantity),
+      unitPrice: Number(form.formData.unitPrice),
       termDays: Number(form.formData.term),
       yieldBonusApr: deal.yieldBonusApr ?? 0,
       supplierName: form.formData.supplierName,
-      supplierContact: form.formData.supplierContact || null,
       fundingWindowDays: form.fundingWindowDays,
       previousFundingWindowDays: deal.fundingWindowDays,
     })
@@ -91,7 +88,7 @@ export default function EditDealContent() {
     }
   }
 
-  if (isDealLoading || (!isCatalogReady && !loadError)) {
+  if (isDealLoading || (!isSuppliersReady && !loadError)) {
     return <DealDetailSkeleton />
   }
 
@@ -162,28 +159,19 @@ export default function EditDealContent() {
         </div>
         <CreateDealFormBody
           formData={form.formData}
-          currentStep={form.currentStep}
-          availableCategories={form.availableCategories}
-          filteredSuppliers={form.filteredSuppliers}
-          productsForSupplier={form.productsForSupplier}
-          selectedProduct={form.selectedProduct}
+          suppliers={suppliers}
           totalAmount={form.totalAmount}
           fundingTotal={form.fundingTotal}
           feeAmount={form.feeAmount}
           platformFeePercent={form.platformFeePercent}
           yieldAPR={form.yieldAPR}
           estimatedEarnings={form.estimatedEarnings}
-          canProceedStep1={form.canProceedStep1}
-          canProceedStep2={form.canProceedStep2}
           canSubmit={form.canSubmit}
-          supplierLogoUrl={form.supplierLogoUrl}
-          productImageUrl={form.selectedProduct?.image_url}
+          supplierLogoUrl={form.selectedSupplier?.logo_url}
           isConnected
           isSubmitting={isSubmitting}
           handleSubmit={handleSubmit}
           handleConnect={() => undefined}
-          goBack={form.goBack}
-          goNext={form.goNext}
           updateFormData={form.updateFormData}
           handleSupplierSelect={form.handleSupplierSelect}
           requireWallet={false}

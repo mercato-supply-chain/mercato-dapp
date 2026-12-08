@@ -174,6 +174,22 @@ export function validateRepaymentEscrowDraft(
     })
   }
 
+  const operationalRoles = [
+    'approver',
+    'serviceProvider',
+    'platformAddress',
+    'releaseSigner',
+    'disputeResolver',
+  ] as const
+  for (const role of operationalRoles) {
+    if (draft.roles[role] !== draft.signer) {
+      errors.push({
+        code: 'configuration_error',
+        message: `${role} must stay on the admin wallet that creates this escrow. That wallet approves, releases, adds milestones, and resolves disputes.`,
+      })
+    }
+  }
+
   if (!draft.engagementId.trim()) {
     errors.push({
       code: 'configuration_error',

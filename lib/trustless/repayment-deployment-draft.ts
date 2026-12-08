@@ -41,7 +41,6 @@ export type RepaymentEscrowDeploymentInput = {
 export type TrustlessConfigSnapshot = {
   readonly network: TrustlessWorkNetwork
   readonly platformAddress: string
-  readonly disputeResolverAddress?: string
   readonly platformFeePercent: number
   readonly trustline: { readonly address: string; readonly symbol: string }
 }
@@ -68,13 +67,29 @@ export type RepaymentEscrowDeploymentDraft = {
   readonly milestones: readonly RepaymentMilestoneDraft[]
 }
 
-export function defaultRepaymentRoles(config: TrustlessConfigSnapshot): RepaymentRoles {
+/**
+ * Roles for a repayment escrow signed by the connected admin wallet.
+ *
+ * Trustless Work V1: the deploy signer gets no permissions. Approver, service
+ * provider, and release signer are separate. Only `platformAddress` can update
+ * the escrow (append milestones), and an address set as `disputeResolver`
+ * cannot open a dispute even if it also holds another role.
+ *
+ * The admin wallet that signs creation holds every operational role:
+ * approver, service provider, release signer, platform address, and
+ * dispute resolver. The 1% funding fee uses NEXT_PUBLIC_MERCATO_FEE_ADDRESS
+ * and is not one of these roles.
+ *
+ * Trustless Work rejects a dispute opened by the dispute resolver, so this
+ * wallet resolves disputes and does not open them.
+ */
+export function repaymentRolesForSigner(signer: string): RepaymentRoles {
   return {
-    approver: config.platformAddress,
-    serviceProvider: config.platformAddress,
-    platformAddress: config.platformAddress,
-    releaseSigner: config.platformAddress,
-    disputeResolver: config.disputeResolverAddress || config.platformAddress,
+    approver: signer,
+    serviceProvider: signer,
+    platformAddress: signer,
+    releaseSigner: signer,
+    disputeResolver: signer,
   }
 }
 /**
@@ -86,11 +101,6 @@ export function buildRepaymentEscrowDraft(
   config: TrustlessConfigSnapshot,
 ): RepaymentEscrowDeploymentDraft {
   if (!input.dealId.trim()) throw new Error('Deal is required to build a repayment draft')
-  if (!isLikelyStellarAddress(config.platformAddress)) {
-    throw new Error(
-      'Platform address missing or invalid — configure NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS',
-    )
-  }
   if (!isLikelyStellarAddress(config.trustline.address)) {
     throw new Error(
       'Trustline address missing or invalid — configure NEXT_PUBLIC_TRUSTLESSLINE_ADDRESS',
@@ -119,7 +129,7 @@ export function buildRepaymentEscrowDraft(
     engagementId: repaymentEngagementId(input.dealId),
     title: `Repayment · ${input.productName}`,
     description: `SMB multi-release repayment for deal ${input.dealId}`,
-    roles: defaultRepaymentRoles(config),
+    roles: repaymentRolesForSigner(input.signerChannel),
     platformFeePercent: config.platformFeePercent,
     trustline: config.trustline,
     escrowType: 'multi-release',

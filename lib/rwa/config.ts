@@ -67,7 +67,10 @@ export function getRwaConfig(): RwaConfig {
     usdcSacAddress: readContractId(process.env.RWA_USDC_SAC_ADDRESS),
     enabled: process.env.RWA_ENABLED === 'true',
     registryAdminAddress: readContractId(process.env.RWA_REGISTRY_ADMIN_ADDRESS),
-    platformAddress: readContractId(process.env.NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS),
+    platformAddress: readContractId(
+      process.env.NEXT_PUBLIC_MERCATO_FEE_ADDRESS ??
+        process.env.NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS,
+    ),
     usdcIssuer: readContractId(process.env.NEXT_PUBLIC_USDC_ISSUER),
   }
 }

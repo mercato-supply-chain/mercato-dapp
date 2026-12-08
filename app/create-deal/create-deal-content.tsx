@@ -15,34 +15,30 @@ export default function CreateDealContent() {
   const router = useRouter()
   const { walletInfo, isConnected, handleConnect } = useWallet()
   const { submit, isSubmitting } = useCreateDealSubmit()
-  const { userId, supplierProducts } = useCreateDealInit()
-  const form = useCreateDealForm(supplierProducts)
+  const { userId, suppliers } = useCreateDealInit()
+  const form = useCreateDealForm(suppliers)
 
   const handleSubmit = async () => {
     if (!isConnected || !walletInfo?.address) {
       toast.error(t('createDeal.walletRequired'))
       return
     }
-    if (!form.selectedProduct) {
-      toast.error(t('createDeal.selectProduct'))
-      return
-    }
     if (!form.isFundingWindowValid) {
-      toast.error('Set a valid funding window in days before creating the deal.')
+      toast.error(t('createDeal.invalidFundingWindow'))
       return
     }
 
     const result = await submit({
       userId,
       signerAddress: walletInfo.address,
-      productId: form.formData.productId,
       supplierId: form.formData.supplierId,
-      description: form.formData.description || form.selectedProduct.description || t('createDeal.missingDescription'),
+      productName: form.formData.productName,
+      description: form.formData.description,
       productQuantity: Number(form.formData.quantity),
+      unitPrice: Number(form.formData.unitPrice),
       termDays: Number(form.formData.term),
       yieldBonusApr: 0,
       supplierName: form.formData.supplierName,
-      supplierContact: form.formData.supplierContact || null,
       fundingWindowDays: form.fundingWindowDays,
     })
 
@@ -60,32 +56,21 @@ export default function CreateDealContent() {
       <main id="main" tabIndex={-1} className="container mx-auto px-4 py-8 pb-16">
         <CreateDealFormBody
           formData={form.formData}
-          currentStep={form.currentStep}
-          availableCategories={form.availableCategories}
-          filteredSuppliers={form.filteredSuppliers}
-          productsForSupplier={form.productsForSupplier}
-          selectedProduct={form.selectedProduct}
+          suppliers={suppliers}
           totalAmount={form.totalAmount}
           fundingTotal={form.fundingTotal}
           feeAmount={form.feeAmount}
           platformFeePercent={form.platformFeePercent}
           yieldAPR={form.yieldAPR}
           estimatedEarnings={form.estimatedEarnings}
-          canProceedStep1={form.canProceedStep1}
-          canProceedStep2={form.canProceedStep2}
           canSubmit={form.canSubmit}
-          supplierLogoUrl={form.supplierLogoUrl}
-          productImageUrl={form.selectedProduct?.image_url}
+          supplierLogoUrl={form.selectedSupplier?.logo_url}
           isConnected={isConnected}
           isSubmitting={isSubmitting}
           handleSubmit={handleSubmit}
           handleConnect={handleConnect}
-          goBack={form.goBack}
-          goNext={form.goNext}
           updateFormData={form.updateFormData}
           handleSupplierSelect={form.handleSupplierSelect}
-          searchQuery={form.searchQuery}
-          setSearchQuery={form.setSearchQuery}
         />
       </main>
     </div>

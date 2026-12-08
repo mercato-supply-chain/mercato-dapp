@@ -1,7 +1,4 @@
-import {
-  MERCATO_PLATFORM_ADDRESS,
-  MERCATO_DISPUTE_RESOLVER_ADDRESS,
-} from '@/lib/trustless/config'
+import { MERCATO_FEE_ADDRESS } from '@/lib/trustless/config'
 import { USDC_TRUSTLINE } from '@/lib/trustless/trustlines'
 import { PLATFORM_FEE_PERCENT } from '@/lib/deals/fees'
 import {
@@ -16,8 +13,7 @@ import {
 export function buildRepaymentConfigSnapshot(): TrustlessConfigSnapshot {
   return {
     network: TRUSTLESS_WORK_NETWORK,
-    platformAddress: MERCATO_PLATFORM_ADDRESS,
-    disputeResolverAddress: MERCATO_DISPUTE_RESOLVER_ADDRESS,
+    platformAddress: MERCATO_FEE_ADDRESS,
     platformFeePercent: PLATFORM_FEE_PERCENT,
     trustline: { address: USDC_TRUSTLINE.address, symbol: USDC_TRUSTLINE.symbol },
   }

@@ -25,10 +25,8 @@ import { signTransaction } from '@/lib/trustless/wallet-kit'
 import { usePollarSession } from '@/providers/pollar-provider'
 import { USDC_TRUSTLINE } from '@/lib/trustless/trustlines'
 import { planPositionPayoutDeploy } from '@/lib/trustless/repayment-position-payout-deploy'
-import {
-  MERCATO_PLATFORM_ADDRESS,
-  repaymentEscrowRoles,
-} from '@/lib/trustless/config'
+import { MERCATO_FEE_ADDRESS } from '@/lib/trustless/config'
+import { repaymentRolesForSigner } from '@/lib/trustless/repayment-deployment-draft'
 import { createClient } from '@/lib/supabase/client'
 import { cacheMilestonesFromIndexer } from '@/lib/deals/repayment-escrow-helpers'
 import { createRepaymentEscrowCommands } from '@/lib/deals/repayment-escrow-commands'
@@ -169,12 +167,12 @@ export function useRepaymentEscrow() {
         indexer,
         deals,
         config: {
-          platformAddress: MERCATO_PLATFORM_ADDRESS,
+          platformAddress: MERCATO_FEE_ADDRESS,
           trustline: {
             address: USDC_TRUSTLINE.address,
             symbol: USDC_TRUSTLINE.symbol,
           },
-          roles: repaymentEscrowRoles,
+          roles: (signer) => repaymentRolesForSigner(signer),
         },
         wait: defaultWait,
         retry: DEFAULT_REPAYMENT_RETRY_POLICY,
@@ -240,7 +238,6 @@ export function useRepaymentEscrow() {
               err.code = roleValidation.errors[0]?.code
               throw err
             }
-            if (!MERCATO_PLATFORM_ADDRESS) throw new Error('Platform address not configured')
             if (!USDC_TRUSTLINE.address) throw new Error('USDC trustline not configured')
 
             const revalidation = await revalidateAuthoritativeState(
@@ -309,7 +306,7 @@ export function useRepaymentEscrow() {
                 dealId: params.dealId,
                 productName: params.draft.title.replace(/^Repayment · /, ''),
                 signer: params.adminAddress,
-                roles: repaymentEscrowRoles(),
+                roles: params.draft.roles,
                 trustline: { address: USDC_TRUSTLINE.address, symbol: USDC_TRUSTLINE.symbol },
               })
               payload = planned.payload

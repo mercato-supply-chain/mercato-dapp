@@ -199,6 +199,23 @@ export function buildResolveDisputePayload(
   }
 }
 
+/** Prefer the roles already stored on the escrow so updates do not rewrite them. */
+export function rolesFromIndexerEscrow(
+  escrow: GetEscrowsFromIndexerResponse,
+): RepaymentEscrowRoles | null {
+  const roles = (escrow as { roles?: Partial<RepaymentEscrowRoles> }).roles
+  if (!roles) return null
+  const approver = roles.approver?.trim()
+  const serviceProvider = roles.serviceProvider?.trim()
+  const platformAddress = roles.platformAddress?.trim()
+  const releaseSigner = roles.releaseSigner?.trim()
+  const disputeResolver = roles.disputeResolver?.trim()
+  if (!approver || !serviceProvider || !platformAddress || !releaseSigner || !disputeResolver) {
+    return null
+  }
+  return { approver, serviceProvider, platformAddress, releaseSigner, disputeResolver }
+}
+
 export function planAddMilestone(input: {
   params: AddMilestoneParams
   escrow: GetEscrowsFromIndexerResponse

@@ -5,14 +5,14 @@ import { useState } from 'react'
 interface CreateDealParams {
   userId: string | null
   signerAddress: string
-  productId: string
   supplierId: string
+  productName: string
   description: string
   productQuantity: number
+  unitPrice: number
   termDays: number
   yieldBonusApr: number
   supplierName: string
-  supplierContact: string | null
   fundingWindowDays: number
 }
 
@@ -29,20 +29,19 @@ export function useCreateDealSubmit() {
     try {
       if (!params.userId) return { ok: false, error: 'User not authenticated' }
       if (!params.signerAddress) throw new Error('Wallet not connected')
-      if (!params.productId) throw new Error('Product is required')
 
       const response = await fetch('/api/deals/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          productId: params.productId,
           supplierId: params.supplierId,
+          productName: params.productName,
           quantity: params.productQuantity,
+          unitPrice: params.unitPrice,
           termDays: params.termDays,
           fundingWindowDays: params.fundingWindowDays,
           description: params.description,
           supplierName: params.supplierName,
-          supplierContact: params.supplierContact,
           yieldBonusApr: params.yieldBonusApr,
         }),
       })

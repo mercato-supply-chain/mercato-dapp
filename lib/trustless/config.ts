@@ -3,31 +3,19 @@
 import { TrustlessWorkConfig, type baseURL } from '@trustless-work/escrow'
 import React from 'react'
 
-export const MERCATO_PLATFORM_ADDRESS =
-  process.env.NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS ?? ''
-
 /**
- * Dispute arbiter for repayment escrows. Defaults to the platform wallet.
- * Must differ from the platform address if platform needs to *open* disputes
- * (Trustless Work forbids the disputeResolver from raising disputes).
+ * Stellar account that receives the 1% fee when an investor funds an order.
+ * Prefer NEXT_PUBLIC_MERCATO_FEE_ADDRESS. The older platform address is only
+ * a fallback so existing deployments keep collecting the fee.
+ * This address is not an escrow role.
  */
-export const MERCATO_DISPUTE_RESOLVER_ADDRESS =
-  process.env.NEXT_PUBLIC_MERCATO_DISPUTE_RESOLVER_ADDRESS?.trim() ||
-  MERCATO_PLATFORM_ADDRESS
+export const MERCATO_FEE_ADDRESS =
+  process.env.NEXT_PUBLIC_MERCATO_FEE_ADDRESS?.trim() ||
+  process.env.NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS?.trim() ||
+  ''
 
-/** All operational TW roles for repayment escrows (investor is milestone receiver only). */
-export function repaymentEscrowRoles() {
-  if (!MERCATO_PLATFORM_ADDRESS) {
-    throw new Error('Platform address not configured')
-  }
-  return {
-    approver: MERCATO_PLATFORM_ADDRESS,
-    serviceProvider: MERCATO_PLATFORM_ADDRESS,
-    platformAddress: MERCATO_PLATFORM_ADDRESS,
-    releaseSigner: MERCATO_PLATFORM_ADDRESS,
-    disputeResolver: MERCATO_DISPUTE_RESOLVER_ADDRESS || MERCATO_PLATFORM_ADDRESS,
-  }
-}
+/** @deprecated Use MERCATO_FEE_ADDRESS. Kept so existing imports keep compiling. */
+export const MERCATO_PLATFORM_ADDRESS = MERCATO_FEE_ADDRESS
 
 interface TrustlessWorkProviderProps {
   children: React.ReactNode

@@ -41,10 +41,6 @@ import { AddMilestoneReviewDialog } from '@/components/admin/repayment-escrow/ad
 import { ApproveMilestoneReviewDialog } from '@/components/admin/repayment-escrow/approve-milestone-review-dialog'
 import { ReleaseMilestoneReviewDialog } from '@/components/admin/repayment-escrow/release-milestone-review-dialog'
 import {
-  MERCATO_PLATFORM_ADDRESS,
-  MERCATO_DISPUTE_RESOLVER_ADDRESS,
-} from '@/lib/trustless/config'
-import {
   useRepaymentCommandRefresh,
   type AfterRepaymentCommand,
 } from '@/hooks/use-repayment-command-refresh'
@@ -213,20 +209,6 @@ export function PendingApprovals({
       toast.error(t('adminPending.connectWallet'))
       return
     }
-    if (
-      MERCATO_PLATFORM_ADDRESS &&
-      walletInfo.address !== MERCATO_PLATFORM_ADDRESS
-    ) {
-      toast.error(t('adminCreateEscrow.platformWalletRequired'))
-      return
-    }
-    if (
-      MERCATO_DISPUTE_RESOLVER_ADDRESS &&
-      walletInfo.address === MERCATO_DISPUTE_RESOLVER_ADDRESS
-    ) {
-      toast.error(t('adminDispute.cannotOpenAsResolver'))
-      return
-    }
     if (!item.escrowContractAddress) {
       toast.error(t('adminPending.noEscrow'))
       return
@@ -278,10 +260,9 @@ export function PendingApprovals({
     }
   }
 
-  const canPlatformOpenDispute =
-    Boolean(MERCATO_PLATFORM_ADDRESS) &&
-    Boolean(MERCATO_DISPUTE_RESOLVER_ADDRESS) &&
-    MERCATO_PLATFORM_ADDRESS !== MERCATO_DISPUTE_RESOLVER_ADDRESS
+  // The wallet that creates the escrow is also the dispute resolver.
+  // Trustless Work rejects a dispute opened by that address.
+  const canPlatformOpenDispute = false
 
   if (items.length === 0) {
     return (

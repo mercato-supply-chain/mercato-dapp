@@ -9,10 +9,7 @@ import type { Deal } from '@/lib/types'
 import { formatCurrency } from '@/lib/format'
 import { useI18n } from '@/lib/i18n/provider'
 import { useWallet } from '@/hooks/use-wallet'
-import {
-  canWalletSignSorobanTx,
-  getWalletCapabilityLimitation,
-} from '@/lib/mercato-wallet'
+import { canWalletSignEscrowTx } from '@/lib/mercato-wallet'
 import { useRepaymentEscrow } from '@/hooks/use-repayment-escrow'
 import { useOptionalDealRepaymentController } from '@/components/deals/deal-repayment-panel'
 import {
@@ -41,8 +38,7 @@ export function PymeRepayActions({
     ? controller.state
     : computeRepaymentState(deal)
   const canFund = canFundCheck(true, deal.escrowAddress, status)
-  const canSignSoroban = canWalletSignSorobanTx(provider)
-  const capabilityWarning = isConnected ? getWalletCapabilityLimitation(provider) : null
+  const canSignEscrow = canWalletSignEscrowTx(provider)
 
   const fundRepaymentEscrow = controller
     ? controller.escrow.fundRepaymentEscrow
@@ -53,8 +49,8 @@ export function PymeRepayActions({
 
   const handleFund = async () => {
     if (!walletInfo?.address || !deal.escrowAddress) return
-    if (!canSignSoroban) {
-      if (capabilityWarning) toast.error(capabilityWarning)
+    if (!canSignEscrow) {
+      toast.error(t('dealDetail.repaymentWalletRequired'))
       return
     }
     const parsed = Number.parseFloat(fundAmount || String(defaultFundAmount))
@@ -102,7 +98,7 @@ export function PymeRepayActions({
 
   return (
     <>
-      {status === 'order_confirmed' ? (
+      {(status === 'none' || status === 'order_confirmed') && !deal.escrowAddress ? (
         <p className="text-sm text-muted-foreground">
           {t('dealDetail.repaymentAwaitingAdminEscrow')}
         </p>
@@ -116,9 +112,6 @@ export function PymeRepayActions({
             </Button>
           ) : (
             <>
-              {capabilityWarning ? (
-                <p className="text-xs text-muted-foreground">{capabilityWarning}</p>
-              ) : null}
               <div className="space-y-1.5">
                 <Label htmlFor="repayment-fund-amount">
                   {t('dealDetail.repaymentFundAmountLabel')}
@@ -142,7 +135,7 @@ export function PymeRepayActions({
               <Button
                 type="button"
                 onClick={handleFund}
-                disabled={working || !canSignSoroban}
+                disabled={working || !canSignEscrow}
                 className="w-full"
               >
                 {working

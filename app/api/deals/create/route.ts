@@ -1,26 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { PLATFORM_FEE_PERCENT } from '@/lib/deals/fees'
-import { validateCatalogProductForDeal } from '@/lib/deals/validate-catalog-product'
+import { orderTotal, parseDealOrderInput, payableSupplierAddress } from '@/lib/deals/order-fields'
 import { calculateYieldAPR } from '@/lib/yield'
 
 export const dynamic = 'force-dynamic'
-
-type CreateDealBody = {
-  productId?: string
-  supplierId?: string
-  quantity?: number
-  termDays?: number
-  fundingWindowDays?: number
-  description?: string | null
-  supplierName?: string
-  supplierContact?: string | null
-  yieldBonusApr?: number
-}
-
-function isPositiveInteger(value: number): boolean {
-  return Number.isInteger(value) && value > 0
-}
 
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -33,24 +17,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = (await request.json().catch(() => null)) as CreateDealBody | null
-  if (!body?.productId || !body.supplierId) {
-    return NextResponse.json({ error: 'productId and supplierId are required' }, { status: 400 })
+  const body = (await request.json().catch(() => null)) as {
+    supplierId?: string
+    productName?: string
+    description?: string | null
+    quantity?: number
+    unitPrice?: number
+    termDays?: number
+    fundingWindowDays?: number
+    supplierName?: string
+    yieldBonusApr?: number
+  } | null
+  const parsed = parseDealOrderInput(body)
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 })
   }
-
-  const quantity = Number(body.quantity)
-  const termDays = Number(body.termDays)
-  const fundingWindowDays = Number(body.fundingWindowDays)
-
-  if (!isPositiveInteger(quantity)) {
-    return NextResponse.json({ error: 'quantity must be a positive integer' }, { status: 400 })
-  }
-  if (!isPositiveInteger(termDays)) {
-    return NextResponse.json({ error: 'termDays must be a positive integer' }, { status: 400 })
-  }
-  if (!isPositiveInteger(fundingWindowDays)) {
-    return NextResponse.json({ error: 'fundingWindowDays must be a positive integer' }, { status: 400 })
-  }
+  const order = parsed.value
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -64,43 +46,27 @@ export async function POST(request: Request) {
 
   const { data: company, error: companyError } = await supabase
     .from('supplier_companies')
-    .select('id, address, owner_id')
-    .eq('id', body.supplierId)
+    .select('id, address, owner_id, company_name, sector')
+    .eq('id', order.supplierId)
     .single()
 
   if (companyError || !company) {
     return NextResponse.json({ error: 'Supplier company not found' }, { status: 400 })
   }
 
-  const supplierAddress = company.address?.trim()
-  if (!supplierAddress) {
-    return NextResponse.json({ error: 'Supplier wallet address not found' }, { status: 400 })
-  }
-
-  const { data: product, error: productError } = await supabase
-    .from('supplier_products')
-    .select(
-      'id, supplier_id, name, category, price_per_unit, description, stock_quantity, reserved_quantity',
+  if (!payableSupplierAddress(company.address)) {
+    return NextResponse.json(
+      { error: 'Supplier does not have a Stellar wallet ready to receive payment' },
+      { status: 400 },
     )
-    .eq('id', body.productId)
-    .single()
-
-  if (productError) {
-    return NextResponse.json({ error: productError.message }, { status: 400 })
   }
 
-  const validation = validateCatalogProductForDeal(product, body.supplierId, quantity)
-  if (!validation.ok) {
-    return NextResponse.json({ error: validation.error }, { status: 400 })
-  }
-
-  const unitPrice = validation.unitPrice
-  const totalAmount = quantity * unitPrice
+  const totalAmount = orderTotal(order.quantity, order.unitPrice)
   const yieldBonusApr =
-    body.yieldBonusApr != null && Number.isFinite(Number(body.yieldBonusApr))
+    body?.yieldBonusApr != null && Number.isFinite(Number(body.yieldBonusApr))
       ? Math.max(0, Number(body.yieldBonusApr))
       : 0
-  const effectiveAPR = calculateYieldAPR(termDays, totalAmount) + yieldBonusApr
+  const effectiveAPR = calculateYieldAPR(order.termDays, totalAmount) + yieldBonusApr
 
   const { data: ownerProfile } = await supabase
     .from('profiles')
@@ -109,34 +75,31 @@ export async function POST(request: Request) {
     .single()
 
   const fundingExpiresAt = new Date(
-    Date.now() + fundingWindowDays * 24 * 60 * 60 * 1000,
+    Date.now() + order.fundingWindowDays * 24 * 60 * 60 * 1000,
   ).toISOString()
-
-  const description =
-    (body.description?.trim() || product.description?.trim() || product.name) ?? product.name
 
   const { data: deal, error: dealError } = await supabase
     .from('deals')
     .insert({
       pyme_id: user.id,
-      title: product.name,
-      description,
-      product_id: product.id,
-      product_name: product.name,
-      product_quantity: quantity,
-      product_unit_price: unitPrice,
+      title: order.productName,
+      description: order.description || order.productName,
+      product_id: null,
+      product_name: order.productName,
+      product_quantity: order.quantity,
+      product_unit_price: order.unitPrice,
       amount: totalAmount,
-      term_days: termDays,
+      term_days: order.termDays,
       interest_rate: effectiveAPR,
       yield_bonus_apr: yieldBonusApr,
-      category: product.category,
+      category: company.sector?.trim() || 'general',
       status: 'seeking_funding',
-      supplier_id: body.supplierId,
-      supplier_name: body.supplierName?.trim() || product.name,
+      supplier_id: order.supplierId,
+      supplier_name: order.supplierName || company.company_name || order.productName,
       supplier_email: ownerProfile?.email ?? null,
-      supplier_contact: body.supplierContact?.trim() || null,
+      supplier_contact: null,
       platform_fee: PLATFORM_FEE_PERCENT,
-      funding_window_days: fundingWindowDays,
+      funding_window_days: order.fundingWindowDays,
       funding_expires_at: fundingExpiresAt,
       extension_count: 0,
       repayment_status: 'none',

@@ -5,7 +5,6 @@ import {
   repaymentBreakdown,
   repaymentRemainingAmount,
 } from '@/lib/deals/fees'
-import { MERCATO_PLATFORM_ADDRESS } from '@/lib/trustless/config'
 import { normalizeRepaymentDisplayStatus } from '@/lib/deals/repayment-escrow-helpers'
 
 /** Legacy `funded` kept in DB for single-release rows; included in fundable set. */
@@ -80,7 +79,8 @@ export function canRelease(
   status: RepaymentStatus,
 ): boolean {
   return (
-    (isAdmin || walletAddress === MERCATO_PLATFORM_ADDRESS) &&
+    isAdmin &&
+    Boolean(walletAddress) &&
     Boolean(escrowAddress) &&
     Boolean(currentMilestone) &&
     (status === 'ready_to_release' || status === 'funded')
@@ -95,7 +95,8 @@ export function canAddMilestone(
   status: RepaymentStatus,
 ): boolean {
   return (
-    (isAdmin || walletAddress === MERCATO_PLATFORM_ADDRESS) &&
+    isAdmin &&
+    Boolean(walletAddress) &&
     Boolean(escrowAddress) &&
     remainingToSchedule > 0 &&
     status !== 'none' &&

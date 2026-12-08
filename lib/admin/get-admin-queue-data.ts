@@ -46,6 +46,7 @@ type DealRow = {
   } | null
   investor?: {
     address?: string | null
+    stellar_public_key?: string | null
     full_name?: string
     company_name?: string
     contact_name?: string
@@ -79,7 +80,10 @@ export async function getAdminQueueData(
   let createQuery = supabase
     .from('deals')
     .select(selectCols)
-    .eq('repayment_status', 'order_confirmed')
+    .in('status', ['funded', 'in_progress'])
+    .in('repayment_status', ['none', 'order_confirmed'])
+    .is('escrow_contract_address', null)
+    .not('investor_id', 'is', null)
 
   let releaseQuery = supabase
     .from('deals')
@@ -140,7 +144,10 @@ export async function getAdminQueueData(
       termDays,
       totalGrossed,
       defaultFirstMilestoneAmount: firstAmount,
-      investorAddress: deal.investor?.address?.trim() || null,
+      investorAddress:
+        deal.investor?.address?.trim() ||
+        deal.investor?.stellar_public_key?.trim() ||
+        null,
       investorId: deal.investor_id ?? null,
       investorName: investorName(deal.investor),
       profit,

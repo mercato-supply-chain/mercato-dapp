@@ -9,7 +9,6 @@ import { useI18n } from '@/lib/i18n/provider'
 
 type SupplierCompanyListProps = {
   companies: SupplierCompany[]
-  productCounts: Record<string, number>
   selectedId: string | null
   onSelect: (id: string) => void
   onAddCompany: () => void
@@ -17,7 +16,6 @@ type SupplierCompanyListProps = {
 
 export function SupplierCompanyList({
   companies,
-  productCounts,
   selectedId,
   onSelect,
   onAddCompany,
@@ -38,7 +36,6 @@ export function SupplierCompanyList({
       <ul className="max-h-[min(420px,50vh)] overflow-y-auto p-2">
         {companies.map((company) => {
           const active = company.id === selectedId
-          const count = productCounts[company.id] ?? 0
           return (
             <li key={company.id}>
               <button
@@ -63,9 +60,6 @@ export function SupplierCompanyList({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium leading-snug">
                     {company.company_name || t('supplierProfile.unnamedCompany')}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t('supplierProfile.productsCount', { count })}
                   </p>
                 </div>
               </button>

@@ -3,21 +3,21 @@ import { createClient } from '@/lib/supabase/server'
 import { PLATFORM_FEE_PERCENT } from '@/lib/deals/fees'
 import { isDealFundingExpired } from '@/lib/deals'
 import { buildDealReopenUpdate } from '@/lib/deals/reopen'
-import { validateCatalogProductForDeal } from '@/lib/deals/validate-catalog-product'
+import { orderTotal, parseDealOrderInput, payableSupplierAddress } from '@/lib/deals/order-fields'
 import { calculateYieldAPR } from '@/lib/yield'
 
 export const dynamic = 'force-dynamic'
 
 type UpdateDealBody = {
   dealId?: string
-  productId?: string
   supplierId?: string
+  productName?: string
   quantity?: number
+  unitPrice?: number
   termDays?: number
   fundingWindowDays?: number
   description?: string | null
   supplierName?: string
-  supplierContact?: string | null
   yieldBonusApr?: number
   previousFundingWindowDays?: number | null
   action?: 'update' | 'reopen'
@@ -135,24 +135,12 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ id: updated.id, reopened: true })
   }
 
-  // ----- Regular deal update (existing behavior) -----
-  if (!body.productId || !body.supplierId) {
-    return NextResponse.json({ error: 'productId and supplierId are required' }, { status: 400 })
+  const parsed = parseDealOrderInput(body)
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 })
   }
-
-  const quantity = Number(body.quantity)
-  const termDays = Number(body.termDays)
-  const fundingWindowDays = Number(body.fundingWindowDays)
-
-  if (!isPositiveInteger(quantity)) {
-    return NextResponse.json({ error: 'quantity must be a positive integer' }, { status: 400 })
-  }
-  if (!isPositiveInteger(termDays)) {
-    return NextResponse.json({ error: 'termDays must be a positive integer' }, { status: 400 })
-  }
-  if (!isPositiveInteger(fundingWindowDays)) {
-    return NextResponse.json({ error: 'fundingWindowDays must be a positive integer' }, { status: 400 })
-  }
+  const order = parsed.value
+  const fundingWindowDays = order.fundingWindowDays
 
   const { data: existingDeal, error: existingError } = await supabase
     .from('deals')
@@ -174,42 +162,27 @@ export async function PATCH(request: Request) {
 
   const { data: company, error: companyError } = await supabase
     .from('supplier_companies')
-    .select('id, address, owner_id')
-    .eq('id', body.supplierId)
+    .select('id, address, owner_id, company_name, sector')
+    .eq('id', order.supplierId)
     .single()
 
   if (companyError || !company) {
-    return NextResponse.json({ error: 'Supplier company not found' }, { status: 400})
+    return NextResponse.json({ error: 'Supplier company not found' }, { status: 400 })
   }
 
-  if (!company.address?.trim()) {
-    return NextResponse.json({ error: 'Supplier wallet address not found' }, { status: 400 })
-  }
-
-  const { data: product, error: productError } = await supabase
-    .from('supplier_products')
-    .select(
-      'id, supplier_id, name, category, price_per_unit, description, stock_quantity, reserved_quantity',
+  if (!payableSupplierAddress(company.address)) {
+    return NextResponse.json(
+      { error: 'Supplier does not have a Stellar wallet ready to receive payment' },
+      { status: 400 },
     )
-    .eq('id', body.productId)
-    .single()
-
-  if (productError) {
-    return NextResponse.json({ error: productError.message }, { status: 400 })
   }
 
-  const validation = validateCatalogProductForDeal(product, body.supplierId, quantity)
-  if (!validation.ok) {
-    return NextResponse.json({ error: validation.error }, { status: 400 })
-  }
-
-  const unitPrice = validation.unitPrice
-  const totalAmount = quantity * unitPrice
+  const totalAmount = orderTotal(order.quantity, order.unitPrice)
   const yieldBonusApr =
     body.yieldBonusApr != null && Number.isFinite(Number(body.yieldBonusApr))
       ? Math.max(0, Number(body.yieldBonusApr))
       : 0
-  const effectiveAPR = calculateYieldAPR(termDays, totalAmount) + yieldBonusApr
+  const effectiveAPR = calculateYieldAPR(order.termDays, totalAmount) + yieldBonusApr
 
   const { data: ownerProfile } = await supabase
     .from('profiles')
@@ -223,21 +196,21 @@ export async function PATCH(request: Request) {
   const windowChanged = previousWindow == null || previousWindow !== fundingWindowDays
 
   const updatePayload: Record<string, unknown> = {
-    title: product.name,
-    description: body.description?.trim() || product.description?.trim() || product.name,
-    product_id: product.id,
-    product_name: product.name,
-    product_quantity: quantity,
-    product_unit_price: unitPrice,
+    title: order.productName,
+    description: order.description || order.productName,
+    product_id: null,
+    product_name: order.productName,
+    product_quantity: order.quantity,
+    product_unit_price: order.unitPrice,
     amount: totalAmount,
-    term_days: termDays,
+    term_days: order.termDays,
     interest_rate: effectiveAPR,
     yield_bonus_apr: yieldBonusApr,
-    category: product.category,
-    supplier_id: body.supplierId,
-    supplier_name: body.supplierName?.trim() || product.name,
+    category: company.sector?.trim() || 'general',
+    supplier_id: order.supplierId,
+    supplier_name: order.supplierName || company.company_name || order.productName,
     supplier_email: ownerProfile?.email ?? null,
-    supplier_contact: body.supplierContact?.trim() || null,
+    supplier_contact: null,
     platform_fee: PLATFORM_FEE_PERCENT,
     funding_window_days: fundingWindowDays,
     updated_at: nowIso,

@@ -1,16 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Building2, Package } from 'lucide-react'
+import { ArrowRight, Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n/provider'
 
 type SupplierProfileHeroProps = {
   companiesCount: number
-  productsCount: number
 }
 
-export function SupplierProfileHero({ companiesCount, productsCount }: SupplierProfileHeroProps) {
+export function SupplierProfileHero({ companiesCount }: SupplierProfileHeroProps) {
   const { t } = useI18n()
 
   return (
@@ -28,10 +27,6 @@ export function SupplierProfileHero({ companiesCount, productsCount }: SupplierP
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1">
               <Building2 className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" aria-hidden />
               {t('supplierProfile.statsCompanies', { count: companiesCount })}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2.5 py-1">
-              <Package className="h-3.5 w-3.5" aria-hidden />
-              {t('supplierProfile.statsProducts', { count: productsCount })}
             </span>
           </div>
         </div>

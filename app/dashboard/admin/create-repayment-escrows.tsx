@@ -11,7 +11,6 @@ import { useRepaymentCommandRefresh } from '@/hooks/use-repayment-command-refres
 import { toIntlLocale } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 import type { CreateEscrowItem } from '@/lib/admin/types'
-import { MERCATO_PLATFORM_ADDRESS } from '@/lib/trustless/config'
 import type { RepaymentEscrowDeploymentDraft } from '@/lib/trustless/repayment-deployment-draft'
 import { revalidateAuthoritativeState } from '@/lib/trustless/repayment-deployment-guard'
 import { buildRepaymentConfigSnapshot } from '@/lib/trustless/repayment-config-snapshot'
@@ -51,11 +50,8 @@ export function CreateRepaymentEscrows({ items, onAfterCommand }: CreateRepaymen
       toast.error(t('adminPending.connectWallet'))
       return
     }
-    if (
-      MERCATO_PLATFORM_ADDRESS &&
-      walletInfo.address !== MERCATO_PLATFORM_ADDRESS
-    ) {
-      toast.error(t('adminCreateEscrow.platformWalletRequired'))
+    if (provider !== 'pollar' && provider !== 'stellar-wallets-kit') {
+      toast.error(t('adminCreateEscrow.walletRequired'))
       return
     }
 

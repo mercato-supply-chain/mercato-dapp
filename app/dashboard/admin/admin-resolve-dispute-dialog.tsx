@@ -21,10 +21,6 @@ import { useRepaymentEscrow } from '@/hooks/use-repayment-escrow'
 import { roundUsdc } from '@/lib/deals/repayment-escrow-helpers'
 import { fetchInvestorWalletForDeal } from '@/lib/deals/investor-wallet'
 import { createClient } from '@/lib/supabase/client'
-import {
-  MERCATO_DISPUTE_RESOLVER_ADDRESS,
-} from '@/lib/trustless/config'
-
 export type ResolveDisputeTarget = {
   dealId: string
   escrowContractAddress: string
@@ -89,14 +85,6 @@ export function AdminResolveDisputeDialog({
       toast.error(t('adminPending.connectWallet'))
       return
     }
-    if (
-      MERCATO_DISPUTE_RESOLVER_ADDRESS &&
-      walletInfo.address !== MERCATO_DISPUTE_RESOLVER_ADDRESS
-    ) {
-      toast.error(t('adminDispute.resolverWalletRequired'))
-      return
-    }
-
     const invAmt = Number.parseFloat(investorAmount || '0')
     const pymeAmt = Number.parseFloat(pymeAmount || '0')
     if (!Number.isFinite(invAmt) || !Number.isFinite(pymeAmt)) {
