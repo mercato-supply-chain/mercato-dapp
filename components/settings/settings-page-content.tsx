@@ -9,6 +9,7 @@ import { SettingsHero } from './settings-hero'
 import { SettingsProfileForm, type ProfileFormState } from './settings-profile-form'
 import { SettingsStakeCard } from './settings-stake-card'
 import { createClient } from '@/lib/supabase/client'
+import { visibleAccountEmail } from '@/lib/profile/account-email'
 import { useI18n } from '@/lib/i18n/provider'
 import { toast } from 'sonner'
 
@@ -35,7 +36,9 @@ export function SettingsPageContent({
   const [isSaving, setIsSaving] = useState(false)
   const [isSavingStake, setIsSavingStake] = useState(false)
 
-  const displayName = formData.full_name.trim() || email.split('@')[0] || 'Account'
+  const shownEmail = visibleAccountEmail(email)
+  const displayName =
+    formData.full_name.trim() || (shownEmail ? shownEmail.split('@')[0] : '') || t('nav.account')
 
   const handleSaveStake = async () => {
     const amount = Number(stakeAmount)

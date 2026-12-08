@@ -506,6 +506,9 @@
     "sectionWalletDesc": "Conecte a carteira embutida Pollar ou uma carteira Stellar externa para escrow e recebimentos.",
     "sectionAccount": "Conta",
     "accountEmail": "E-mail de acesso",
+    "embeddedSignInLabel": "Acesso",
+    "embeddedSignIn": "Carteira Pollar",
+    "embeddedSignInHint": "Esta conta não tem um e-mail associado.",
     "trustTitle": "Sinal de confiança",
     "trustDescription": "Compromisso opcional em USDC exibido no seu perfil de reputação.",
     "title": "Configurações",
@@ -563,7 +566,12 @@
       "stepProfile": "Seu perfil",
       "stepDone": "Pronto",
       "roleHeading": "Como você vai usar a Mercato?",
-      "roleDescription": "Isso define seu painel, a navegação e as ações disponíveis. Depois, só muda com o suporte.",
+      "roleDescription": "Essa escolha define seu painel, a navegação e as ações. O suporte pode alterá-la depois.",
+      "roleDetail": {
+        "pyme": "Compre estoque agora. Investidores pagam o fornecedor e você quita depois da entrega.",
+        "investor": "Financie a fatura do fornecedor em USDC e receba conforme os marcos são liberados.",
+        "supplier": "Envie os produtos e receba o valor da fatura adiantado."
+      },
       "roleRequired": "Selecione um tipo de conta para continuar.",
       "profileHeading": "Dados do perfil",
       "profileHint": {

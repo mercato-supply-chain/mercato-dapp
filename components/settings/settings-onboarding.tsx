@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select'
 import { WalletStatusCard } from '@/components/wallet/wallet-status-card'
 import { LATAM_COUNTRIES, SECTORS } from '@/lib/constants'
+import { visibleAccountEmail } from '@/lib/profile/account-email'
 import type { OnboardingUserType } from '@/lib/profile/onboarding'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/provider'
@@ -112,15 +113,16 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
   }
 
   const stepIndex = STEPS.indexOf(step)
+  const shownEmail = visibleAccountEmail(email)
   const roles: {
     value: OnboardingUserType
     label: string
     hint: string
     Icon: typeof Package
   }[] = [
-    { value: 'pyme', label: t('auth.rolePyme'), hint: t('auth.rolePymeHint'), Icon: Package },
-    { value: 'investor', label: t('auth.roleInvestor'), hint: t('auth.roleInvestorHint'), Icon: TrendingUp },
-    { value: 'supplier', label: t('auth.roleSupplier'), hint: t('auth.roleSupplierHint'), Icon: Users },
+    { value: 'pyme', label: t('auth.rolePyme'), hint: t('settings.onboarding.roleDetail.pyme'), Icon: Package },
+    { value: 'investor', label: t('auth.roleInvestor'), hint: t('settings.onboarding.roleDetail.investor'), Icon: TrendingUp },
+    { value: 'supplier', label: t('auth.roleSupplier'), hint: t('settings.onboarding.roleDetail.supplier'), Icon: Users },
   ]
 
   const requiresCompany = userType === 'pyme' || userType === 'supplier'
@@ -235,9 +237,11 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
           {t('settings.onboarding.title')}
         </h1>
         <p className="mx-auto mt-2 max-w-lg text-muted-foreground">{t('settings.onboarding.subtitle')}</p>
-        <p className="mt-3 inline-flex rounded-full border border-border/70 bg-card/80 px-3 py-1 text-sm text-muted-foreground">
-          {email}
-        </p>
+        {shownEmail ? (
+          <p className="mx-auto mt-3 inline-flex max-w-full truncate rounded-full border border-border/70 bg-card/80 px-3 py-1 text-sm text-muted-foreground">
+            {shownEmail}
+          </p>
+        ) : null}
       </div>
 
       <ol className="flex items-center justify-center gap-2 sm:gap-4" aria-label={t('settings.onboarding.progressLabel')}>
@@ -280,6 +284,7 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
                 <button
                   key={value}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => setUserType(value)}
                   className={cn(
                     'flex flex-col items-center gap-2 rounded-2xl border-2 px-3 py-5 text-center transition-colors',
@@ -290,12 +295,22 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
                 >
                   <Icon className="h-7 w-7 shrink-0" aria-hidden />
                   <span className="text-sm font-semibold">{label}</span>
-                  <span className="text-xs text-muted-foreground">{hint}</span>
+                  <span className="text-xs leading-snug text-muted-foreground text-balance">{hint}</span>
                 </button>
               )
             })}
           </div>
-          <Button className="mt-6 w-full rounded-full" size="lg" onClick={handleContinueFromRole}>
+          {!userType ? (
+            <p className="mt-4 text-center text-sm text-muted-foreground">
+              {t('settings.onboarding.roleRequired')}
+            </p>
+          ) : null}
+          <Button
+            className="mt-4 w-full rounded-full"
+            size="lg"
+            onClick={handleContinueFromRole}
+            disabled={!userType}
+          >
             {t('settings.onboarding.continue')}
           </Button>
         </section>
