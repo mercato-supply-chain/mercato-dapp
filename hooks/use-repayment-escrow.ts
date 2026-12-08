@@ -7,6 +7,7 @@
  * here when `params.draft` is provided, preserving stale guard and audit.
  */
 
+import axios from 'axios'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   useInitializeEscrow,
@@ -57,6 +58,17 @@ import {
 } from '@/lib/trustless/repayment-deployment-validation'
 import { buildRepaymentConfigSnapshot } from '@/lib/trustless/repayment-config-snapshot'
 import type { RepaymentMilestoneCache } from '@/lib/types'
+
+function escrowFailure(error: unknown, fallback: string): Error {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data
+    if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' && data.error.trim()) {
+      return new Error(data.error.trim())
+    }
+  }
+  if (error instanceof Error && error.message.trim()) return error
+  return new Error(fallback)
+}
 
 export function useRepaymentEscrow() {
   const supabase = useMemo(() => createClient(), [])
@@ -405,7 +417,8 @@ export function useRepaymentEscrow() {
             })
             return { contractId }
           } catch (error) {
-            const failureMessage = error instanceof Error ? error.message : 'Deployment failed'
+            const failure = escrowFailure(error, 'Deployment failed')
+            const failureMessage = failure.message
             const isStale = (error as Error & { code?: string }).code === 'STALE_DEPLOYMENT'
             if (!isStale) {
               await safeAudit({
@@ -424,7 +437,7 @@ export function useRepaymentEscrow() {
                 failureMessage,
               })
             }
-            throw error
+            throw failure
           }
         }
         throw new Error(
