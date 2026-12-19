@@ -73,7 +73,7 @@ export async function getDashboardData(
     company_name: string | null
     logo_url: string | null
   }[] = []
-  let supplierProductsForCard: DashboardPayload['supplierProductsForCard'] = null
+  const supplierProductsForCard: DashboardPayload['supplierProductsForCard'] = null
   let adminStats: DashboardPayload['adminStats'] = null
   let adminApprovalPreview: AdminApprovalPreview[] = []
   let roleStats: DashboardPayload['roleStats'] = null
@@ -152,7 +152,19 @@ export async function getDashboardData(
         ? supabase.from('deals').select('*', { count: 'exact', head: true }).eq('supplier_id', filterByCompany)
         : supabase.from('deals').select('*', { count: 'exact', head: true }).in('supplier_id', companyIds)
 
-      const [dealsRes, totalRes, activeRes, completedRes] = await Promise.all([
+      const pendingDeliveriesQuery = filterByCompany
+        ? supabase
+            .from('milestones')
+            .select('id, deals!inner(id)', { count: 'exact', head: true })
+            .eq('status', 'in_progress')
+            .eq('deals.supplier_id', filterByCompany)
+        : supabase
+            .from('milestones')
+            .select('id, deals!inner(id)', { count: 'exact', head: true })
+            .eq('status', 'in_progress')
+            .in('deals.supplier_id', companyIds)
+
+      const [dealsRes, totalRes, activeRes, completedRes, pendingDeliveriesRes] = await Promise.all([
         (filterByCompany
           ? supabase
               .from('deals')
@@ -178,26 +190,13 @@ export async function getDashboardData(
           ? supabase.from('deals').select('*', { count: 'exact', head: true }).eq('supplier_id', filterByCompany)
           : supabase.from('deals').select('*', { count: 'exact', head: true }).in('supplier_id', companyIds)
         ).eq('status', 'completed'),
+        pendingDeliveriesQuery,
       ])
       deals = (unwrap('supplier.deals', dealsRes) ?? []) as DashboardDealRow[]
       const total = unwrapCount('supplier.total', totalRes)
       const active = unwrapCount('supplier.active', activeRes)
       const completed = unwrapCount('supplier.completed', completedRes)
-
-      const supplierDealsRes = filterByCompany
-        ? await supabase.from('deals').select('id').eq('supplier_id', filterByCompany)
-        : await supabase.from('deals').select('id').in('supplier_id', companyIds)
-      const supplierDealRows = unwrap('supplier.dealIds', supplierDealsRes) ?? []
-      const supplierDealIds = supplierDealRows.map((d) => d.id)
-      let pendingDeliveries = 0
-      if (supplierDealIds.length > 0) {
-        const milestonesRes = await supabase
-          .from('milestones')
-          .select('*', { count: 'exact', head: true })
-          .eq('status', 'in_progress')
-          .in('deal_id', supplierDealIds)
-        pendingDeliveries = unwrapCount('supplier.pendingDeliveries', milestonesRes)
-      }
+      const pendingDeliveries = unwrapCount('supplier.pendingDeliveries', pendingDeliveriesRes)
 
       roleStats = {
         total,
