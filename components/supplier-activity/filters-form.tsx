@@ -23,6 +23,7 @@ type FiltersFormProps = {
   values: {
     companyId?: string
     productId?: string
+    productName?: string
     category?: string
     commercialStatus?: string
     dateFrom?: string
@@ -39,6 +40,9 @@ export function SupplierActivityFiltersForm({
   labels,
   values,
 }: FiltersFormProps) {
+  const selectedProductOutsideList =
+    Boolean(values.productId) && !products.some((p) => p.id === values.productId)
+
   return (
     <form
       method="get"
@@ -68,6 +72,9 @@ export function SupplierActivityFiltersForm({
           defaultValue={values.productId ?? ''}
         >
           <option value="">{labels.all}</option>
+          {selectedProductOutsideList && (
+            <option value={values.productId}>{values.productName ?? values.productId}</option>
+          )}
           {products.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
