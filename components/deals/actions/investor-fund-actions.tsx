@@ -117,6 +117,11 @@ export function InvestorFundActions({
   const submittedTxRef = useRef<SubmittedFundingTx | null>(null)
 
   const walletAddress = walletInfo?.address
+  // Track whether we are waiting for Pollar wallet provisioning to complete.
+  const [isProvisioning, setIsProvisioning] = useState(
+    !walletAddress && pollar.verified ? true : false
+  )
+  const provisioningWalletAddressRef = useRef<string | null>(null)
   const isFundingDialogOpen = sharedController ? sharedController.open : localOpen
   const setIsFundingDialogOpen = sharedController ? sharedController.setOpen : setLocalOpen
 
@@ -241,7 +246,14 @@ export function InvestorFundActions({
       await fundRwaDeal(contributionPrincipal)
       return
     }
-    if (!deal || !walletAddress || fundingLockRef.current) return
+    // If no wallet address yet but Pollar is verified, allow provisioning
+    // to happen before funding (the dialog handles the provisioning UI).
+    // Reuse existing wallet when present.
+    if (!deal || fundingLockRef.current) return
+    if (!walletAddress && !pollar.verified) {
+      toast.error(t('dealDetail.toastFundSignIn'))
+      return
+    }
     if (!deal.supplierAddress) {
       toast.error(t('dealDetail.toastSupplierAddressMissing'))
       return
@@ -402,6 +414,7 @@ export function InvestorFundActions({
       isFunding={isFunding}
       isConnected={isConnected}
       walletAddress={walletAddress}
+      isProvisioning={isProvisioning}
       onConnect={() => void handleConnect()}
       onConfirmFund={(contributionPrincipal) => void handleFundDeal(contributionPrincipal)}
     />
