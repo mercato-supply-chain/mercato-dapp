@@ -106,12 +106,18 @@ export function useVaultBalance() {
           setWalletRawBalance(raw)
         }
         return normalized
-      } catch {
+      } catch (error) {
         const cached = walletCache.current
-        if (cached?.identity === identity && cached.rawBalance > 0) return cached.balance
+        if (cached?.identity === identity) {
+          if (generation === requestGeneration.current && activeIdentity.current === identity) {
+            setBalanceError(error instanceof Error ? error.message : 'Failed to load wallet balance.')
+          }
+          return cached.balance
+        }
 
         if (generation === requestGeneration.current && activeIdentity.current === identity) {
           walletCache.current = { identity, balance: 0, rawBalance: 0 }
+          setBalanceError(error instanceof Error ? error.message : 'Failed to load wallet balance.')
           setWalletBalance(0)
           setWalletRawBalance(0)
         }
