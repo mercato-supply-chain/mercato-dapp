@@ -5,6 +5,7 @@ import {
 } from './repayment-deployment-draft'
 import { roundUsdc } from '@/lib/deals/repayment-escrow-helpers'
 import { isLikelyStellarAddress } from '@/lib/defindex/stellar-address'
+import { validateUsdcTrustline } from './trustlines'
 
 export type RepaymentValidationError =
   | { readonly code: 'missing_milestone'; message: string }
@@ -49,12 +50,6 @@ export type RepaymentRoleValidation = {
 }
 const ACCOUNT_STRKEY = /^G[A-Z2-7]{55}$/
 
-/** Circle USDC issuers. A session still running on the other network makes Trustless Work return 400. */
-const USDC_ISSUER_BY_NETWORK = {
-  testnet: 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
-  mainnet: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
-} as const
-
 /**
  * Role addresses resolve to Stellar accounts (G…) that sign or act in the
  * escrow. A contract id (C…) cannot occupy a signing role and indicates a
@@ -77,6 +72,7 @@ function hasUsdcPrecision(value: number): boolean {
 export function validateRepaymentEscrowDraft(
   draft: RepaymentEscrowDeploymentDraft,
   generated?: RepaymentEscrowDeploymentDraft,
+  options?: { readonly nodeEnv?: string; readonly envVar?: string },
 ): RepaymentDraftValidation {
   const errors: RepaymentValidationError[] = []
   const warnings: RepaymentValidationWarning[] = []
@@ -159,28 +155,17 @@ export function validateRepaymentEscrowDraft(
     })
   }
 
-  if (!isLikelyStellarAddress(draft.trustline.address)) {
+  const trustlineIssues = validateUsdcTrustline({
+    network: draft.network,
+    address: draft.trustline.address,
+    symbol: draft.trustline.symbol,
+    envVar: options?.envVar,
+    nodeEnv: options?.nodeEnv,
+  })
+  for (const issue of trustlineIssues) {
     errors.push({
-      code: 'configuration_error',
-      message: 'Trustline/SAC address is not configured as a valid Stellar address',
-    })
-  }
-
-  if (!draft.trustline.symbol.trim()) {
-    errors.push({
-      code: 'configuration_error',
-      message: 'Asset symbol is not configured',
-    })
-  }
-
-  const trustlineAddress = draft.trustline.address.trim()
-  const expectedIssuer = USDC_ISSUER_BY_NETWORK[draft.network]
-  const trustlineNetwork = (Object.keys(USDC_ISSUER_BY_NETWORK) as Array<keyof typeof USDC_ISSUER_BY_NETWORK>)
-    .find((network) => USDC_ISSUER_BY_NETWORK[network] === trustlineAddress)
-  if (trustlineNetwork && trustlineAddress !== expectedIssuer) {
-    errors.push({
-      code: 'network_mismatch',
-      message: `USDC trustline is the ${trustlineNetwork} issuer, and this session is running on ${draft.network}. Restart the dev server so it reloads NEXT_PUBLIC_TRUSTLESS_NETWORK.`,
+      code: issue.code,
+      message: issue.message,
     })
   }
 
