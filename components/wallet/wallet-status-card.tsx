@@ -1,14 +1,32 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Wallet, RefreshCw, ExternalLink, Copy, AlertCircle, CircleCheckBig, Loader2, CheckCircle2 } from 'lucide-react'
+import { Wallet, RefreshCw, ExternalLink, Copy, AlertCircle, CircleCheckBig, Loader2, CheckCircle2, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { useMercatoWallet } from '@/hooks/use-mercato-wallet'
 import { useI18n } from '@/lib/i18n/provider'
 import { PollarWalletKitLimitations } from '@/lib/mercato-wallet'
+
+type ActivationOutcomeStatus =
+  | 'active'
+  | 'pending_approval'
+  | 'temporary_failure'
+  | 'already_funded'
+
+interface ActivationResponse {
+  status?: ActivationOutcomeStatus
+  error?: string
+  retryable?: boolean
+}
+
+const ROLE_ENTRY_POINTS = [
+  { href: '/buyer', labelKey: 'walletStatus.roleEntryBuyer' },
+  { href: '/seller', labelKey: 'walletStatus.roleEntrySeller' },
+] as const
 
 function formatBalance(value: string | null): string {
   if (value == null) return '—'
@@ -36,6 +54,8 @@ export function WalletStatusCard() {
   const [activating, setActivating] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshDone, setRefreshDone] = useState(false)
+  const [activationOutcome, setActivationOutcome] = useState<ActivationOutcomeStatus | null>(null)
+  const [activationError, setActivationError] = useState<string | null>(null)
 
   const handleRefreshBalance = useCallback(async () => {
     setRefreshing(true)
@@ -55,24 +75,62 @@ export function WalletStatusCard() {
     toast.success(t('walletStatus.addressCopiedToast'))
   }
 
+  // Activation is only ever requested for the user's own verified Pollar wallet.
+  // External wallets and any address that does not match the connected Pollar
+  // identity never reach the funding endpoint.
+  const canActivate =
+    provider === 'pollar' &&
+    isEmbedded &&
+    Boolean(publicKey) &&
+    status !== 'active'
+
   const handleActivate = async () => {
-    if (!publicKey) {
+    if (!canActivate || !publicKey) {
       toast.error(t('walletStatus.activateUnavailable'))
       return
     }
+    if (activating) return
 
     setActivating(true)
+    setActivationError(null)
     try {
       const response = await fetch('/api/pollar/activate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ publicKey }),
       })
-      const data = (await response.json()) as { error?: string; status?: string }
-      if (!response.ok) throw new Error(data.error || t('walletStatus.activateFailed'))
-      toast.success(data.status === 'active' ? t('walletStatus.walletActivated') : t('walletStatus.activateCompleted'))
+      const data = (await response.json().catch(() => ({}))) as ActivationResponse
+      const outcome = data.status
+
+      if (!response.ok && outcome !== 'temporary_failure') {
+        throw new Error(data.error || t('walletStatus.activateFailed'))
+      }
+
+      switch (outcome) {
+        case 'active':
+          setActivationOutcome('active')
+          toast.success(t('walletStatus.walletActivated'))
+          break
+        case 'already_funded':
+          setActivationOutcome('already_funded')
+          toast.success(t('walletStatus.alreadyFunded'))
+          break
+        case 'pending_approval':
+          setActivationOutcome('pending_approval')
+          toast.message(t('walletStatus.activationPendingApproval'))
+          break
+        case 'temporary_failure':
+        default:
+          setActivationOutcome('temporary_failure')
+          setActivationError(data.error || t('walletStatus.activateFailed'))
+          toast.error(data.error || t('walletStatus.activateFailed'))
+          break
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('walletStatus.activateFailed'))
+      setActivationOutcome('temporary_failure')
+      const message = error instanceof Error ? error.message : t('walletStatus.activateFailed')
+      setActivationError(message)
+      toast.error(message)
     } finally {
       setActivating(false)
     }
@@ -90,13 +148,25 @@ export function WalletStatusCard() {
             {t('walletStatus.walletSetupDescription')}
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 sm:flex-row">
-          <Button onClick={connectExternalWallet} className="sm:flex-1">
-            {t('wallet.connectStellarMenu')}
-          </Button>
-          <Button onClick={connectPollarWallet} variant="secondary" className="sm:flex-1">
-            {t('wallet.continuePollarEmbedded')}
-          </Button>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            {t('walletStatus.walletlessGuidance')}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {ROLE_ENTRY_POINTS.map((entry) => (
+              <Button key={entry.href} asChild variant="outline" className="sm:flex-1">
+                <Link href={entry.href}>{t(entry.labelKey)}</Link>
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button onClick={connectExternalWallet} className="sm:flex-1">
+              {t('wallet.connectStellarMenu')}
+            </Button>
+            <Button onClick={connectPollarWallet} variant="secondary" className="sm:flex-1">
+              {t('wallet.continuePollarEmbedded')}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     )
@@ -218,11 +288,42 @@ export function WalletStatusCard() {
           {refreshDone ? t('walletStatus.balanceRefreshed') : ''}
         </span>
 
-        {provider === 'pollar' && status !== 'active' && (
-          <Button onClick={handleActivate} disabled={activating || !publicKey} className="w-full gap-2">
-            {activating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <CircleCheckBig className="h-4 w-4" aria-hidden />}
-            {t('walletStatus.activateEmbedded')}
-          </Button>
+        {canActivate && (
+          <div className="space-y-2">
+            {activationOutcome === 'pending_approval' && (
+              <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{t('walletStatus.activationPendingApproval')}</span>
+              </div>
+            )}
+            {activationOutcome === 'temporary_failure' && (
+              <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{activationError || t('walletStatus.activateFailed')}</span>
+              </div>
+            )}
+            {activationOutcome === 'already_funded' && (
+              <div className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{t('walletStatus.alreadyFunded')}</span>
+              </div>
+            )}
+            <Button
+              onClick={() => void handleActivate()}
+              disabled={activating || !publicKey || activationOutcome === 'pending_approval'}
+              className="w-full gap-2"
+              aria-busy={activating}
+            >
+              {activating ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <CircleCheckBig className="h-4 w-4" aria-hidden />
+              )}
+              {activationOutcome === 'temporary_failure'
+                ? t('walletStatus.retryActivation')
+                : t('walletStatus.activateEmbedded')}
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>
