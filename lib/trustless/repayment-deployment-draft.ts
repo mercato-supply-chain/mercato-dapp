@@ -7,11 +7,12 @@ import {
   repaymentMilestoneAmount,
 } from '@/lib/deals/fees'
 import { isLikelyStellarAddress } from '@/lib/defindex/stellar-address'
+import { getAppStellarNetwork } from '@/lib/stellar/network-config'
+import { validateUsdcTrustline } from './trustlines'
 
 export type TrustlessWorkNetwork = 'testnet' | 'mainnet'
 
-export const TRUSTLESS_WORK_NETWORK: TrustlessWorkNetwork =
-  process.env.NEXT_PUBLIC_TRUSTLESS_NETWORK === 'mainnet' ? 'mainnet' : 'testnet'
+export const TRUSTLESS_WORK_NETWORK: TrustlessWorkNetwork = getAppStellarNetwork()
 
 export type RepaymentMilestoneDraft = {
   readonly description: string
@@ -99,12 +100,20 @@ export function repaymentRolesForSigner(signer: string): RepaymentRoles {
 export function buildRepaymentEscrowDraft(
   input: RepaymentEscrowDeploymentInput,
   config: TrustlessConfigSnapshot,
+  options?: { readonly nodeEnv?: string; readonly envVar?: string },
 ): RepaymentEscrowDeploymentDraft {
   if (!input.dealId.trim()) throw new Error('Deal is required to build a repayment draft')
-  if (!isLikelyStellarAddress(config.trustline.address)) {
-    throw new Error(
-      'Trustline address missing or invalid — configure NEXT_PUBLIC_TRUSTLESSLINE_ADDRESS',
-    )
+  const trustlineAddress = config.trustline.address.trim()
+  const trustlineSymbol = config.trustline.symbol.trim()
+  const trustlineIssues = validateUsdcTrustline({
+    network: config.network,
+    address: trustlineAddress,
+    symbol: trustlineSymbol,
+    envVar: options?.envVar,
+    nodeEnv: options?.nodeEnv,
+  })
+  if (trustlineIssues.length > 0) {
+    throw new Error(trustlineIssues[0].message)
   }
   const investorAddress = input.investorAddress.trim()
   if (!isLikelyStellarAddress(investorAddress)) {
@@ -131,7 +140,10 @@ export function buildRepaymentEscrowDraft(
     description: `SMB multi-release repayment for deal ${input.dealId}`,
     roles: repaymentRolesForSigner(input.signerChannel),
     platformFeePercent: config.platformFeePercent,
-    trustline: config.trustline,
+    trustline: {
+      address: trustlineAddress,
+      symbol: trustlineSymbol,
+    },
     escrowType: 'multi-release',
     network: config.network,
     sourceInvestor: investorAddress,
