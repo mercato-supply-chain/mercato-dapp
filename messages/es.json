@@ -214,6 +214,7 @@
     "active": "Activas",
     "completed": "Completadas",
     "totalValue": "Valor total",
+    "summaryUnavailable": "Los totales del mercado no están disponibles en este momento. Las órdenes y los filtros siguen funcionando.",
     "allDeals": "Todas",
     "searchPlaceholder": "Buscar órdenes, PyMEs, proveedores...",
     "searchAria": "Buscar órdenes",

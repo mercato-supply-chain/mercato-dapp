@@ -214,6 +214,7 @@
     "active": "Active",
     "completed": "Completed",
     "totalValue": "Total value",
+    "summaryUnavailable": "Marketplace totals are unavailable right now. Deals and filters still work.",
     "allDeals": "All deals",
     "searchPlaceholder": "Search deals, PyMEs, suppliers...",
     "searchAria": "Search deals",
