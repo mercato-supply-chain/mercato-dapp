@@ -1492,6 +1492,13 @@
     "opLeadsDesc": "Review discovery form responses and download QR codes for event landing pages."
   },
   "adminPage": {
+    "queuePagination": "Queue pagination",
+    "queuePage": "Page {page} of {pages} · {total} deals · All milestones stay with their deal",
+    "queuePrevious": "Previous",
+    "queueNext": "Next",
+    "queueErrorTitle": "Unable to load this queue",
+    "queueErrorHint": "The request failed. Try again to load the current page.",
+    "queueRetry": "Try again",
     "backDashboard": "Dashboard",
     "title": "Escrow command center",
     "subtitle": "Create, approve, and release repayment escrows. Sign with your Pollar wallet or an external Stellar wallet.",
