@@ -610,7 +610,21 @@
       "doneDescription": "Tu tipo de cuenta y perfil están guardados. Puedes actualizar otros ajustes cuando quieras.",
       "goDashboard": "Ir al panel",
       "goSupplierSetup": "Configurar catálogo",
-      "skipToDashboard": "Ir al panel"
+      "skipToDashboard": "Ir al panel",
+      "nextActions": {
+        "heading": "Qué hacer ahora",
+        "description": {
+          "investor": "Explora los deals abiertos y financia tu primera factura de proveedor.",
+          "pyme": "Solicita financiamiento de inventario creando tu primer deal.",
+          "supplier": "Agrega tus empresas y productos para que las PyMEs soliciten deals de catálogo."
+        },
+        "primary": {
+          "investor": "Explorar el marketplace",
+          "pyme": "Crear un deal",
+          "supplier": "Configurar catálogo"
+        },
+        "dashboard": "Ir al panel"
+      }
     }
   },
   "geo": {
