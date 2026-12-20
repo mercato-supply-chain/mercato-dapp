@@ -6,6 +6,7 @@ import { formatInvestUsd } from '@/lib/investments/portfolio-metrics'
 import type { EnrichedInvestorDeal, InvestorPortfolio } from '@/lib/investments/types'
 import { cn } from '@/lib/utils'
 import { ActiveInvestmentCard } from './active-investment-card'
+import { PortfolioPagination, PortfolioSectionError, portfolioPageHref, type PortfolioSectionLabels } from './portfolio-pagination'
 
 export type PositionsTab = 'all' | 'active' | 'completed' | 'other'
 
@@ -26,6 +27,7 @@ type InvestmentsPositionsProps = {
     completedBadge: string
     viewDeal: string
     card: ActiveInvestmentCardProps['labels']
+    sections: PortfolioSectionLabels
   }
 }
 
@@ -66,36 +68,42 @@ export function InvestmentsPositions({
   const showOther = tab === 'all' || tab === 'other'
 
   const filteredEmpty =
-    (tab === 'active' && portfolio.active.length === 0) ||
-    (tab === 'completed' && portfolio.completed.length === 0) ||
-    (tab === 'other' && portfolio.other.length === 0)
+    (tab === 'active' && !portfolio.activePage.error && portfolio.active.length === 0) ||
+    (tab === 'completed' && !portfolio.history.error && portfolio.completed.length === 0) ||
+    (tab === 'other' && !portfolio.history.error && portfolio.other.length === 0)
 
-  const totalPages = Math.max(1, Math.ceil(portfolio.history.total / portfolio.history.pageSize))
-  const showHistoryPagination = tab !== 'active' && portfolio.history.total > portfolio.history.pageSize
+  const retryHref = portfolioPageHref(portfolio, tab)
 
   return (
     <section className="space-y-6">
-      {creditPositions.length > 0 ? (
-        <div className="rounded-xl border border-border bg-card p-4">
-          <h2 className="text-sm font-semibold">Credit positions</h2>
-          <ul className="mt-3 space-y-2 text-sm">
+      <div className="rounded-xl border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold">{labels.sections.creditPositions}</h2>
+        {portfolio.rollups && <p className="my-3 text-xs text-muted-foreground">
+          {labels.sections.portfolioTotals}: {labels.sections.principalAtomic} {portfolio.rollups.rwaPrincipalAtomic}
+          {' · '}{labels.sections.unitsAtomic} {portfolio.rollups.rwaUnitsAtomic}
+          {' · '}{labels.sections.settledAtomic} {portfolio.rollups.rwaSettledAtomic}
+        </p>}
+        {portfolio.rwaPage.error ? <PortfolioSectionError href={retryHref} labels={labels.sections} />
+          : creditPositions.length === 0 ? <p className="py-4 text-sm text-muted-foreground">{labels.sections.creditEmpty}</p>
+          : <ul className="my-3 space-y-2 text-sm">
             {creditPositions.map((position) => (
               <li key={position.id} className="flex flex-wrap justify-between gap-2">
                 <span className="font-mono text-xs">{position.id.slice(0, 8)}</span>
-                <span>Principal {position.principalAtomic}</span>
-                <span>Share {position.unitsAtomic}</span>
-                <span>Settled {position.settledAtomic}</span>
+                <span>{labels.sections.principalAtomic} {position.principalAtomic}</span>
+                <span>{labels.sections.unitsAtomic} {position.unitsAtomic}</span>
+                <span>{labels.sections.settledAtomic} {position.settledAtomic}</span>
                 <span className="capitalize">{position.state}</span>
               </li>
             ))}
-          </ul>
-        </div>
-      ) : null}
+          </ul>}
+        <PortfolioPagination portfolio={portfolio} tab={tab} section="rwaPage" state={portfolio.rwaPage}
+          labels={labels.sections} title={labels.sections.creditPositions} />
+      </div>
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <Link
             key={t}
-            href={t === 'all' ? '/dashboard/investments' : `/dashboard/investments?tab=${t}`}
+            href={portfolioPageHref(portfolio, t)}
             className={cn(
               'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
               tab === t
@@ -116,6 +124,10 @@ export function InvestmentsPositions({
         ))}
       </div>
 
+      {showActive && portfolio.activePage.error && <PortfolioSectionError href={retryHref} labels={labels.sections} title={labels.activeHeading} />}
+      {tab !== 'active' && portfolio.history.error && <PortfolioSectionError href={retryHref} labels={labels.sections} title={`${labels.completedHeading} / ${labels.otherHeading}`} />}
+      {showActive && tab === 'all' && !portfolio.activePage.error && portfolio.active.length === 0 &&
+        <p className="text-sm text-muted-foreground">{labels.activeHeading}: {labels.tabEmpty}</p>}
       {filteredEmpty && (
         <p className="rounded-2xl border border-dashed border-border/80 py-12 text-center text-sm text-muted-foreground">
           {labels.tabEmpty}
@@ -125,7 +137,7 @@ export function InvestmentsPositions({
       {showActive && portfolio.active.length > 0 && (
         <div className="space-y-4">
           {(tab === 'all' || tab === 'active') && (
-            <SectionHeading title={labels.activeHeading} count={portfolio.active.length} variant="active" />
+            <SectionHeading title={labels.activeHeading} count={portfolio.metrics.activeCount} variant="active" />
           )}
           <div className="space-y-4">
             {portfolio.active.map((deal) => (
@@ -139,6 +151,9 @@ export function InvestmentsPositions({
           </div>
         </div>
       )}
+
+      {showActive && <PortfolioPagination portfolio={portfolio} tab={tab} section="activePage"
+        state={portfolio.activePage} labels={labels.sections} title={labels.activeHeading} />}
 
       {showCompleted && portfolio.completed.length > 0 && (
         <div>
@@ -154,33 +169,9 @@ export function InvestmentsPositions({
         </div>
       )}
 
-      {showHistoryPagination && (
-        <div className="flex items-center justify-between gap-4 pt-2">
-          <Link
-            href={`/dashboard/investments?tab=${tab}&page=${portfolio.history.page - 1}`}
-            aria-disabled={portfolio.history.page <= 1}
-            className={cn(
-              'text-sm font-medium text-muted-foreground hover:text-foreground',
-              portfolio.history.page <= 1 && 'pointer-events-none opacity-40',
-            )}
-          >
-            ← Previous
-          </Link>
-          <span className="text-xs text-muted-foreground">
-            Page {portfolio.history.page} of {totalPages}
-          </span>
-          <Link
-            href={`/dashboard/investments?tab=${tab}&page=${portfolio.history.page + 1}`}
-            aria-disabled={!portfolio.history.hasMore}
-            className={cn(
-              'text-sm font-medium text-muted-foreground hover:text-foreground',
-              !portfolio.history.hasMore && 'pointer-events-none opacity-40',
-            )}
-          >
-            Next →
-          </Link>
-        </div>
-      )}
+      {tab !== 'active' && <PortfolioPagination portfolio={portfolio} tab={tab} section="page"
+        state={portfolio.history} labels={labels.sections} title={`${labels.completedHeading} / ${labels.otherHeading}`} />}
+
     </section>
   )
 }

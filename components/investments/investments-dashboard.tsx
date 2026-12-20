@@ -8,6 +8,8 @@ import { PortfolioMaturities } from '@/components/investments/portfolio-maturiti
 import { InvestmentsPositions, type PositionsTab } from '@/components/investments/investments-positions'
 import { InvestmentsEmpty } from '@/components/investments/investments-empty'
 import type { InvestorPortfolio } from '@/lib/investments/types'
+import { PortfolioSectionError, portfolioPageHref } from './portfolio-pagination'
+import { formatInvestUsd } from '@/lib/investments/portfolio-metrics'
 import type { Messages } from '@/lib/i18n/dictionaries'
 
 type InvestmentsDashboardProps = {
@@ -89,7 +91,7 @@ export function InvestmentsDashboard({ portfolio, tab, t }: InvestmentsDashboard
           }}
         />
 
-        {portfolio.metrics.dealCount === 0 ? (
+        {portfolio.metrics.dealCount === 0 && portfolio.rollups?.rwaTotal === 0 && !portfolio.activePage.error && !portfolio.rwaPage.error && !portfolio.history.error ? (
           <InvestmentsEmpty
             labels={{
               emptyTitle: m.emptyTitle,
@@ -110,6 +112,7 @@ export function InvestmentsDashboard({ portfolio, tab, t }: InvestmentsDashboard
 
             <div className="grid gap-8 xl:grid-cols-12">
               <div className="space-y-6 xl:col-span-4">
+                {!portfolio.rollups ? <PortfolioSectionError href={portfolioPageHref(portfolio, tab)} labels={m.portfolioSections} title={`${m.allocationTitle} / ${m.maturitiesTitle}`} /> : <>
                 <PortfolioAllocation
                   slices={portfolio.allocation}
                   labels={{
@@ -133,6 +136,10 @@ export function InvestmentsDashboard({ portfolio, tab, t }: InvestmentsDashboard
                     today: m.maturityToday,
                   }}
                 />
+                <p className="text-xs text-muted-foreground">{m.portfolioSections.maturityTotals}:{' '}
+                  {m.amount} {formatInvestUsd(portfolio.rollups.maturityPrincipal, 2)} · {m.expectedYield} {formatInvestUsd(portfolio.rollups.maturityYield, 2)}
+                </p>
+                </>}
               </div>
 
               <div className="xl:col-span-8">
@@ -153,6 +160,7 @@ export function InvestmentsDashboard({ portfolio, tab, t }: InvestmentsDashboard
                     completedBadge: m.completedBadge,
                     viewDeal: m.viewDeal,
                     card: cardLabels,
+                    sections: m.portfolioSections,
                   }}
                 />
               </div>

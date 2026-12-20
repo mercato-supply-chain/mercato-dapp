@@ -18,6 +18,26 @@ export type InvestorHistoryPage = {
   pageSize: number
   total: number
   hasMore: boolean
+  error?: boolean
+}
+
+export type PortfolioPage = {
+  page: number
+  pageSize: number
+  total: number
+  hasMore: boolean
+  error: boolean
+}
+
+export type PortfolioRollups = {
+  allocation: AllocationSlice[]
+  maturities: MaturityEvent[]
+  maturityPrincipal: number
+  maturityYield: number
+  rwaTotal: number
+  rwaPrincipalAtomic: string
+  rwaUnitsAtomic: string
+  rwaSettledAtomic: string
 }
 
 
@@ -97,6 +117,11 @@ export type InvestorPortfolio = {
   displayName: string | null
   history: InvestorHistoryPage
   rwaPositions: RwaPortfolioPosition[]
+  activePage: PortfolioPage
+  rwaPage: PortfolioPage
+  rollups: PortfolioRollups | null
+  /** Rows returned by each data request (not the total matching row count). */
+  rowCounts: { summary: number; rollups: number; active: number; history: number; rwa: number }
 }
 
 export type RwaPortfolioPosition = {

@@ -988,6 +988,20 @@
     }
   },
   "investments": {
+    "portfolioSections": {
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "Página {page} de {total}",
+      "unavailable": "No se pudo cargar esta sección.",
+      "retry": "Reintentar",
+      "creditPositions": "Posiciones de crédito",
+      "creditEmpty": "No hay posiciones de crédito en esta página.",
+      "portfolioTotals": "Totales de la cartera de crédito completa",
+      "principalAtomic": "Capital (atómico)",
+      "unitsAtomic": "Unidades (atómicas)",
+      "settledAtomic": "Liquidado (atómico)",
+      "maturityTotals": "Todos los vencimientos programados"
+    },
     "hubLabel": "Portafolio",
     "portfolioValue": "Valor del portafolio",
     "totalReturn": "{value} retorno del portafolio",

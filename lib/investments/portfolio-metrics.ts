@@ -1,12 +1,11 @@
 import { normalizeUSDC } from '@/lib/format'
 import type {
-  AllocationSlice,
   EnrichedInvestorDeal,
   InvestorDeal,
   InvestorPortfolio,
-  MaturityEvent,
   PortfolioBucket,
   PortfolioMetrics,
+  PortfolioRollups,
 } from './types'
 
 export function expectedYield(amount: number, rate: number, termDays: number): number {
@@ -105,6 +104,7 @@ export function buildInvestorPortfolio(args: {
   displayName: string | null
   smbFallback: string
   dealFallbackTitle: string
+  rollups: PortfolioRollups | null
 }): InvestorPortfolio {
   const openEscrowsBySmb = args.summary.open_escrows_by_smb ?? {}
   const enrich = (d: InvestorDeal) => enrichDeal(d, args.smbFallback, args.dealFallbackTitle, openEscrowsBySmb)
@@ -135,8 +135,8 @@ export function buildInvestorPortfolio(args: {
     completed,
     other,
     metrics,
-    allocation: buildAllocation(active),
-    maturities: buildMaturityEvents(active),
+    allocation: args.rollups?.allocation ?? [],
+    maturities: args.rollups?.maturities ?? [],
     openEscrowsBySmb,
     displayName: args.displayName,
     history: {
@@ -147,68 +147,46 @@ export function buildInvestorPortfolio(args: {
       hasMore: args.page * args.pageSize < args.historyTotal,
     },
     rwaPositions: [],
+    activePage: { page: 1, pageSize: 10, total: s.active_count, hasMore: false, error: false },
+    rwaPage: { page: 1, pageSize: 10, total: args.rollups?.rwaTotal ?? 0, hasMore: false, error: false },
+    rollups: args.rollups,
+    rowCounts: { summary: 1, rollups: args.rollups ? 1 : 0, active: active.length, history: history.length, rwa: 0 },
   }
 }
 
-function buildAllocation(activeDeals: EnrichedInvestorDeal[]): AllocationSlice[] {
-  if (activeDeals.length === 0) return []
-
-  const bySmb = new Map<string, { label: string; amount: number; dealCount: number }>()
-  for (const d of activeDeals) {
-    const key = d.pyme_id ?? d.smbName
-    const existing = bySmb.get(key) ?? { label: d.smbName, amount: 0, dealCount: 0 }
-    existing.amount += d.amountNum
-    existing.dealCount += 1
-    bySmb.set(key, existing)
-  }
-
-  const total = activeDeals.reduce((s, d) => s + d.amountNum, 0)
-  const sorted = [...bySmb.entries()]
-    .map(([id, v]) => ({
-      id,
-      label: v.label,
-      amount: v.amount,
-      percent: total > 0 ? (v.amount / total) * 100 : 0,
-      dealCount: v.dealCount,
-    }))
-    .sort((a, b) => b.amount - a.amount)
-
-  const top = sorted.slice(0, 5)
-  if (sorted.length > 5) {
-    const rest = sorted.slice(5)
-    const restAmount = rest.reduce((s, r) => s + r.amount, 0)
-    top.push({
-      id: '__other__',
-      label: 'Other',
-      amount: restAmount,
-      percent: total > 0 ? (restAmount / total) * 100 : 0,
-      dealCount: rest.reduce((s, r) => s + r.dealCount, 0),
-    })
-  }
-
-  return top
+export type RawPortfolioRollups = {
+  allocation: Array<{ id: string; label: string | null; amount: number; percent: number; dealCount: number }>
+  maturities: Array<{ id: string; title: string | null; smb_name: string | null; principal: number; interest_rate: number | null; term_days: number; maturity_date: string }>
+  maturity_principal: number
+  maturity_yield: number
+  rwa_total: number
+  rwa_principal_atomic: string
+  rwa_units_atomic: string
+  rwa_settled_atomic: string
 }
 
-function buildMaturityEvents(activeDeals: EnrichedInvestorDeal[]): MaturityEvent[] {
-  const now = Date.now()
-  const events: MaturityEvent[] = []
-
-  for (const d of activeDeals) {
-    const maturity = d.termProgress.maturityDate
-    if (!maturity) continue
-    const daysUntil = Math.ceil((maturity.getTime() - now) / 86_400_000)
-    events.push({
-      dealId: d.id,
-      title: d.displayTitle,
-      smbName: d.smbName,
-      principal: d.amountNum,
-      expectedYield: d.expectedYield,
-      maturityDate: maturity,
-      daysUntil,
-    })
+export function parsePortfolioRollups(
+  raw: RawPortfolioRollups,
+  labels: { smbFallback: string; dealFallbackTitle: string },
+): PortfolioRollups {
+  return {
+    allocation: raw.allocation.map((slice) => ({ ...slice, label: slice.label || labels.smbFallback })),
+    maturities: raw.maturities.map((event) => ({
+      dealId: event.id,
+      title: event.title || labels.dealFallbackTitle,
+      smbName: event.smb_name || labels.smbFallback,
+      principal: Number(event.principal),
+      expectedYield: expectedYield(Number(event.principal), Number(event.interest_rate ?? 0), event.term_days),
+      maturityDate: new Date(event.maturity_date),
+      daysUntil: Math.ceil((new Date(event.maturity_date).getTime() - Date.now()) / 86_400_000),
+    })),
+    maturityPrincipal: Number(raw.maturity_principal),
+    maturityYield: Number(raw.maturity_yield),
+    rwaTotal: Number(raw.rwa_total),
+    rwaPrincipalAtomic: raw.rwa_principal_atomic,
+    rwaUnitsAtomic: raw.rwa_units_atomic,
+    rwaSettledAtomic: raw.rwa_settled_atomic,
   }
-
-  return events.sort((a, b) => a.maturityDate.getTime() - b.maturityDate.getTime()).slice(0, 6)
 }
 
 export function formatInvestUsd(value: number, decimals = 0): string {

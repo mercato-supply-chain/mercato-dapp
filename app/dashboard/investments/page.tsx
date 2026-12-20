@@ -7,7 +7,7 @@ import { getDashboardSession } from '@/lib/dashboard/get-dashboard-session'
 import { getInvestorPortfolio } from '@/lib/investments/get-investor-portfolio'
 import { getServerDictionary } from '@/lib/i18n/server'
 
-type InvestmentsSearchParams = { tab?: string; page?: string }
+type InvestmentsSearchParams = { tab?: string; page?: string; activePage?: string; rwaPage?: string }
 type SearchParams = Promise<InvestmentsSearchParams> | InvestmentsSearchParams
 
 async function resolveSearchParams(searchParams?: SearchParams): Promise<InvestmentsSearchParams> {
@@ -42,7 +42,7 @@ export default async function DashboardInvestmentsPage({
       smbFallback: t.investments.smbFallbackName,
       dealFallbackTitle: t.investments.dealFallbackTitle,
     },
-    { page },
+    { page, activePage: Number(params.activePage), rwaPage: Number(params.rwaPage) },
   )
 
   if (!portfolio) redirect('/dashboard')

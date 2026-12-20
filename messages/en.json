@@ -988,6 +988,20 @@
     }
   },
   "investments": {
+    "portfolioSections": {
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {total}",
+      "unavailable": "This section could not be loaded.",
+      "retry": "Retry",
+      "creditPositions": "Credit positions",
+      "creditEmpty": "No credit positions on this page.",
+      "portfolioTotals": "Full credit portfolio totals",
+      "principalAtomic": "Principal (atomic)",
+      "unitsAtomic": "Units (atomic)",
+      "settledAtomic": "Settled (atomic)",
+      "maturityTotals": "All scheduled maturities"
+    },
     "hubLabel": "Portfolio",
     "portfolioValue": "Portfolio value",
     "totalReturn": "{value} portfolio return",
