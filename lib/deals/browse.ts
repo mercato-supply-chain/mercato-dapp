@@ -157,25 +157,6 @@ export function dealsStatusFilterClauses(
   }
 }
 
-export type DealsSummaryCountKind = 'open' | 'expired' | 'active' | 'completed'
-
-/** PostgREST clauses for the stat tiles (the `open` tile also counts extended deals). */
-export function dealsSummaryStatusClauses(
-  kind: DealsSummaryCountKind,
-  nowIso: string,
-): string[] {
-  switch (kind) {
-    case 'open':
-      return [...uninvestedSeekingFundingClauses(), fundingWindowOpenClause(nowIso)]
-    case 'expired':
-      return [...uninvestedSeekingFundingClauses(), ...fundingWindowClosedClauses(nowIso)]
-    case 'active':
-      return ['status.in.(funded,in_progress)']
-    case 'completed':
-      return ['status.in.(completed,cancelled)']
-  }
-}
-
 /**
  * Search clause covering the fields the cards display. PyME names live on the
  * embedded profile row, so their ids are resolved by a separate profiles query
@@ -310,35 +291,29 @@ async function countDeals(
 
 /** Summary tiles + category options, aggregated server-side. */
 export async function fetchDealsBrowseMeta(client: SupabaseClient): Promise<DealsBrowseMeta> {
-  const nowIso = new Date().toISOString()
-  const [total, open, expired, active, completed, meta] = await Promise.all([
-    countDeals(client, [], null),
-    countDeals(client, dealsSummaryStatusClauses('open', nowIso), null),
-    countDeals(client, dealsSummaryStatusClauses('expired', nowIso), null),
-    countDeals(client, dealsSummaryStatusClauses('active', nowIso), null),
-    countDeals(client, dealsSummaryStatusClauses('completed', nowIso), null),
-    // Narrow column read used for the total value and the category options.
-    client.from('deals').select('amount, category'),
-  ])
+  const { data, error } = await client.rpc('deals_browse_meta').single<{
+    total: number
+    open_count: number
+    expired: number
+    active: number
+    completed: number
+    total_value: number
+    categories: string[]
+  }>()
 
-  if (meta.error) {
-    console.error('[deals-browse] meta query failed', meta.error.message)
+  if (error || !data) {
+    console.error('[deals-browse] meta query failed', error?.message)
+    return {
+      summary: { total: 0, open: 0, expired: 0, active: 0, completed: 0, totalValue: 0 },
+      categories: [],
+    }
   }
-  const rows = (meta.data ?? []) as { amount?: number | string | null; category?: string | null }[]
 
-  const categories = Array.from(
-    new Set(
-      rows
-        .map((row) => row.category)
-        .filter((value): value is string => typeof value === 'string' && value.length > 0),
-    ),
-  ).sort()
-
-  const totalValue = rows.reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
-
+  const { total, open_count: open, expired, active, completed, total_value: totalValue } = data
   return {
     summary: { total, open, expired, active, completed, totalValue },
-    categories,
+    // Keep the original UTF-16 ordering independent of the database collation.
+    categories: data.categories.sort(),
   }
 }
 
