@@ -67,7 +67,7 @@ export function usePollarWallet() {
   }, [t])
 
   useEffect(() => {
-    if (!pollar.isAuthenticated || !pollar.verified || !pollar.session || !pollar.walletAddress) return
+    if (!pollar.isAuthenticated || !pollar.verified || !pollar.session) return
 
     const accessToken = pollar.session.token?.accessToken
     if (!accessToken) return
@@ -103,7 +103,7 @@ export function usePollarWallet() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             accessToken,
-            stellarPublicKey: pollar.walletAddress,
+            stellarPublicKey: pollar.walletAddress || undefined,
             email: mail || undefined,
             pollarUserId: uid || undefined,
             firstName: firstName || undefined,
@@ -189,5 +189,15 @@ export function usePollarWallet() {
     pollarSupabaseSyncFailedRef.current = null
   }, [])
 
-  return { connectPollarWallet, clearPollarSyncRefs }
+  const provisionPollarWallet = useCallback(
+    () => pollar.provisionWallet(),
+    [pollar.provisionWallet],
+  )
+
+  return {
+    connectPollarWallet,
+    clearPollarSyncRefs,
+    provisionPollarWallet,
+    walletSetupStatus: pollar.walletSetupStatus,
+  }
 }
