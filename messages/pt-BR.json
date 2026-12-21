@@ -771,11 +771,12 @@
     "balanceRefreshed": "Saldo atualizado",
     "disconnect": "Desconectar",
     "activateEmbedded": "Ativar carteira embutida",
-    "activatePendingRetry": "Aguardando aprovação — tentar novamente",
+    "activateRetry": "Tentar novamente",
     "activateAlreadyFunded": "Carteira já ativada",
     "activatePendingApproval": "Aprovação solicitada no Pollar — verifique seu app de carteira para confirmar",
     "activateTemporaryFailure": "Ativação temporariamente indisponível. Tente novamente em breve.",
     "walletSetupRoleHint": "Sem carteira? Você ainda pode explorar —",
+    "walletSetupRoleLink": "Ir para o painel",
     "defaultWalletName": "Carteira"
   },
   "notifications": {

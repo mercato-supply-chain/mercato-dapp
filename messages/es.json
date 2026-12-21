@@ -771,11 +771,12 @@
     "balanceRefreshed": "Saldo actualizado",
     "disconnect": "Desconectar",
     "activateEmbedded": "Activar billetera integrada",
-    "activatePendingRetry": "Esperando aprobación — reintentar",
+    "activateRetry": "Reintentar activación",
     "activateAlreadyFunded": "La billetera ya está activada",
     "activatePendingApproval": "Aprobación solicitada en Pollar — revisa tu app de billetera para confirmar",
     "activateTemporaryFailure": "Activación temporalmente no disponible. Inténtalo de nuevo en breve.",
     "walletSetupRoleHint": "¿Sin billetera? Puedes explorar —",
+    "walletSetupRoleLink": "Ir a tu panel",
     "defaultWalletName": "Billetera"
   },
   "notifications": {

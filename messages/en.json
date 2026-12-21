@@ -771,11 +771,12 @@
     "balanceRefreshed": "Balance refreshed",
     "disconnect": "Disconnect",
     "activateEmbedded": "Activate embedded wallet",
-    "activatePendingRetry": "Waiting for approval — retry",
+    "activateRetry": "Retry activation",
     "activateAlreadyFunded": "Wallet is already activated",
     "activatePendingApproval": "Approval requested in Pollar — check your wallet app to confirm",
     "activateTemporaryFailure": "Activation temporarily unavailable. Please try again shortly.",
     "walletSetupRoleHint": "No wallet yet? You can still browse —",
+    "walletSetupRoleLink": "Go to your dashboard",
     "defaultWalletName": "Wallet"
   },
   "notifications": {
