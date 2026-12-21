@@ -1513,6 +1513,13 @@
     "opLeadsDesc": "Revise as respostas do formulário e baixe os QR codes das páginas de evento."
   },
   "adminPage": {
+    "queuePagination": "Paginação da fila",
+    "queuePage": "Página {page} de {pages} · {total} operações · Todos os marcos ficam com sua operação",
+    "queuePrevious": "Anterior",
+    "queueNext": "Próxima",
+    "queueErrorTitle": "Não foi possível carregar esta fila",
+    "queueErrorHint": "A solicitação falhou. Tente novamente para carregar a página atual.",
+    "queueRetry": "Tentar novamente",
     "backDashboard": "Painel",
     "title": "Central de escrow",
     "subtitle": "Crie, atualize, aprove e libere escrows de repagamento. Conecte a carteira da plataforma para assinar on-chain.",

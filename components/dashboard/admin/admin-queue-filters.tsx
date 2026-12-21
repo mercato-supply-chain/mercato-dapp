@@ -9,7 +9,6 @@ type AdminQueueFiltersProps = {
   sortOrder: 'newest' | 'oldest'
   uniquePymes: { id: string; name: string }[]
   uniqueSuppliers: { id: string; name: string }[]
-  hasFilters: boolean
 }
 
 function buildHref(basePath: string, company: string | null, sort: string) {
@@ -26,11 +25,9 @@ export async function AdminQueueFilters({
   sortOrder,
   uniquePymes,
   uniqueSuppliers,
-  hasFilters,
 }: AdminQueueFiltersProps) {
   const m = await getServerDictionary()
 
-  if (!hasFilters) return null
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">

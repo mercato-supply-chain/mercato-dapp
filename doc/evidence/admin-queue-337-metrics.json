@@ -1,0 +1,11 @@
+{
+  "fixtureDeals": 6000,
+  "apiRowCap": 1000,
+  "oldQueries": 2,
+  "newQueries": 1,
+  "oldReturnedDeals": 2000,
+  "newReturnedDeals": 25,
+  "oldPayloadBytes": 1177892,
+  "newPayloadBytes": 17501,
+  "reductionPercent": 98.51
+}

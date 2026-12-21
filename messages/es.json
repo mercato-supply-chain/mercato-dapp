@@ -1513,6 +1513,13 @@
     "opLeadsDesc": "Revisa respuestas del formulario de descubrimiento y descarga códigos QR para landing pages de eventos."
   },
   "adminPage": {
+    "queuePagination": "Paginación de la cola",
+    "queuePage": "Página {page} de {pages} · {total} operaciones · Todos los hitos permanecen con su operación",
+    "queuePrevious": "Anterior",
+    "queueNext": "Siguiente",
+    "queueErrorTitle": "No se pudo cargar esta cola",
+    "queueErrorHint": "La solicitud falló. Inténtalo de nuevo para cargar la página actual.",
+    "queueRetry": "Reintentar",
     "backDashboard": "Panel",
     "title": "Centro de escrows",
     "subtitle": "Crea, actualiza, aprueba y libera escrows de reembolso. Conecta la billetera de la plataforma para firmar on-chain.",

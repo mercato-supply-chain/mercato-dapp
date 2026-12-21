@@ -1,3 +1,6 @@
+import { redirect } from 'next/navigation'
+import { AdminQueuePagination } from '@/components/dashboard/admin/admin-queue-pagination'
+import { normalizeQueuePage, queuePageHref } from '@/lib/admin/queue-pagination'
 import { ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { AdminApprovalsEmpty, AdminQueueFilters } from '@/components/dashboard/admin/admin-queue-filters'
@@ -6,15 +9,7 @@ import { requireAdminProfile } from '@/lib/admin/require-admin'
 import { getServerDictionary, tr } from '@/lib/i18n/server'
 import { AdminEscrowsProvider } from '../admin-escrows-provider'
 
-type SearchParams = Promise<{ company?: string; sort?: string }> | { company?: string; sort?: string }
-
-async function resolveSearchParams(searchParams?: SearchParams) {
-  if (!searchParams) return {}
-  if (typeof (searchParams as Promise<unknown>).then === 'function') {
-    return (await searchParams) as { company?: string; sort?: string }
-  }
-  return searchParams as { company?: string; sort?: string }
-}
+type SearchParams = Promise<{ company?: string; sort?: string; page?: string }>
 
 export default async function AdminApprovalsPage({
   searchParams,
@@ -23,16 +18,21 @@ export default async function AdminApprovalsPage({
 }) {
   const { supabase } = await requireAdminProfile()
   const m = await getServerDictionary()
-  const params = await resolveSearchParams(searchParams)
-  const sortOrder = (params.sort ?? 'newest') as 'newest' | 'oldest'
+  const params = (await searchParams) ?? {}
+  const sortOrder = params.sort === 'oldest' ? 'oldest' : 'newest'
 
   const queue = await getAdminQueueData(supabase, {
+    queue: 'approvals',
+    page: params.page,
     company: params.company ?? null,
     sort: sortOrder,
   })
 
-  const hasFilters = queue.uniquePymes.length > 0 || queue.uniqueSuppliers.length > 0
   const basePath = '/dashboard/admin/approvals'
+
+  if (queue.page !== normalizeQueuePage(params.page)) {
+    redirect(queuePageHref(basePath, queue.companyFilter, queue.sortOrder, queue.page))
+  }
 
   return (
     <div className="space-y-6">
@@ -53,7 +53,6 @@ export default async function AdminApprovalsPage({
         sortOrder={queue.sortOrder}
         uniquePymes={queue.uniquePymes}
         uniqueSuppliers={queue.uniqueSuppliers}
-        hasFilters={hasFilters}
       />
 
       {queue.emptyState ? (
@@ -65,6 +64,7 @@ export default async function AdminApprovalsPage({
           releaseFallbackItems={queue.releaseFallbackItems}
         />
       )}
+      <AdminQueuePagination queue={queue} basePath={basePath} />
     </div>
   )
 }

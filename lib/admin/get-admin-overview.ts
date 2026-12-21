@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getAdminQueueData } from './get-admin-queue-data'
+import { getAdminOverviewQueue } from './get-admin-overview-queue'
 import { getConfiguredVaultAddress } from './require-admin'
 import {
   buildAdminTasks,
@@ -34,7 +34,7 @@ function toEntities(rows: NamedRow[] | null): AdminTaskEntity[] {
 
 /**
  * Assembles the command-center overview. Escrow and release figures reuse
- * getAdminQueueData so every summary count matches its destination queue.
+ * the shared queue mapping, independently of route pagination.
  */
 export async function getAdminOverview(
   supabase: SupabaseClient,
@@ -47,7 +47,7 @@ export async function getAdminOverview(
     awaitingFundingRes,
     activeVolumeRes,
   ] = await Promise.all([
-    getAdminQueueData(supabase),
+    getAdminOverviewQueue(supabase),
     supabase
       .from('profiles')
       .select('id, company_name, full_name, contact_name, email, created_at', {
