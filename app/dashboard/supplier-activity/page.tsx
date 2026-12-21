@@ -58,9 +58,11 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
   }
 
   const stateLabels = getSupplierActivityStateLabels(m.supplierActivity)
-  const categories = Array.from(
-    new Set(data.filterProducts.map((p) => p.category).filter(Boolean)),
-  ).sort()
+  const categories =
+    data.filterCategories ??
+    Array.from(
+      new Set(data.filterProducts.map((p) => p.category).filter(Boolean)),
+    ).sort()
 
   const filterQuery = {
     company: filters.companyId,
@@ -95,6 +97,7 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
         values={{
           companyId: filters.companyId,
           productId: filters.productId,
+          productName: data.filterProducts.find((p) => p.id === filters.productId)?.name,
           category: filters.category,
           commercialStatus: filters.commercialStatus,
           dateFrom: filters.dateFrom,

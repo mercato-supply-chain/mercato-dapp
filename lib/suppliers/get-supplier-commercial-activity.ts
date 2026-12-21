@@ -116,9 +116,37 @@ export type SupplierCommercialActivityPayload = {
   pageSize: number
   companies: Array<{ id: string; companyName: string }>
   filterProducts: Array<{ id: string; name: string; category: string }>
+  filterCategories: string[]
 }
 
 const DEFAULT_PAGE_SIZE = 20
+const PRODUCT_LOOKUP_LIMIT = 50
+
+type ProductFilterRow = { id: string; name: string; category: string }
+type CategoryRow = { category: string | null }
+
+/**
+ * Resolves the company scope used for product/category filter lookups.
+ * When a company filter is set it is validated against the supplier's companies;
+ * an unknown company id falls back to the full supplier scope so filters never
+ * leak products from another supplier.
+ */
+function resolveFilterCompanyIds(
+  companyIds: string[],
+  requestedCompanyId: string | null | undefined,
+): string[] {
+  if (!requestedCompanyId) return companyIds
+  return companyIds.includes(requestedCompanyId) ? [requestedCompanyId] : companyIds
+}
+
+function dedupeCategories(rows: CategoryRow[] | null | undefined): string[] {
+  const seen = new Set<string>()
+  for (const row of rows ?? []) {
+    const category = row.category?.trim()
+    if (category) seen.add(category)
+  }
+  return Array.from(seen).sort((a, b) => a.localeCompare(b))
+}
 
 function toRpcFilters(ownerId: string, filters: SupplierCommercialFilters) {
   return {
@@ -164,14 +192,54 @@ export async function getSupplierCommercialActivity(
     ])
 
   const companyIds = (companies ?? []).map((c) => c.id)
-  const { data: products } =
-    companyIds.length > 0
-      ? await supabase
-          .from('supplier_products')
-          .select('id, name, category')
-          .in('supplier_id', companyIds)
-          .order('name')
-      : { data: [] }
+  const scopedCompanyIds = resolveFilterCompanyIds(companyIds, filters.companyId)
+  const selectedProductId = filters.productId ?? null
+
+  let filterProducts: ProductFilterRow[] = []
+  let filterCategories: string[] = []
+
+  if (scopedCompanyIds.length > 0) {
+    const [productsResult, categoriesResult, selectedProductResult] = await Promise.all([
+      supabase
+        .from('supplier_products')
+        .select('id, name, category')
+        .in('supplier_id', scopedCompanyIds)
+        .order('name')
+        .limit(PRODUCT_LOOKUP_LIMIT),
+      supabase
+        .from('supplier_products')
+        .select('category')
+        .in('supplier_id', scopedCompanyIds)
+        .not('category', 'is', null),
+      selectedProductId
+        ? supabase
+            .from('supplier_products')
+            .select('id, name, category')
+            .eq('id', selectedProductId)
+            .in('supplier_id', companyIds)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ])
+
+    filterProducts = ((productsResult.data ?? []) as ProductFilterRow[]).map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+    }))
+    filterCategories = dedupeCategories(categoriesResult.data as CategoryRow[] | null)
+
+    const selectedProduct = selectedProductResult.data as ProductFilterRow | null
+    if (selectedProduct && !filterProducts.some((p) => p.id === selectedProduct.id)) {
+      filterProducts = [
+        {
+          id: selectedProduct.id,
+          name: selectedProduct.name,
+          category: selectedProduct.category,
+        },
+        ...filterProducts,
+      ]
+    }
+  }
 
   const summaryRow = summaryResult.data?.[0]
   if (!summaryRow) {
@@ -237,10 +305,7 @@ export async function getSupplierCommercialActivity(
       id: c.id,
       companyName: c.company_name || 'Company',
     })),
-    filterProducts: (products ?? []).map((p) => ({
-      id: p.id,
-      name: p.name,
-      category: p.category,
-    })),
+    filterProducts,
+    filterCategories,
   }
 }
