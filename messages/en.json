@@ -611,7 +611,21 @@
       "doneDescription": "Your account type and profile are saved. You can update other settings anytime.",
       "goDashboard": "Go to dashboard",
       "goSupplierSetup": "Set up supplier catalog",
-      "skipToDashboard": "Skip to dashboard"
+      "skipToDashboard": "Skip to dashboard",
+      "nextActions": {
+        "heading": "What to do next",
+        "description": {
+          "investor": "Explore open deals and fund your first supplier invoice.",
+          "pyme": "Request inventory financing by creating your first deal.",
+          "supplier": "Add your companies and products so PyMEs can request catalog deals."
+        },
+        "primary": {
+          "investor": "Browse the marketplace",
+          "pyme": "Create a deal",
+          "supplier": "Set up supplier catalog"
+        },
+        "dashboard": "Go to dashboard"
+      }
     }
   },
   "geo": {
