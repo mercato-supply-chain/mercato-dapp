@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/client'
 import { visibleAccountEmail } from '@/lib/profile/account-email'
 import { useI18n } from '@/lib/i18n/provider'
 import { toast } from 'sonner'
+import { PollarProfileWalletProvisioner } from './pollar-profile-wallet-provisioner'
 
 type SettingsPageContentProps = {
   userId: string
@@ -151,6 +152,15 @@ export function SettingsPageContent({
             isSaving={isSavingStake}
             onSave={handleSaveStake}
           />
+
+          <PollarProfileWalletProvisioner
+            userId={userId}
+            userType={userType}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            {/* Additional content can go here */}
+          </div>
         </aside>
       </div>
     </div>

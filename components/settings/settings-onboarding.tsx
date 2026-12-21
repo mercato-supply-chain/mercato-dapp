@@ -25,6 +25,10 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import type { ReferralSupplier } from '@/app/api/referral/route'
 import type { ResolvedInvite } from '@/app/api/referral/invite/route'
+import {
+  markPollarProfileWalletProvisionNeeded,
+  PollarProfileWalletProvisioner,
+} from '@/components/settings/pollar-profile-wallet-provisioner'
 
 const STEPS = ['role', 'profile', 'done'] as const
 type Step = (typeof STEPS)[number]
@@ -182,9 +186,8 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
 
       if (error) throw error
 
-      if (userType === 'pyme' && (inviteAttribution || referral)) {
-        document.cookie = 'mercato-invite=; path=/; max-age=0; samesite=lax'
-        document.cookie = 'mercato-referral=; path=/; max-age=0; samesite=lax'
+      if (userType === 'pyme' || userType === 'supplier') {
+        markPollarProfileWalletProvisionNeeded(userId)
       }
 
       return true
@@ -509,6 +512,11 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
           </div>
           <h2 className="text-xl font-semibold">{t('settings.onboarding.doneTitle')}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{t('settings.onboarding.doneDescription')}</p>
+          <PollarProfileWalletProvisioner
+            userId={userId}
+            userType={userType}
+            handoff
+          />
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Button className="rounded-full" size="lg" onClick={handleGoToDashboard}>
               {userType === 'supplier'
