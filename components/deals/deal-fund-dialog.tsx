@@ -54,6 +54,10 @@ type DealFundDialogProps = {
   onConnect: () => void
   /** Called with the validated principal amount the investor chose to contribute. */
   onConfirmFund: (contributionPrincipal: number) => void
+  /** Called when provisioning completes and a wallet address is available. */
+  onProvisioningComplete?: (address: string) => void
+  /** True when Pollar is verified but wallet address is being provisioned. */
+  isProvisioning: boolean
   trigger?: React.ReactNode
   triggerSize?: 'default' | 'lg'
 }
@@ -78,6 +82,9 @@ export function DealFundDialog({
   refreshBalanceRef.current = refreshBalance
   refreshBalancesRef.current = refreshBalances
   const [step, setStep] = React.useState(1)
+  const [isProvisioning, setIsProvisioning] = React.useState(false)
+  const [provisioningWalletAddress, setProvisioningWalletAddress] =
+    React.useState<string | null>(null)
 
   // Partial contribution amount state
   const [amountInput, setAmountInput] = React.useState('')
@@ -155,12 +162,21 @@ export function DealFundDialog({
     if (step < TOTAL_STEPS) setStep((current) => current + 1)
   }
 
+  const provisionComplete = () => {
+    setIsProvisioning(false)
+    setStep(3) // proceed to confirm step; wallet address will be re-checked in handleFundDeal
+  }
+
   const handleBack = () => {
     if (step > 1) setStep((current) => current - 1)
   }
 
   const canAdvanceFromReview = effectivePrincipal !== null && !hasInputError
-  const canAdvanceFromMethod = isConnected && hasEnoughFunds
+  // Allow advancing from method step if connected, has enough funds, OR if provisioning
+  // has completed and a wallet address is now available.
+  const canAdvanceFromMethod =
+    (isConnected && hasEnoughFunds) ||
+    (isProvisioning && provisioningWalletAddress !== null && !hasInputError)
 
   const handleConfirm = () => {
     const principal = effectivePrincipal ?? fullPrincipal
@@ -407,6 +423,27 @@ export function DealFundDialog({
                 </div>
               )}
 
+              {isProvisioning && !walletAddress ? (
+                <div className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center">
+                  <Wallet className="mx-auto mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
+                  <p className="text-sm font-medium">{t('dealDetail.fundWizardProvisioning')}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t('dealDetail.fundWizardProvisioningDescription')}
+                  </p>
+                  <div className="flex flex-col items-center gap-2 mt-4">
+                    <Button type="button" onClick={provisionComplete}>
+                      {t('dealDetail.continue')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsProvisioning(false)}
+                    >
+                      {t('dealDetail.cancel')}
+                    </Button>
+                  </div>
+                </div>
+              )}
               {!isConnected ? (
                 <div className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center">
                   <Wallet className="mx-auto mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
