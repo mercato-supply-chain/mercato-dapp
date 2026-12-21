@@ -91,13 +91,13 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
         companies={data.companies}
         products={data.filterProducts}
         categories={categories}
-        filterCategories={data.filterCategories}
         commercialStates={SUPPLIER_COMMERCIAL_STATES}
         stateLabels={stateLabels}
         labels={buildFiltersFormLabels(m.supplierActivity)}
         values={{
           companyId: filters.companyId,
           productId: filters.productId,
+          productName: data.filterProducts.find((p) => p.id === filters.productId)?.name,
           category: filters.category,
           commercialStatus: filters.commercialStatus,
           dateFrom: filters.dateFrom,

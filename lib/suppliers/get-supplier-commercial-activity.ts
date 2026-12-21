@@ -147,7 +147,6 @@ function dedupeCategories(rows: CategoryRow[] | null | undefined): string[] {
   }
   return Array.from(seen).sort((a, b) => a.localeCompare(b))
 }
-=======
 
 function toRpcFilters(ownerId: string, filters: SupplierCommercialFilters) {
   return {
