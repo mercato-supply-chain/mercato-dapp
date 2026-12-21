@@ -44,7 +44,7 @@ These come from your Supabase project dashboard.
 
 ### Vercel Production
 
-Keep Mainnet settings in the ignored `mainnet.env` file and import them into the Vercel Production environment before deploying. Next.js loads `.env.local` for local development. Set both network selectors to `mainnet` in Production and `testnet` locally. Use the registry, admin and USDC SAC from [the Mainnet deployment record](doc/rwa-mainnet-deployment.md).
+Keep Mainnet settings in the ignored `mainnet.env` file and import them into the Vercel Production environment before deploying. Next.js loads `.env.local` for local development. Set both network selectors to `mainnet` in Production and `testnet` in Preview and locally. `bun run build` checks this mapping, see [Deployment networks](#8-deployment-networks). Use the registry, admin and USDC SAC from [the Mainnet deployment record](doc/rwa-mainnet-deployment.md).
 
 `TRUSTLESS_API_KEY` and `POLLAR_SECRET_KEY` are server credentials. Use the matching Mainnet publishable key for `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY`.
 
@@ -152,3 +152,54 @@ If the Pollar wallet is `pending` (Deferred funding, or the Stellar account is s
   - Check the required env vars in `.env.local`.
 - Pollar activation fails
   - Confirm `POLLAR_SECRET_KEY` is set server-side only.
+
+## 8. Deployment networks
+
+Each deployment target uses one Stellar network. A Next.js production build also runs for Vercel Preview, so the target is read from Vercel's deployment metadata and not from `NODE_ENV`.
+
+| Target | How it is detected | Branch | Stellar network |
+| --- | --- | --- | --- |
+| `production` | `VERCEL_ENV=production` | `main` | Mainnet |
+| `staging` | `VERCEL_ENV=preview` | `develop` and other preview branches | Testnet |
+| `local` | no Vercel metadata, or `VERCEL_ENV=development` | any | Testnet |
+
+`bun run build` runs `scripts/validate-deployment-env.ts` first (the `prebuild` script) and stops the build when the environment does not match its target. Vercel supplies `VERCEL_ENV` and `VERCEL_GIT_COMMIT_REF` when **Environment Variables → Enable access to System Environment Variables** is on. If the Vercel build command is overridden, keep it as `bun run build` or put `bun run validate:deployment &&` in front of it.
+
+A host outside Vercel declares its target with `MERCATO_DEPLOYMENT_TARGET=production`, `staging`, or `local`. On Vercel Production and Preview the declared target has to agree with `VERCEL_ENV`, so a Preview build cannot opt in to Mainnet.
+
+### What is checked
+
+- `NEXT_PUBLIC_TRUSTLESS_NETWORK` is exactly `mainnet` or `testnet` and matches the target. The app reads any other value, such as `Mainnet`, as Testnet. Freighter and Albedo follow this selector.
+- `NEXT_PUBLIC_POLLAR_NETWORK`, when set, matches the target. With Pollar enabled on Mainnet it must be set.
+- Pollar is enabled when `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` is set. The publishable key must belong to the target network (`pub_mainnet_…` on Mainnet). On `production` and `staging`, `POLLAR_SECRET_KEY` must be present.
+- Vercel Production builds `main` only. To release from another branch, change `PRODUCTION_BRANCH` in the script.
+- On `production` and `staging`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `TRUSTLESS_API_KEY` are present, and `NEXT_PUBLIC_MERCATO_FEE_ADDRESS` is a Stellar account id. The `local` target skips these presence checks, so a fresh checkout still builds.
+
+Messages name the variable and where to fix it. They print the network selectors and the deployment metadata. Keys, addresses, and other values are never printed. The check does not verify that a credential or address exists on the network.
+
+### Check a configuration
+
+```bash
+bun run validate:deployment                          # the current shell environment plus .env and .env.local
+bun scripts/validate-deployment-env.ts --fixtures    # the Mainnet, Testnet, and failure cases in scripts/fixtures/deployment
+```
+
+CI runs the fixtures on every pull request. The check reads environment variables and files only. It makes no network calls and sends no transactions.
+
+### Switch networks locally
+
+Several modules read the network once when they load, so restart the dev server after changing it.
+
+1. Edit `.env.local`. Keep `NEXT_PUBLIC_TRUSTLESS_NETWORK` and `NEXT_PUBLIC_POLLAR_NETWORK` equal. For a Mainnet rehearsal also set `MERCATO_DEPLOYMENT_TARGET=production`.
+2. Stop the dev server.
+3. Run `bun run validate:deployment` and fix anything it reports.
+4. Start `bun dev` again and reload the browser tab.
+
+### Smoke-check a deployment
+
+Run these after changing Vercel environment variables. Vercel applies changed variables to new deployments only, so redeploy first. None of the steps signs or submits a transaction.
+
+1. Open the deployment's build log and find the line `Deployment configuration OK: production target (VERCEL_ENV=production), Stellar Mainnet, …`. For `develop` it reads `staging target (VERCEL_ENV=preview), Stellar Testnet`. If it reads `local target` on Vercel, system environment variables are off and the mapping was not enforced.
+2. Open the site and connect Freighter or Albedo. Open the wallet's explorer link from the nav menu. The link starts with `https://stellar.expert/explorer/public/` on Production and `https://stellar.expert/explorer/testnet/` on the `develop` preview.
+3. If Pollar is enabled, sign in with Pollar and confirm the wallet card shows the address and balances for the same network.
+4. Stop here. Funding and escrow actions move real USDC on Production.
