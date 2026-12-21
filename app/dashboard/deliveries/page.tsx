@@ -7,7 +7,19 @@ import { Badge } from '@/components/ui/badge'
 import { Package, Upload, ArrowRight } from 'lucide-react'
 import { getServerDictionary } from '@/lib/i18n/server'
 
-export default async function DeliveriesPage() {
+const PAGE_SIZE = 10
+
+export default async function DeliveriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>
+}) {
+  const { page: pageParam } = await searchParams
+  const parsedPage = Number.parseInt(pageParam ?? '1', 10)
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1
+  const from = (page - 1) * PAGE_SIZE
+  const to = from + PAGE_SIZE - 1
+
   const dictionaryPromise = getServerDictionary()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -29,7 +41,7 @@ export default async function DeliveriesPage() {
     .eq('owner_id', user.id)
   const companyIds = (myCompanies ?? []).map((c) => c.id)
 
-  const { data: deals } = companyIds.length > 0
+  const { data: deals, count } = companyIds.length > 0
     ? await supabase
         .from('deals')
         .select(`
@@ -45,9 +57,15 @@ export default async function DeliveriesPage() {
         .in('status', ['funded', 'in_progress'])
         .is('shipped_at', null)
         .order('created_at', { ascending: false })
-    : { data: null }
+        .order('id', { ascending: false })
+        .range(from, to)
+    : { data: null, count: 0 }
 
   const pendingShipments = deals ?? []
+  const totalCount = count ?? 0
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
+  const hasNextPage = page < totalPages
+  const hasPrevPage = page > 1
   const m = await dictionaryPromise
 
   const dealStatusLabel = (status: string) => {
@@ -62,7 +80,7 @@ export default async function DeliveriesPage() {
           <p className="text-muted-foreground">{m.deliveries.description}</p>
         </div>
 
-        {pendingShipments.length === 0 ? (
+        {pendingShipments.length === 0 && totalCount === 0 ? (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -82,6 +100,17 @@ export default async function DeliveriesPage() {
           </Card>
         ) : (
           <div className="space-y-4">
+            {pendingShipments.length === 0 && totalCount > 0 ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Package className="h-5 w-5" aria-hidden />
+                    {m.deliveries.emptyTitle}
+                  </CardTitle>
+                  <CardDescription>{m.deliveries.emptyDescription}</CardDescription>
+                </CardHeader>
+              </Card>
+            ) : null}
             {pendingShipments.map((deal) => {
               const d = deal as {
                 id: string
@@ -117,6 +146,32 @@ export default async function DeliveriesPage() {
                 </Card>
               )
             })}
+            {totalPages > 1 ? (
+              <nav
+                className="flex items-center justify-between gap-4 pt-2"
+                aria-label="Pagination"
+              >
+                <Button asChild variant="outline" size="sm" disabled={!hasPrevPage}>
+                  <Link
+                    href={`/dashboard/deliveries?page=${Math.max(1, page - 1)}`}
+                    aria-disabled={!hasPrevPage}
+                  >
+                    Previous
+                  </Link>
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  Page {page} of {totalPages}
+                </span>
+                <Button asChild variant="outline" size="sm" disabled={!hasNextPage}>
+                  <Link
+                    href={`/dashboard/deliveries?page=${Math.min(totalPages, page + 1)}`}
+                    aria-disabled={!hasNextPage}
+                  >
+                    Next
+                  </Link>
+                </Button>
+              </nav>
+            ) : null}
           </div>
         )}
     </div>
