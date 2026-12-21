@@ -214,6 +214,7 @@
     "active": "Ativas",
     "completed": "Concluída",
     "totalValue": "Valor total",
+    "summaryUnavailable": "Os totais do marketplace não estão disponíveis no momento. As operações e os filtros continuam funcionando.",
     "allDeals": "Todas as operações",
     "searchPlaceholder": "Buscar operações, PMEs, fornecedores...",
     "searchAria": "Buscar operações",
