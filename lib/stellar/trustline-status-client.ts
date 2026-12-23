@@ -3,7 +3,10 @@ import type { ClassicBalanceHint } from '@/lib/stellar/vault-asset-trustline'
 
 type TrustlineStatusResponse = {
   classicBlendBalances?: ClassicBalanceHint[]
-  hasVaultSacTrust?: boolean
+  hasVaultSacTrust?: boolean | null
+  status?: 'ready' | 'missing' | 'unknown'
+  network?: 'testnet' | 'mainnet'
+  reason?: string
 }
 
 async function readErrorMessage(response: Response): Promise<string> {
