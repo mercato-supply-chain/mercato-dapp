@@ -9,6 +9,7 @@ import { PollarWalletKitLimitations } from '@/lib/mercato-wallet'
 import type { SendTransactionResponse } from '@defindex/sdk'
 import { readErrorMessage, invalidateVaultDataCache } from '@/lib/defindex/vault-cache'
 import { getMercatoVaultContractId, isDefindexConfigured } from '@/lib/defindex/config'
+import { getAppStellarNetwork } from '@/lib/stellar/network-config'
 import { useVaultMeta } from '@/hooks/use-vault-meta'
 import { useVaultBalance } from '@/hooks/use-vault-balance'
 
@@ -31,7 +32,11 @@ async function invalidateVaultActivity(address: string): Promise<void> {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ account: address, vaultAddress }),
+      body: JSON.stringify({
+        account: address,
+        vaultAddress,
+        network: getAppStellarNetwork(),
+      }),
     })
   } catch {
     /* best-effort */

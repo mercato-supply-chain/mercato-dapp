@@ -3,8 +3,7 @@ import { getDefindexAssetDecimals } from '@/lib/defindex/config'
 import { rawToDisplayAmount } from '@/lib/defindex/amounts'
 import { getAppStellarNetwork, getStellarNetworkConfig } from '@/lib/stellar/network-config'
 import {
-  getCachedVaultActivityPage,
-  setCachedVaultActivityPage,
+  getOrLoadVaultActivityPage,
 } from '@/lib/stellar/vault-activity-cache'
 
 export type VaultActivityKind = 'deposit' | 'withdraw'
@@ -175,50 +174,55 @@ export async function fetchVaultActivityForAccount(input: {
   const { horizonUrl } = getStellarNetworkConfig(network)
 
   const cacheKeyCursor = input.cursor ?? null
-  const cached = getCachedVaultActivityPage(input.accountId, input.vaultContractId, cacheKeyCursor, effectiveLimit)
-  if (cached) return cached
+  return getOrLoadVaultActivityPage(
+    network,
+    input.accountId,
+    input.vaultContractId,
+    cacheKeyCursor,
+    effectiveLimit,
+    async () => {
+      const entries: VaultActivityEntry[] = []
+      const baseUrl = `${horizonUrl}/accounts/${encodeURIComponent(input.accountId)}/operations?order=desc&limit=200`
+      let nextUrl: string | null = input.cursor
+        ? `${baseUrl}&cursor=${encodeURIComponent(input.cursor)}`
+        : baseUrl
+      let nextCursor: string | null = null
+      let hasMore = false
 
-  const entries: VaultActivityEntry[] = []
-  const baseUrl = `${horizonUrl}/accounts/${encodeURIComponent(input.accountId)}/operations?order=desc&limit=200`
-  let nextUrl: string | null = input.cursor ? `${baseUrl}&cursor=${encodeURIComponent(input.cursor)}` : baseUrl
-  let nextCursor: string | null = null
-  let hasMore = false
+      while (nextUrl && entries.length < effectiveLimit) {
+        const page: HorizonPage<HorizonOperation> = await fetchHorizonPage<HorizonOperation>(nextUrl)
+        const records = page._embedded?.records ?? []
 
-  while (nextUrl && entries.length < effectiveLimit) {
-    const page: HorizonPage<HorizonOperation> = await fetchHorizonPage<HorizonOperation>(nextUrl)
-    const records = page._embedded?.records ?? []
+        if (records.length === 0) break
 
-    if (records.length === 0) break
+        const hasNextPage = !!page._links?.next?.href
 
-    const hasNextPage = !!page._links?.next?.href
+        for (const op of records) {
+          nextCursor = op.paging_token ?? op.id ?? null
+          const parsed = parseVaultOperation(op, input.vaultContractId, network)
+          if (parsed) entries.push(parsed)
+          if (entries.length >= effectiveLimit) break
+        }
 
-    for (const op of records) {
-      nextCursor = op.paging_token ?? op.id ?? null
-      const parsed = parseVaultOperation(op, input.vaultContractId, network)
-      if (parsed) entries.push(parsed)
-      if (entries.length >= effectiveLimit) break
-    }
+        if (entries.length >= effectiveLimit) {
+          hasMore = hasNextPage
+          if (!hasNextPage) nextCursor = null
+          break
+        }
 
-    if (entries.length >= effectiveLimit) {
-      hasMore = hasNextPage
-      if (!hasNextPage) nextCursor = null
-      break
-    }
+        if (!hasNextPage) {
+          nextCursor = null
+          hasMore = false
+          break
+        }
 
-    if (!hasNextPage) {
-      nextCursor = null
-      hasMore = false
-      break
-    }
+        nextUrl = page._links?.next?.href ?? null
+      }
 
-    nextUrl = page._links?.next?.href ?? null
-  }
-
-  entries.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-
-  const result = { entries, nextCursor, hasMore }
-  setCachedVaultActivityPage(input.accountId, input.vaultContractId, cacheKeyCursor, effectiveLimit, result)
-  return result
+      entries.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      return { entries, nextCursor, hasMore }
+    },
+  )
 }
 
 export function summarizeVaultActivity(entries: VaultActivityEntry[]): {
