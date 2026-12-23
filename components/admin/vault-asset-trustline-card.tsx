@@ -10,18 +10,15 @@ import { useAdminVaultTransactions } from '@/hooks/use-admin-vault-transactions'
 import { useI18n } from '@/lib/i18n/provider'
 import {
   BLEND_TESTNET_FAUCET_URL,
-  BLEND_TESTNET_USDC_CONTRACT,
   type ClassicBalanceHint,
+  type VaultSacTrustStatus,
   getVaultAssetTrustlineCopyTargets,
+  isExactBlendTestnetUsdcAsset,
 } from '@/lib/stellar/vault-asset-trustline'
 import {
   fetchTrustlineStatus,
   invalidateTrustlineStatusCache,
 } from '@/lib/stellar/trustline-status-client'
-
-function sacTrustStorageKey(account: string, contract: string) {
-  return `mercato:sac-trust:${account}:${contract}`
-}
 
 type VaultAssetTrustlineCardProps = {
   assetContract: string
@@ -41,24 +38,23 @@ export function VaultAssetTrustlineCard({
   const { walletAddress, signPreparedXdr } = useAdminVaultTransactions()
 
   const [sacTrustReady, setSacTrustReady] = useState(false)
+  const [trustStatus, setTrustStatus] = useState<VaultSacTrustStatus | null>(null)
+  const [network, setNetwork] = useState<'testnet' | 'mainnet'>('testnet')
   const [classicBlendBalances, setClassicBlendBalances] = useState<ClassicBalanceHint[]>([])
   const [checking, setChecking] = useState(false)
   const [busyTrust, setBusyTrust] = useState(false)
 
-  const copyTargets = getVaultAssetTrustlineCopyTargets(assetContract, assetSymbol, assetName)
-  const isBlendAsset =
-    assetContract === BLEND_TESTNET_USDC_CONTRACT || assetSymbol?.toUpperCase().includes('USDC')
+  const copyTargets = getVaultAssetTrustlineCopyTargets(
+    assetContract,
+    assetSymbol,
+    assetName,
+    network,
+  )
+  const isBlendAsset = isExactBlendTestnetUsdcAsset(assetContract, network)
 
   const markSacTrustReady = useCallback(
     (options?: { notifyParent?: boolean }) => {
       setSacTrustReady(true)
-      if (walletAddress?.trim()) {
-        try {
-          sessionStorage.setItem(sacTrustStorageKey(walletAddress, assetContract), '1')
-        } catch {
-          /* ignore */
-        }
-      }
       if (options?.notifyParent !== false) {
         onTrustlineReady?.()
       }
@@ -66,33 +62,31 @@ export function VaultAssetTrustlineCard({
     [walletAddress, assetContract, onTrustlineReady],
   )
 
-  useEffect(() => {
-    if (!walletAddress?.trim()) {
-      setSacTrustReady(false)
-      return
-    }
-    try {
-      const stored = sessionStorage.getItem(sacTrustStorageKey(walletAddress, assetContract))
-      if (stored === '1') {
-        setSacTrustReady(true)
-      }
-    } catch {
-      /* ignore */
-    }
-  }, [walletAddress, assetContract])
-
   const refreshStatus = useCallback(async () => {
     if (!walletAddress?.trim()) {
       setClassicBlendBalances([])
-      return
+      setTrustStatus(null)
+      setSacTrustReady(false)
+      return null
     }
     setChecking(true)
     try {
       const data = await fetchTrustlineStatus(walletAddress, assetContract, assetSymbol)
       setClassicBlendBalances(data.classicBlendBalances ?? [])
-      if (data.hasVaultSacTrust) markSacTrustReady()
+      if (data.network) setNetwork(data.network)
+      const status = data.status ?? 'unknown'
+      setTrustStatus(status)
+      if (status === 'ready') {
+        markSacTrustReady()
+      } else {
+        setSacTrustReady(false)
+      }
+      return status
     } catch {
       setClassicBlendBalances([])
+      setTrustStatus('unknown')
+      setSacTrustReady(false)
+      return 'unknown' as VaultSacTrustStatus
     } finally {
       setChecking(false)
     }
@@ -129,8 +123,14 @@ export function VaultAssetTrustlineCard({
       }
       toast.success(m.trustSuccess)
       invalidateTrustlineStatusCache(walletAddress, assetContract, assetSymbol)
-      markSacTrustReady()
-      await refreshStatus()
+      const status = await refreshStatus()
+      if (status !== 'ready') {
+        toast.message(
+          status === 'unknown'
+            ? 'Trustline status could not be verified yet.'
+            : 'Trustline operation succeeded, but the exact asset line is not visible yet.',
+        )
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : m.trustBuildFailed)
     } finally {
@@ -159,6 +159,11 @@ export function VaultAssetTrustlineCard({
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">{m.trustTitle}</p>
           <p className="text-xs text-amber-900/80 dark:text-amber-200/80">{m.trustSubtitle}</p>
+          {trustStatus === 'unknown' && (
+            <p className="text-xs font-medium text-amber-950 dark:text-amber-100">
+              Readiness unknown: the exact trustline could not be verified by the provider.
+            </p>
+          )}
           {classicUsdc && (
             <p className="text-xs text-emerald-800 dark:text-emerald-300">
               {m.trustClassicReceived.replace('{amount}', classicUsdc.balance)}
@@ -227,17 +232,6 @@ export function VaultAssetTrustlineCard({
             </Link>
           </Button>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            markSacTrustReady()
-            toast.message(m.trustManualConfirm)
-          }}
-        >
-          {m.trustManualConfirm}
-        </Button>
       </div>
     </div>
   )
