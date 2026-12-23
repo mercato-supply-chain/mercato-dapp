@@ -15,6 +15,9 @@ import { displayToRawAmount } from '@/lib/defindex/amounts'
 import { getDefindexAssetDecimals, hasClientVaultConfigured } from '@/lib/defindex/client-config'
 import { parsePositiveAmount, projectedEarnings } from '@/lib/defindex/vault-math'
 import { VaultAssetTrustlineCard } from '@/components/admin/vault-asset-trustline-card'
+import { usePollarSession } from '@/providers/pollar-provider'
+import { usePollarWallet } from '@/hooks/use-pollar-wallet'
+import { useWallet } from '@/hooks/use-wallet'
 import type { MercatoVaultMeta } from '@/hooks/useDefindex'
 import type { SendTransactionResponse } from '@defindex/sdk'
 
@@ -32,6 +35,7 @@ type Props = {
   onRefreshBalances?: () => Promise<unknown>
   initialTab?: 'deposit' | 'withdraw'
   variant?: 'panel' | 'card'
+  enablePollarProvisioning?: boolean
 }
 
 export function MercatoVaultActions({
@@ -48,11 +52,17 @@ export function MercatoVaultActions({
   onRefreshBalances,
   initialTab = 'deposit',
   variant = 'card',
+  enablePollarProvisioning = false,
 }: Props) {
   const [activeTab, setActiveTab] = useState<'deposit' | 'withdraw'>(initialTab)
   const [depositInput, setDepositInput] = useState('')
   const [withdrawInput, setWithdrawInput] = useState('')
   const [busy, setBusy] = useState<'deposit' | 'withdraw' | null>(null)
+  const [showWalletSetup, setShowWalletSetup] = useState(false)
+  const [walletSetupError, setWalletSetupError] = useState<string | null>(null)
+  const pollar = usePollarSession()
+  const { provisionPollarWallet } = usePollarWallet()
+  const { provider } = useWallet()
 
   const handleTrustlineReady = useCallback(() => {
     void onRefreshBalances?.()
@@ -77,6 +87,25 @@ export function MercatoVaultActions({
     () => projectedEarnings(depositAmount, apy),
     [depositAmount, apy],
   )
+
+  const isPollarWalletless =
+    enablePollarProvisioning &&
+    !walletAddress &&
+    !pollar.walletAddress &&
+    (provider === 'pollar' || pollar.isAuthenticated)
+
+  useEffect(() => {
+    if ((walletAddress || pollar.walletAddress) && showWalletSetup) setShowWalletSetup(false)
+  }, [pollar.walletAddress, showWalletSetup, walletAddress])
+
+  const provisionPollar = useCallback(async () => {
+    setWalletSetupError(null)
+    try {
+      await provisionPollarWallet()
+    } catch (error) {
+      setWalletSetupError(error instanceof Error ? error.message : 'Wallet setup failed.')
+    }
+  }, [provisionPollarWallet])
 
   const onDeposit = useCallback(async () => {
     const usd = parsePositiveAmount(depositInput)
@@ -198,7 +227,7 @@ export function MercatoVaultActions({
         </TabsList>
 
         <div className="p-4 sm:p-5">
-          {!canSignTransactions && walletAddress && (
+          {provider !== 'pollar' && !canSignTransactions && walletAddress && (
             <div className="mb-4 flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
@@ -219,6 +248,55 @@ export function MercatoVaultActions({
           )}
 
           <TabsContent value="deposit" className="mt-0 space-y-4">
+            {showWalletSetup && isPollarWalletless && (
+              <div className="rounded-xl border border-border/70 bg-muted/20 p-4">
+                <p className="font-medium">Set up your Pollar wallet</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Your vault and deposit amount are saved while wallet setup is in progress.
+                </p>
+                {walletSetupError && (
+                  <p className="mt-3 text-sm text-destructive" role="alert">
+                    {walletSetupError}
+                  </p>
+                )}
+                {pollar.walletSetupStatus === 'signed_out' && (
+                  <Button type="button" className="mt-4 w-full" onClick={pollar.openLoginModal}>
+                    Sign in to Pollar
+                  </Button>
+                )}
+                {pollar.walletSetupStatus === 'restoring' && (
+                  <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    Restoring Pollar session…
+                  </p>
+                )}
+                {pollar.walletSetupStatus === 'verified_no_wallet' && (
+                  <Button type="button" className="mt-4 w-full" onClick={() => void provisionPollar()}>
+                    Create Pollar wallet
+                  </Button>
+                )}
+                {pollar.walletSetupStatus === 'provisioning' && (
+                  <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    Creating Pollar wallet…
+                  </p>
+                )}
+                {pollar.walletSetupStatus === 'failed' && (
+                  <Button type="button" className="mt-4 w-full" onClick={() => void provisionPollar()}>
+                    Retry wallet setup
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="mt-2 w-full"
+                  onClick={() => setShowWalletSetup(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            )}
+
             {showVaultAssetSetup && vaultAssetContract && (
               <VaultAssetTrustlineCard
                 assetContract={vaultAssetContract}
@@ -239,7 +317,11 @@ export function MercatoVaultActions({
                   inputMode="decimal"
                   placeholder="0"
                   value={depositInput}
-                  disabled={!canSignTransactions || !singleAssetVault || busy !== null}
+                  disabled={
+                    (!canSignTransactions && !isPollarWalletless) ||
+                    !singleAssetVault ||
+                    busy !== null
+                  }
                   onChange={(e) => setDepositInput(e.target.value)}
                   className="h-auto min-w-0 border-0 bg-transparent px-0 text-2xl font-semibold tabular-nums shadow-none focus-visible:ring-0 sm:text-3xl"
                 />
@@ -256,7 +338,11 @@ export function MercatoVaultActions({
                   variant="outline"
                   size="sm"
                   className="h-7 rounded-full px-3 text-xs"
-                  disabled={!canSignTransactions || !singleAssetVault || busy !== null}
+                  disabled={
+                    (!canSignTransactions && !isPollarWalletless) ||
+                    !singleAssetVault ||
+                    busy !== null
+                  }
                   onClick={() =>
                     setDepositInput(formatDecimal(Math.max(0, walletBalance), { maxFractionDigits: 6 }))
                   }
@@ -292,8 +378,18 @@ export function MercatoVaultActions({
 
             <Button
               className="h-11 w-full rounded-xl bg-emerald-600 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 sm:h-12 sm:text-base dark:bg-emerald-600 dark:hover:bg-emerald-500"
-              disabled={!canSignTransactions || !singleAssetVault || busy !== null}
-              onClick={() => void onDeposit()}
+              disabled={
+                (!canSignTransactions && !isPollarWalletless) ||
+                !singleAssetVault ||
+                busy !== null
+              }
+              onClick={() => {
+                if (isPollarWalletless) {
+                  setShowWalletSetup(true)
+                } else {
+                  void onDeposit()
+                }
+              }}
             >
               {busy === 'deposit' ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
