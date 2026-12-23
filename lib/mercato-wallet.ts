@@ -1,4 +1,5 @@
 import type { WalletBalanceState, WalletInfo } from '@pollar/core'
+import { findClassicUsdcBalance } from '@/lib/stellar/classic-usdc'
 
 export type WalletProviderType = 'stellar-wallets-kit' | 'pollar'
 export type WalletStatus = 'pending' | 'active'
@@ -186,7 +187,7 @@ export function normalizePollarWalletBalance(
     const code = record.code.toUpperCase()
     return code === 'XLM' || record.type === 'native'
   })
-  const usdc = stellarRecords.find((record) => record.code.toUpperCase() === 'USDC')
+  const usdc = findClassicUsdcBalance(stellarRecords)
 
   return {
     xlm: xlm?.balance ?? null,
@@ -228,7 +229,7 @@ export async function fetchHorizonBalances(publicKey: string): Promise<WalletBal
   })
 
   const xlm = records.find((record) => String((record as any).asset_code ?? '') === 'XLM')
-  const usdc = records.find((record) => String((record as any).asset_code ?? '') === 'USDC')
+  const usdc = findClassicUsdcBalance(records)
 
   return {
     xlm: (xlm as any)?.balance ?? null,
