@@ -91,7 +91,7 @@ export type VaultSacClassicAsset = {
 
 export function getVaultSacClassicAsset(
   assetContract: string,
-  network: StellarNetwork,
+  network: StellarNetwork = 'testnet',
 ): VaultSacClassicAsset | null {
   if (network === 'testnet' && assetContract === BLEND_TESTNET_USDC_CONTRACT) {
     return {
@@ -139,7 +139,7 @@ export function extractClassicBlendBalances(
 export function horizonIndicatesVaultSacTrust(
   balances: readonly HorizonBalanceLike[],
   vaultAssetContract: string,
-  network: StellarNetwork,
+  network: StellarNetwork = 'testnet',
 ): VaultSacTrustStatus {
   const classicAsset = getVaultSacClassicAsset(vaultAssetContract, network)
   if (!classicAsset) return 'unknown'
