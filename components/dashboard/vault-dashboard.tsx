@@ -135,6 +135,7 @@ export function VaultDashboard({ viewerRole = 'investor' }: VaultDashboardProps)
               onRefreshBalances={refreshBalances}
               onBack={() => setView('list')}
               initialTab={actionTab}
+              enablePollarProvisioning={viewerRole === 'investor'}
             />
           )}
         </TabsContent>

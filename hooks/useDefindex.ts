@@ -11,6 +11,7 @@ import { readErrorMessage, invalidateVaultDataCache } from '@/lib/defindex/vault
 import { getMercatoVaultContractId, isDefindexConfigured } from '@/lib/defindex/config'
 import { useVaultMeta } from '@/hooks/use-vault-meta'
 import { useVaultBalance } from '@/hooks/use-vault-balance'
+import { usePollarSession } from '@/providers/pollar-provider'
 
 type VaultAction<TArgs extends unknown[] = unknown[], TResult = unknown> = (
   ...args: TArgs
@@ -39,7 +40,8 @@ async function invalidateVaultActivity(address: string): Promise<void> {
 }
 
 export const useDefindex = (options?: UseDefindexOptions) => {
-  const { walletInfo, refreshBalance, canSignTransactions } = useWallet()
+  const { walletInfo, refreshBalance, canSignTransactions, provider } = useWallet()
+  const pollar = usePollarSession()
   const {
     vaultMeta,
     vaultInfoError,
@@ -67,6 +69,11 @@ export const useDefindex = (options?: UseDefindexOptions) => {
       unsignedXdr: string,
       signerAddress: string
     ): Promise<SendTransactionResponse> => {
+      if (provider === 'pollar') {
+        const txHash = await pollar.signAndSubmitTx(unsignedXdr)
+        return { success: true, txHash } as SendTransactionResponse
+      }
+
       if (!canSignTransactions) {
         throw new Error(
           `${PollarWalletKitLimitations} Use a Freighter or Albedo wallet via Stellar Wallets Kit to deposit or withdraw from the Mercato vault.`
@@ -91,7 +98,7 @@ export const useDefindex = (options?: UseDefindexOptions) => {
 
       return (await submitResponse.json()) as SendTransactionResponse
     },
-    [canSignTransactions]
+    [canSignTransactions, pollar, provider]
   )
 
   const defaultDeposit = useCallback(
