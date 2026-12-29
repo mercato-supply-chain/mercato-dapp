@@ -307,14 +307,17 @@ Enforcement:
   opaque references) is reachable only through `admin_get_rwa_issuance()`, which calls
   `assert_admin()` and is granted to `authenticated`; direct table reads of those columns are
   denied even for an admin session.
-- Confirmed principal, units, recipient identity and settlement state can only be written by
-  `security definer` RPCs: `rwa_confirm_contribution()` and `rwa_record_position_settlement()`
-  require the `service_role` JWT claim, and `rwa_issue_credit_asset()`/`rwa_activate_issuance()`
-  require an admin (`assert_admin()`).
+- The application server verifies the caller and chain evidence before using the service role
+  for pool writes. Both `rwa_confirm_contribution` overloads and the settlement and redemption
+  operations require server access. Browser roles cannot write or truncate pool tables.
+- Public summary, position and admin RPCs keep their original signatures. They run as the caller
+  and delegate to functions in `rwa_private`. Keep that schema outside the Data API's exposed
+  schemas. The issuance and activation functions still call `assert_admin()`.
 - `rwa_contribution_receipts`, `rwa_position_settlements`, `rwa_issuance_events` and
   `rwa_document_commitments` are append-only by trigger.
-- All RWA foreign keys are `on delete restrict`, so cascade deletion of a profile/deal can never
-  erase financial evidence.
+- Pool foreign keys use `on delete restrict`. Deleting a profile, deal or pool cannot remove
+  linked contributions, positions or receipts, or detach a pool from its deal. Unlinked
+  unfunded deals retain the normal deletion rules.
 - Privileged changes are recorded in `admin_audit_events`.
 - Views/RPCs do not widen the matrix: `get_rwa_deal_summary()` returns aggregates only (no wallets,
   no hashes, no per-position rows) and `rwa_get_my_positions()` filters on `auth.uid()`.

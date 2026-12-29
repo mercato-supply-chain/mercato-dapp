@@ -5,7 +5,8 @@
 
 begin;
 
-select plan(19);
+create extension if not exists pgtap;
+select plan(25);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -21,7 +22,8 @@ insert into public.profiles (id, email, user_type)
 values
   ('11111111-1111-4111-8111-111111111111', 'investor-a@example.test', 'investor'),
   ('22222222-2222-4222-8222-222222222222', 'investor-b@example.test', 'investor'),
-  ('33333333-3333-4333-8333-333333333333', 'pyme@example.test', 'pyme');
+  ('33333333-3333-4333-8333-333333333333', 'pyme@example.test', 'pyme')
+on conflict (id) do update set user_type = excluded.user_type;
 
 insert into public.deals (id, pyme_id, title, description, category, product_name, product_quantity, product_unit_price, supplier_name, amount, interest_rate, term_days, status, funding_mode)
 values
@@ -64,6 +66,7 @@ values (
 );
 
 -- The protected operations run as the platform server.
+set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 
 -- ---------------------------------------------------------------------------
@@ -77,7 +80,7 @@ select public.rwa_reserve_contribution(
 
 select public.rwa_reserve_contribution(
   'a2222222-2222-4222-8222-222222222222', 'idem-b', '66666666-6666-4666-8666-666666666666',
-  '22222222-2222-4222-8222-222222222222', 'GWALLETB0000000000000000000000000000000000000000000000000000000',
+  '22222222-2222-4222-8222-222222222222', 'GWALLETB0000000000000000000000000000000000000000000000000000',
   400::bigint, 900);
 
 -- Investor B confirms first: the order of confirmation must not change the totals.
@@ -133,6 +136,25 @@ select is(
   'two investors produce two independently queryable confirmed positions'
 );
 
+-- Query the whole pool as one investor. The policies must hide the other
+-- investor's records without requiring the caller to filter by investor_id.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select is(
+  (select principal_units from public.rwa_positions where asset_row_id = '66666666-6666-4666-8666-666666666666'),
+  600::bigint, 'the investor can read only their own position'
+);
+select is(
+  (select principal_units from public.rwa_contributions where asset_row_id = '66666666-6666-4666-8666-666666666666'),
+  600::bigint, 'the investor can read only their own attempt'
+);
+select is(
+  (select principal_units from public.rwa_receipts where asset_row_id = '66666666-6666-4666-8666-666666666666'),
+  600::bigint, 'the investor can read only their own receipt'
+);
+set local role service_role;
+set local request.jwt.claims = '{"role":"service_role"}';
+
 select is(
   (select funded_principal_units from public.rwa_assets where id = '66666666-6666-4666-8666-666666666666'),
   1000::bigint,
@@ -184,6 +206,23 @@ select is(
   (select funded_principal_units from public.rwa_assets where id = '66666666-6666-4666-8666-666666666666'),
   1000::bigint,
   'a duplicate confirmation does not change the totals'
+);
+
+-- Even privileged deletes must leave the deal, investor and pool evidence linked.
+select throws_matching(
+  $$ delete from public.profiles where id = '11111111-1111-4111-8111-111111111111' $$,
+  'foreign key constraint "rwa_(contributions|positions|receipts)_investor_id_fkey"',
+  'deleting an investor cannot cascade into confirmed positions and receipts'
+);
+select throws_matching(
+  $$ delete from public.rwa_assets where id = '66666666-6666-4666-8666-666666666666' $$,
+  'foreign key constraint "rwa_(contributions|positions|receipts)_asset_row_id_fkey"',
+  'deleting the pool cannot cascade into the contribution history'
+);
+select throws_matching(
+  $$ delete from public.deals where id = '44444444-4444-4444-8444-444444444444' $$,
+  'foreign key constraint "rwa_assets_deal_id_fkey"',
+  'a deal linked to a pool cannot be deleted before supplier settlement'
 );
 
 -- The same receipt identity can never be attributed to a second asset.
