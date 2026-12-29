@@ -7,19 +7,10 @@ import {
 } from '@stellar/stellar-sdk'
 import { getAppStellarNetwork, getStellarNetworkConfig } from '@/lib/stellar/network-config'
 import { platformFeeAmount } from '@/lib/deals/fees'
-
-/** Circle USDC issuer on Stellar testnet (documented by Trustless Work). */
-const TESTNET_USDC_ISSUER =
-  'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'
-
-/** Circle USDC issuer on Stellar public network. */
-const MAINNET_USDC_ISSUER =
-  'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'
+import { resolveClassicUsdcIssuer } from '@/lib/stellar/classic-usdc'
 
 export function getUsdcIssuer(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_USDC_ISSUER?.trim()
-  if (fromEnv) return fromEnv
-  return getAppStellarNetwork() === 'mainnet' ? MAINNET_USDC_ISSUER : TESTNET_USDC_ISSUER
+  return resolveClassicUsdcIssuer()
 }
 
 export function getUsdcAsset(): Asset {
@@ -56,9 +47,9 @@ export async function buildUsdcSplitPaymentXdr(
 
   const network = getAppStellarNetwork()
   const { horizonUrl, networkPassphrase } = getStellarNetworkConfig(network)
+  const usdc = getUsdcAsset()
   const server = new Horizon.Server(horizonUrl)
   const account = await server.loadAccount(sourceAddress)
-  const usdc = getUsdcAsset()
 
   const principalStr = principal.toFixed(2)
   const feeStr = fee.toFixed(2)
