@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/route-auth'
 import { invalidateVaultActivityCache } from '@/lib/stellar/vault-activity-cache'
+import type { StellarNetwork } from '@/lib/stellar/network-config'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
   const auth = await requireAuth()
   if (!auth.ok) return auth.response
 
-  let body: { account?: string; vaultAddress?: string }
+  let body: { account?: string; vaultAddress?: string; network?: StellarNetwork }
   try {
     body = (await request.json()) as { account?: string; vaultAddress?: string }
   } catch {
@@ -21,7 +22,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Both account and vaultAddress are required.' }, { status: 400 })
   }
 
-  invalidateVaultActivityCache(account, vaultAddress)
+  const network: StellarNetwork =
+    body.network === 'mainnet' || body.network === 'testnet' ? body.network : 'testnet'
+  invalidateVaultActivityCache(account, vaultAddress, network)
 
   return NextResponse.json({ ok: true })
 }
