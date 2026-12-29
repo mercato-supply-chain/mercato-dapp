@@ -188,11 +188,11 @@ export function EscrowDeploymentReviewDialog({
           {t('repaymentEscrow.deploy.trigger')}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="finance-workspace admin-dialog sm:max-w-2xl">
         {buildError ? (
           <div className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>{t('repaymentEscrow.deploy.titleReview')}</DialogTitle>
+            <DialogHeader className="pr-5 text-left">
+              <DialogTitle className="text-xl leading-tight">{t('repaymentEscrow.deploy.titleReview')}</DialogTitle>
               <DialogDescription>{t('repaymentEscrow.deploy.prepareErrorTitle')}</DialogDescription>
             </DialogHeader>
             <div className="flex items-start gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
@@ -202,8 +202,8 @@ export function EscrowDeploymentReviewDialog({
           </div>
         ) : draft && generated ? (
           <>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
+            <DialogHeader className="pr-5 text-left">
+              <DialogTitle className="flex items-center gap-2 text-xl leading-tight">
                 {stage === 'confirm' ? (
                   <Rocket className="h-4 w-4" aria-hidden />
                 ) : stage === 'edit' ? (
@@ -267,7 +267,7 @@ export function EscrowDeploymentReviewDialog({
                   <EscrowFeeSummary draft={draft} />
 
                   {firstMilestone && (
-                    <section className="space-y-1 rounded-md border border-border bg-muted/30 p-3">
+                    <section className="space-y-1 rounded-xl border border-border bg-muted/30 p-3">
                       <h3 className="text-sm font-semibold">
                         {t('repaymentEscrow.deploy.milestoneTitle', { percent: percentFromAmount.toFixed(1) })}
                       </h3>

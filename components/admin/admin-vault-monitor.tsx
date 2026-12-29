@@ -85,12 +85,12 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
 
   return (
     <div className="space-y-6">
-      <Card className="border-violet-500/20">
+      <Card className="border-border">
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Activity className="h-5 w-5 text-violet-500" aria-hidden />
+                <Activity className="h-5 w-5 text-primary" aria-hidden />
                 {m.title}
               </CardTitle>
               <CardDescription className="mt-1 max-w-2xl">{m.subtitle}</CardDescription>
@@ -146,13 +146,13 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
           </div>
 
           {!monitorEnabled && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+            <div className="[overflow-wrap:anywhere] rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
               {m.noVaultToWatch}
             </div>
           )}
 
           {error && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+            <div className="[overflow-wrap:anywhere] rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               {error}
             </div>
           )}
@@ -173,7 +173,7 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
                     <li
                       key={alert.id}
                       className={cn(
-                        'flex gap-3 rounded-lg border px-3 py-2.5 text-sm',
+                        'flex gap-3 rounded-xl border px-3 py-2.5 text-sm',
                         alertStyles(alert.severity),
                       )}
                     >
@@ -253,7 +253,7 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
               </div>
 
               <div>
-                <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                <h3 className="mb-3 text-xs font-medium text-muted-foreground">
                   {m.sectionAllocations}
                 </h3>
                 <div className="space-y-4">
@@ -285,7 +285,7 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
                           </div>
                         </div>
                         {asset.strategies.length > 0 ? (
-                          <table className="w-full text-sm">
+                          <div className="record-list"><table className="workspace-records w-full text-sm">
                             <thead>
                               <tr className="border-b border-border/50 text-left text-xs text-muted-foreground">
                                 <th className="px-4 py-2 font-medium">{m.colStrategy}</th>
@@ -300,10 +300,10 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
                                     <p className="font-medium">{s.name}</p>
                                     <p className="font-mono text-[10px] text-muted-foreground">{s.address}</p>
                                   </td>
-                                  <td className="px-4 py-2.5 tabular-nums">
+                                  <td data-label={m.colAllocated} className="px-4 py-2.5 tabular-nums">
                                     {formatCurrency(s.allocatedDisplay)}
                                   </td>
-                                  <td className="px-4 py-2.5">
+                                  <td data-label={m.colStatus} className="px-4 py-2.5">
                                     {s.paused ? (
                                       <Badge variant="secondary" className="gap-1 bg-amber-500/15 text-amber-900 dark:text-amber-200">
                                         <PauseCircle className="h-3 w-3" aria-hidden />
@@ -319,7 +319,7 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
                                 </tr>
                               ))}
                             </tbody>
-                          </table>
+                          </table></div>
                         ) : (
                           <p className="px-4 py-3 text-sm text-muted-foreground">{m.noStrategies}</p>
                         )}
@@ -338,7 +338,7 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
               )}
 
               <div>
-                <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                <h3 className="mb-3 text-xs font-medium text-muted-foreground">
                   {m.sectionRoles}
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -350,7 +350,7 @@ export function AdminVaultMonitor({ configuredVaultAddress }: AdminVaultMonitorP
                       { key: 'feeReceiver', label: m.roleFeeReceiver },
                     ] as const
                   ).map(({ key, label }) => (
-                    <div key={key} className="rounded-lg border border-border/70 bg-card px-3 py-2.5">
+                    <div key={key} className="rounded-xl border border-border/70 bg-card px-3 py-2.5">
                       <p className="text-xs font-medium text-muted-foreground">{label}</p>
                       <p className="mt-1 break-all font-mono text-[11px]">{data.roles[key]}</p>
                     </div>

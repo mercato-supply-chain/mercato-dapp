@@ -216,7 +216,7 @@ Wallet UI: `/dashboard/wallets` (`app/dashboard/wallets/page.tsx`).
 | `/dashboard/investments` | investor | Portfolio |
 | `/dashboard/deals` | supplier, admin | Supplier deal list |
 | `/dashboard/deliveries` | supplier | Shipment management |
-| `/dashboard/supplier-profile` | supplier | Companies + product catalog |
+| `/dashboard/supplier-profile` | supplier | Company profiles and referrals |
 | `/dashboard/ramp` | investor, pyme, supplier, admin | Fiat on/off ramp |
 | `/dashboard/ramp/blindpay-setup` | All (ramp users) | BlindPay onboarding |
 | `/dashboard/admin/approvals` | admin | Create repayment escrows (order confirmed) |
@@ -236,7 +236,6 @@ Wallet UI: `/dashboard/wallets` (`app/dashboard/wallets/page.tsx`).
 | `/api/rwa/*` | 12 | Issuance prepare/submit/status, contributions, supplier settlement, refunds, repayment schedule/confirm, reconcile |
 | `/api/auth/pollar-sync` | 1 | Sync Pollar session to Supabase profile |
 | `/api/pollar/activate` | 1 | Activate embedded wallet |
-| `/api/catalog` | 1 | Supplier product catalog |
 | `/api/leads` | 1 | Event lead form submissions |
 | `/api/notifications/create` | 1 | Manual notification creation |
 | `/api/referral`, `/api/referral/notify` | 2 | Supplier referral program |
@@ -252,7 +251,7 @@ Ramp and DeFindex API keys are **server-only** — never expose secrets in `NEXT
 | `deals` | Deal terms, parties, `status`, `repayment_status`, `repayment_milestones`, funding/delivery fields |
 | `milestones` | Fulfillment milestones (separate from repayment milestones) |
 | `supplier_companies` | Multi-company supplier profiles (`deals.supplier_id` FK) |
-| `supplier_products` | Product catalog with inventory |
+| `supplier_products` | Legacy records for historical deal references |
 | `notifications` | In-app alerts (DB triggers on deal events) |
 | `reputations` | Trust scores, stake signals, repayment performance |
 | `leads` | Event form submissions (admin RLS) |

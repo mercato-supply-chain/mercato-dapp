@@ -14,9 +14,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useAdminVaultTransactions } from '@/hooks/use-admin-vault-transactions'
+import { intlLocales } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 import type { VaultMonitorPayload } from '@/lib/defindex/vault-monitor'
-import { formatCurrency } from '@/lib/format'
+import { Row } from '@/components/dashboard/vault-ui'
+import { truncateContractAddress } from '@/lib/defindex/vault-display'
+import { getDefindexAssetDecimals } from '@/lib/defindex/client-config'
+import { rawToDisplayAmount } from '@/lib/defindex/amounts'
 import { isMissingTrustlineError } from '@/lib/stellar/vault-asset-trustline'
 
 type StrategyOption = {
@@ -41,7 +45,7 @@ export function VaultRebalancePanel({
   onSuccess,
   variant = 'card',
 }: VaultRebalancePanelProps) {
-  const { messages } = useI18n()
+  const { locale, messages } = useI18n()
   const m = messages.adminVaultMonitor
   const { walletAddress, submitAdminXdr } = useAdminVaultTransactions()
 
@@ -160,7 +164,7 @@ export function VaultRebalancePanel({
           {strategyOptions.length > 1 ? (
             <div className="space-y-1.5">
               <Label>{m.strategyLabel}</Label>
-              <Select value={strategyAddress} onValueChange={setStrategyAddress}>
+              <Select disabled={busy} value={strategyAddress} onValueChange={setStrategyAddress}>
                 <SelectTrigger>
                   <SelectValue placeholder={m.strategyLabel} />
                 </SelectTrigger>
@@ -179,9 +183,14 @@ export function VaultRebalancePanel({
               {m.strategyTarget.replace('{name}', strategyOptions[0].name)}
             </p>
           ) : null}
-          <p className="text-sm">
-            {m.idleToInvest.replace('{amount}', formatCurrency(primaryAsset?.idleDisplay ?? 0))}
-          </p>
+          <dl className="space-y-3 rounded-2xl bg-mist p-4 text-sm dark:bg-muted">
+            <Row label={messages.treasury.from} value={truncateContractAddress(vaultAddress)} />
+            <Row label={messages.treasury.to} value={truncateContractAddress(strategyAddress)} />
+            <Row label={messages.treasury.amount} value={
+              rawToDisplayAmount(idleRaw).toLocaleString(intlLocales[locale], { maximumFractionDigits: getDefindexAssetDecimals() }) + ' ' + (primaryAsset?.symbol ?? '')
+            } />
+          </dl>
+          <p className="text-sm text-muted-foreground">{messages.treasury.signHint}</p>
           <Button
             type="button"
             variant="secondary"

@@ -16,26 +16,26 @@ export function AdminPipeline({ stats, t }: AdminPipelineProps) {
       key: 'seeking',
       label: m.pipelineSeeking,
       count: stats.seekingFunding,
-      className: 'bg-sky-500',
+      className: 'bg-amber-500',
     },
     {
       key: 'active',
       label: m.pipelineActive,
       count: stats.activeDeals,
-      className: 'bg-orange-500',
+      className: 'bg-evergreen dark:bg-teal-600',
     },
     {
       key: 'completed',
       label: m.pipelineCompleted,
       count: stats.completedDeals,
-      className: 'bg-emerald-500',
+      className: 'bg-emerald-300',
     },
   ]
 
   return (
-    <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+    <div className="rounded-2xl bg-mist p-6 dark:bg-muted">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+        <h2 className="workspace-heading">
           {m.sectionPipeline}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -58,7 +58,7 @@ export function AdminPipeline({ stats, t }: AdminPipelineProps) {
         })}
       </div>
 
-      <ul className="grid gap-2 sm:grid-cols-3">
+      <ul className="grid gap-2 sm:grid-cols-3 sm:gap-6">
         {segments.map((seg) => (
           <li key={seg.key} className="flex items-center gap-2 text-sm">
             <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', seg.className)} aria-hidden />

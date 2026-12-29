@@ -8,15 +8,17 @@ import { toast } from 'sonner'
 import { Navigation } from '@/components/navigation'
 import { CreateDealFormBody } from './components/create-deal-form-body'
 import { useI18n } from '@/lib/i18n/provider'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function CreateDealContent() {
   const { t } = useI18n()
   const router = useRouter()
   const { walletInfo, isConnected, handleConnect } = useWallet()
   const { submit, isSubmitting } = useCreateDealSubmit()
-  const { userId, suppliers } = useCreateDealInit()
-  const form = useCreateDealForm(suppliers)
+  const { userId, suppliers, isReady, supplierError } = useCreateDealInit()
+  const supplierId = useSearchParams().get('supplierId')
+  const preferredSupplier = suppliers.find((row) => row.id === supplierId)
+  const form = useCreateDealForm(suppliers, undefined, 0, preferredSupplier)
 
   const handleSubmit = async () => {
     if (!isConnected || !walletInfo?.address) {
@@ -53,24 +55,18 @@ export default function CreateDealContent() {
   return (
     <div className="flex min-h-screen flex-col">
       <Navigation />
-      <main id="main" tabIndex={-1} className="container mx-auto px-4 py-8 pb-16">
+      <main id="main" tabIndex={-1} className="market-wrap finance-workspace py-7 pb-16 sm:pt-10">
         <CreateDealFormBody
-          formData={form.formData}
+          mode="create"
+          form={form}
+          missingSupplier={Boolean(isReady && supplierId && !preferredSupplier && !supplierError)}
           suppliers={suppliers}
-          totalAmount={form.totalAmount}
-          fundingTotal={form.fundingTotal}
-          feeAmount={form.feeAmount}
-          platformFeePercent={form.platformFeePercent}
-          yieldAPR={form.yieldAPR}
-          estimatedEarnings={form.estimatedEarnings}
-          canSubmit={form.canSubmit}
-          supplierLogoUrl={form.selectedSupplier?.logo_url}
-          isConnected={isConnected}
+          supplierError={supplierError}
+          loading={!isReady}
+          isConnected={isConnected && Boolean(walletInfo?.address)}
           isSubmitting={isSubmitting}
           handleSubmit={handleSubmit}
           handleConnect={handleConnect}
-          updateFormData={form.updateFormData}
-          handleSupplierSelect={form.handleSupplierSelect}
         />
       </main>
     </div>

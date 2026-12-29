@@ -8,35 +8,22 @@ import { useWallet } from '@/hooks/use-wallet'
 import { useRepaymentEscrow } from '@/hooks/use-repayment-escrow'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
 import {
-  Wallet,
-  CheckCircle2,
-  ExternalLink,
-  Building2,
-  User,
-  DollarSign,
-  FileText,
-  RefreshCw,
-  Scale,
-} from 'lucide-react'
+  AdminMilestone,
+  matchesMilestone,
+  MilestoneSearch,
+} from '@/components/dashboard/admin/admin-milestone'
+import { Separator } from '@/components/ui/separator'
+import { Wallet, CheckCircle2, ExternalLink, FileText, RefreshCw, Scale } from 'lucide-react'
 import type { PendingApprovalItem } from '@/lib/admin/types'
 import {
-  getMilestone,
   isMilestoneReleased,
   isMilestoneApproved,
   isMilestoneDisputed,
   canReleaseMilestoneInOrder,
 } from '@/lib/admin/milestone-flags'
-import { SupplierLogoInline } from '@/components/admin/supplier-logo-inline'
-import { toIntlLocale } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
-import { formatCurrency } from '@/lib/format'
-import {
-  AdminResolveDisputeDialog,
-  type ResolveDisputeTarget,
-} from './admin-resolve-dispute-dialog'
+import { AdminResolveDisputeDialog, type ResolveDisputeTarget } from './admin-resolve-dispute-dialog'
 import { AddMilestoneReviewDialog } from '@/components/admin/repayment-escrow/add-milestone-review-dialog'
 import { ApproveMilestoneReviewDialog } from '@/components/admin/repayment-escrow/approve-milestone-review-dialog'
 import { ReleaseMilestoneReviewDialog } from '@/components/admin/repayment-escrow/release-milestone-review-dialog'
@@ -57,17 +44,14 @@ export function PendingApprovals({
   escrowsByContractId: escrowsFromParent,
   onAfterCommand,
 }: PendingApprovalsProps) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const { refreshAfterCommand } = useRepaymentCommandRefresh()
   const completeCommand = onAfterCommand ?? refreshAfterCommand
-  const numLocale = toIntlLocale(locale)
+  const [query, setQuery] = useState('')
+  const visible = items.length > 1 ? items.filter((item) => matchesMilestone(item, query)) : items
   const [resyncingId, setResyncingId] = useState<string | null>(null)
-  const [disputeTarget, setDisputeTarget] = useState<ResolveDisputeTarget | null>(
-    null,
-  )
-  const [localEscrows, setLocalEscrows] = useState<
-    Map<string, GetEscrowsFromIndexerResponse>
-  >(new Map())
+  const [disputeTarget, setDisputeTarget] = useState<ResolveDisputeTarget | null>(null)
+  const [localEscrows, setLocalEscrows] = useState<Map<string, GetEscrowsFromIndexerResponse>>(new Map())
   const { getEscrowByContractIds } = useGetEscrowFromIndexerByContractIds()
   const {
     approveRepaymentMilestone,
@@ -117,7 +101,11 @@ export function PendingApprovals({
     }
   }, [contractIdsKey, escrowsFromParent])
 
-  const handleApproveOnly = async (params: { dealId: string; contractId: string; milestoneIndex: number }) => {
+  const handleApproveOnly = async (params: {
+    dealId: string
+    contractId: string
+    milestoneIndex: number
+  }) => {
     if (!walletInfo?.address) {
       toast.error(t('adminPending.connectWallet'))
       return
@@ -126,7 +114,12 @@ export function PendingApprovals({
       toast.error(t('adminPending.noEscrow'))
       return
     }
-    const item = items.find((i) => i.dealId === params.dealId && i.escrowContractAddress === params.contractId && i.milestoneIndex === params.milestoneIndex)
+    const item = items.find(
+      (i) =>
+        i.dealId === params.dealId &&
+        i.escrowContractAddress === params.contractId &&
+        i.milestoneIndex === params.milestoneIndex,
+    )
     try {
       await approveRepaymentMilestone({
         dealId: params.dealId,
@@ -144,7 +137,11 @@ export function PendingApprovals({
     }
   }
 
-  const handleReleaseOnly = async (params: { dealId: string; contractId: string; milestoneIndex: number }) => {
+  const handleReleaseOnly = async (params: {
+    dealId: string
+    contractId: string
+    milestoneIndex: number
+  }) => {
     if (!walletInfo?.address) {
       toast.error(t('adminPending.releaseConnect'))
       return
@@ -153,16 +150,28 @@ export function PendingApprovals({
       toast.error(t('adminPending.noEscrow'))
       return
     }
-    const item = items.find((i) => i.dealId === params.dealId && i.escrowContractAddress === params.contractId && i.milestoneIndex === params.milestoneIndex)
+    const item = items.find(
+      (i) =>
+        i.dealId === params.dealId &&
+        i.escrowContractAddress === params.contractId &&
+        i.milestoneIndex === params.milestoneIndex,
+    )
     try {
-    const result = await releaseRepaymentMilestone({
+      const result = await releaseRepaymentMilestone({
         dealId: params.dealId,
         contractId: params.contractId,
         releaseSigner: walletInfo.address,
         milestoneIndex: params.milestoneIndex,
         provider,
       })
-      if (item?.positionId && item.netAtomic && result && typeof result === 'object' && 'txHash' in result && result.txHash) {
+      if (
+        item?.positionId &&
+        item.netAtomic &&
+        result &&
+        typeof result === 'object' &&
+        'txHash' in result &&
+        result.txHash
+      ) {
         await fetch('/api/rwa/repayment/confirm', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -196,9 +205,7 @@ export function PendingApprovals({
       await completeCommand()
     } catch (err) {
       console.error(err)
-      toast.error(
-        err instanceof Error ? err.message : t('adminPending.resyncFail'),
-      )
+      toast.error(err instanceof Error ? err.message : t('adminPending.resyncFail'))
     } finally {
       setResyncingId(null)
     }
@@ -222,15 +229,11 @@ export function PendingApprovals({
         milestoneIndex: item.milestoneIndex,
         provider,
       })
-      toast.success(
-        t('adminDispute.startSuccess', { title: item.milestoneTitle }),
-      )
+      toast.success(t('adminDispute.startSuccess', { title: item.milestoneTitle }))
       await completeCommand()
     } catch (err) {
       console.error(err)
-      toast.error(
-        err instanceof Error ? err.message : t('adminDispute.startFail'),
-      )
+      toast.error(err instanceof Error ? err.message : t('adminDispute.startFail'))
     } finally {
       setDisputingId(null)
     }
@@ -265,13 +268,11 @@ export function PendingApprovals({
   const canPlatformOpenDispute = false
 
   if (items.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">{t('adminPending.emptyPendingList')}</p>
-    )
+    return <p className="text-sm text-muted-foreground">{t('adminPending.emptyPendingList')}</p>
   }
 
   return (
-    <div className="space-y-4">
+    <div className="admin-queue space-y-4">
       <AdminResolveDisputeDialog
         target={disputeTarget}
         open={disputeTarget != null}
@@ -280,274 +281,168 @@ export function PendingApprovals({
         }}
         onAfterCommand={completeCommand}
       />
-      {items.map((item) => {
+      {items.length > 1 && <MilestoneSearch query={query} onChange={setQuery} count={visible.length} />}
+      {visible.map((item) => {
         const escrow = escrowsByContractId.get(item.escrowContractAddress)
         const alreadyReleased = isMilestoneReleased(escrow, item.milestoneIndex)
         const alreadyApproved = isMilestoneApproved(escrow, item.milestoneIndex)
         const isDisputed = isMilestoneDisputed(escrow, item.milestoneIndex)
-        const canReleaseInOrder = canReleaseMilestoneInOrder(
-          escrow,
-          item.milestoneIndex,
-        )
-        const balance = Number(escrow?.balance ?? 0)
-        const onChainStatus = getMilestone(escrow, item.milestoneIndex)?.status ?? null
+        const canReleaseInOrder = canReleaseMilestoneInOrder(escrow, item.milestoneIndex)
         const showAdd =
           (item.remainingToSchedule ?? 0) > 0.01 &&
           (item.repaymentStatus === 'partially_released' ||
             alreadyReleased ||
             item.repaymentStatus === 'ready_to_release')
-        const isReleaseReady =
-          item.repaymentStatus === 'ready_to_release' ||
-          item.repaymentStatus === 'funded'
 
         return (
-          <div
+          <article
+            id={item.milestoneId}
             key={item.milestoneId}
-            className="rounded-lg border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
+            className="scroll-mt-24 space-y-4 rounded-2xl border bg-card p-4 target:ring-2 target:ring-primary sm:p-6"
           >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 flex-1 space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/deals/${item.dealId}`}
-                    className="rounded font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    {item.dealProductName ||
-                      item.dealTitle ||
-                      t('adminPage.fallbackDeal')}
-                  </Link>
-                  <Badge variant="secondary">{item.milestoneTitle}</Badge>
-                  {isDisputed ? (
-                    <Badge variant="destructive">{t('adminDispute.disputedBadge')}</Badge>
-                  ) : null}
-                  {isReleaseReady && !alreadyReleased && !isDisputed ? (
-                    <Badge className="bg-orange-500/15 text-orange-900 dark:text-orange-200">
-                      {t('adminPending.readyBadge')}
-                    </Badge>
-                  ) : null}
-                  {alreadyApproved && !alreadyReleased ? (
-                    <Badge variant="secondary" className="bg-primary/10 text-primary">
-                      {t('adminPending.approvedBadge')}
-                    </Badge>
-                  ) : null}
-                  {alreadyReleased && (
-                    <Badge variant="secondary" className="bg-success/10 text-success">
-                      {t('adminPending.releasedBadge')}
-                    </Badge>
-                  )}
-                  {onChainStatus && !alreadyReleased ? (
-                    <Badge variant="outline" className="text-xs">
-                      {t('adminPending.onChainStatus', { status: onChainStatus })}
-                    </Badge>
-                  ) : null}
-                </div>
-
-                <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <DollarSign className="h-4 w-4 shrink-0" aria-hidden />
-                    <span>
-                      {t('adminPending.releaseAmountLine', {
-                        amount: `$${item.milestoneAmount.toLocaleString(numLocale, {
-                          minimumFractionDigits: 0,
-                          maximumFractionDigits: 2,
-                        })}`,
-                        percent: item.milestonePercentage,
-                      })}
-                    </span>
-                  </div>
-                  <div
-                    className="flex items-center gap-2 text-muted-foreground"
-                    title="PyME (Buyer)"
-                  >
-                    <Building2 className="h-4 w-4 shrink-0" aria-hidden />
-                    <span className="truncate">{item.pymeName}</span>
-                  </div>
-                  <div
-                    className="flex items-center gap-2 text-muted-foreground"
-                    title="Supplier"
-                  >
-                    <SupplierLogoInline
-                      logoUrl={item.supplierLogoUrl}
-                      alt={item.supplierName}
-                      fallbackIcon={User}
-                      boxClassName="bg-muted/30"
-                    />
-                    <span className="truncate">{item.supplierName}</span>
-                  </div>
-                  <div className="text-muted-foreground">
-                    {t('adminPending.dealTotalLine', {
-                      amount: `$${item.dealAmount.toLocaleString(numLocale)}`,
-                    })}
-                  </div>
-                </div>
-
-                {escrow ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t('adminPending.escrowBalanceLine', {
-                      amount: formatCurrency(balance),
-                    })}
-                    {item.escrowContractAddress ? (
-                      <>
-                        {' · '}
-                        <span className="font-mono">
-                          {item.escrowContractAddress.slice(0, 4)}…
-                          {item.escrowContractAddress.slice(-4)}
-                        </span>
-                      </>
-                    ) : null}
-                  </p>
-                ) : item.escrowContractAddress ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t('adminPending.indexerPending')}
-                  </p>
-                ) : null}
-
-                {(item.proofNotes || item.proofDocumentUrl) && (
-                  <>
-                    <Separator />
-                    <div className="flex items-start gap-2 text-sm">
-                      <FileText
-                        className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                        aria-hidden
-                      />
-                      <div className="min-w-0">
-                        {item.proofNotes && (
-                          <p className="text-muted-foreground">{item.proofNotes}</p>
-                        )}
-                        {item.proofDocumentUrl && (
-                          <a
-                            href={item.proofDocumentUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-1 inline-flex items-center gap-1 text-accent hover:underline"
-                          >
-                            {t('adminPending.viewDocument')}{' '}
-                            <ExternalLink className="h-3 w-3" aria-hidden />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {showAdd && isConnected && walletInfo?.address ? (
-                  <AddMilestoneReviewDialog
-                    item={item}
-                    escrow={escrow}
-                    signerAddress={walletInfo.address}
-                    onSubmit={(params) => handleAddMilestone(item, params)}
-                    triggerDisabled={isWorking}
-                  />
-                ) : showAdd ? (
-                  <p className="text-xs text-muted-foreground">{t('adminPending.connectWallet')}</p>
-                ) : null}
-              </div>
-
-              <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-                {!isConnected ? (
-                  <Button type="button" onClick={handleConnect} size="sm">
-                    <Wallet className="mr-2 h-4 w-4" aria-hidden />
-                    {t('adminPending.connectWalletShort')}
-                  </Button>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isDisputed ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="destructive"
-                        disabled={alreadyReleased || isWorking}
-                        onClick={() =>
-                          setDisputeTarget({
-                            dealId: item.dealId,
-                            escrowContractAddress: item.escrowContractAddress,
-                            milestoneId: item.milestoneId,
-                            milestoneTitle: item.milestoneTitle,
-                            milestoneIndex: item.milestoneIndex,
-                            milestoneAmount: item.milestoneAmount,
-                            pymeAddress: item.pymeAddress ?? null,
-                          })
-                        }
+            <AdminMilestone item={item} escrow={escrow} />
+            {(item.proofNotes || item.proofDocumentUrl) && (
+              <>
+                <Separator />
+                <div className="flex items-start gap-2 text-sm">
+                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="min-w-0">
+                    {item.proofNotes && (
+                      <p className="break-words text-muted-foreground">{item.proofNotes}</p>
+                    )}
+                    {item.proofDocumentUrl && (
+                      <a
+                        href={item.proofDocumentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 text-accent hover:underline"
                       >
-                        <Scale className="mr-2 h-4 w-4" aria-hidden />
-                        {t('adminDispute.resolveCta')}
-                      </Button>
-                    ) : canPlatformOpenDispute ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={
-                          disputingId === item.milestoneId ||
-                          alreadyReleased ||
-                          isWorking
-                        }
-                        onClick={() => handleStartDispute(item)}
-                        title={t('adminDispute.startTooltip')}
-                      >
-                        <Scale className="mr-2 h-4 w-4" aria-hidden />
-                        {disputingId === item.milestoneId
-                          ? t('adminDispute.starting')
-                          : t('adminDispute.startCta')}
-                      </Button>
-                    ) : null}
-                    {walletInfo?.address ? (
-                      <>
-                        <ApproveMilestoneReviewDialog
-                          item={item}
-                          escrow={escrow}
-                          signerAddress={walletInfo.address}
-                          onApprove={handleApproveOnly}
-                          triggerDisabled={alreadyReleased || alreadyApproved || isDisputed || !canReleaseInOrder || isWorking}
-                        />
-                        <ReleaseMilestoneReviewDialog
-                          item={item}
-                          escrow={escrow}
-                          signerAddress={walletInfo.address}
-                          onRelease={handleReleaseOnly}
-                          triggerDisabled={alreadyReleased || isDisputed || !canReleaseInOrder || isWorking}
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <Button type="button" size="sm" variant="outline" disabled>
-                          <FileText className="mr-2 h-4 w-4" aria-hidden /> {t('adminPending.approveBtn')}
-                        </Button>
-                        <Button type="button" size="sm" disabled>
-                          <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden /> {t('adminPending.releaseShort')}
-                        </Button>
-                      </>
+                        {t('adminPending.viewDocument')} <ExternalLink className="h-3 w-3" aria-hidden />
+                      </a>
                     )}
                   </div>
-                )}
-                <div className="flex flex-wrap items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={resyncingId === item.dealId || isWorking}
-                    onClick={() => handleResync(item)}
-                  >
-                    <RefreshCw
-                      className={`mr-1 h-3.5 w-3.5 ${
-                        resyncingId === item.dealId ? 'animate-spin' : ''
-                      }`}
-                      aria-hidden
-                    />
-                    {resyncingId === item.dealId
-                      ? t('adminPending.resyncing')
-                      : t('adminPending.resyncBtn')}
-                  </Button>
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link href={`/deals/${item.dealId}`}>
-                      {t('adminPending.viewDeal')}{' '}
-                      <ExternalLink className="ml-1 h-3.5 w-3.5 opacity-70" aria-hidden />
-                    </Link>
-                  </Button>
                 </div>
+              </>
+            )}
+
+            {showAdd && isConnected && walletInfo?.address ? (
+              <AddMilestoneReviewDialog
+                item={item}
+                escrow={escrow}
+                signerAddress={walletInfo.address}
+                onSubmit={(params) => handleAddMilestone(item, params)}
+                triggerDisabled={isWorking}
+              />
+            ) : showAdd ? (
+              <p className="text-xs text-muted-foreground">{t('adminPending.connectWallet')}</p>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+              {!isConnected ? (
+                <Button type="button" onClick={handleConnect} size="sm">
+                  <Wallet className="mr-2 h-4 w-4" aria-hidden />
+                  {t('adminPending.connectWalletShort')}
+                </Button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  {isDisputed ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      disabled={alreadyReleased || isWorking}
+                      onClick={() =>
+                        setDisputeTarget({
+                          dealId: item.dealId,
+                          escrowContractAddress: item.escrowContractAddress,
+                          milestoneId: item.milestoneId,
+                          milestoneTitle: item.milestoneTitle,
+                          milestoneIndex: item.milestoneIndex,
+                          milestoneAmount: item.milestoneAmount,
+                          pymeAddress: item.pymeAddress ?? null,
+                        })
+                      }
+                    >
+                      <Scale className="mr-2 h-4 w-4" aria-hidden />
+                      {t('adminDispute.resolveCta')}
+                    </Button>
+                  ) : canPlatformOpenDispute ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={disputingId === item.milestoneId || alreadyReleased || isWorking}
+                      onClick={() => handleStartDispute(item)}
+                      title={t('adminDispute.startTooltip')}
+                    >
+                      <Scale className="mr-2 h-4 w-4" aria-hidden />
+                      {disputingId === item.milestoneId
+                        ? t('adminDispute.starting')
+                        : t('adminDispute.startCta')}
+                    </Button>
+                  ) : null}
+                  {walletInfo?.address ? (
+                    <>
+                      <ApproveMilestoneReviewDialog
+                        item={item}
+                        escrow={escrow}
+                        signerAddress={walletInfo.address}
+                        onApprove={handleApproveOnly}
+                        triggerDisabled={
+                          alreadyReleased ||
+                          alreadyApproved ||
+                          isDisputed ||
+                          !canReleaseInOrder ||
+                          isWorking
+                        }
+                      />
+                      <ReleaseMilestoneReviewDialog
+                        item={item}
+                        escrow={escrow}
+                        signerAddress={walletInfo.address}
+                        onRelease={handleReleaseOnly}
+                        triggerDisabled={
+                          alreadyReleased || isDisputed || !canReleaseInOrder || isWorking
+                        }
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <Button type="button" size="sm" variant="outline" disabled>
+                        <FileText className="mr-2 h-4 w-4" aria-hidden /> {t('adminPending.approveBtn')}
+                      </Button>
+                      <Button type="button" size="sm" disabled>
+                        <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden />{' '}
+                        {t('adminPending.releaseShort')}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={resyncingId === item.dealId || isWorking}
+                  onClick={() => handleResync(item)}
+                >
+                  <RefreshCw
+                    className={`mr-1 h-3.5 w-3.5 ${resyncingId === item.dealId ? 'animate-spin' : ''}`}
+                    aria-hidden
+                  />
+                  {resyncingId === item.dealId
+                    ? t('adminPending.resyncing')
+                    : t('adminPending.resyncBtn')}
+                </Button>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href={`/deals/${item.dealId}`}>
+                    {t('adminPending.viewDeal')}{' '}
+                    <ExternalLink className="ml-1 h-3.5 w-3.5 opacity-70" aria-hidden />
+                  </Link>
+                </Button>
               </div>
             </div>
-          </div>
+          </article>
         )
       })}
     </div>

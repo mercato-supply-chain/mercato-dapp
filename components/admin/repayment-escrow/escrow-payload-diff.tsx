@@ -16,9 +16,9 @@ export function EscrowPayloadDiff({ generated, reviewed }: EscrowPayloadDiffProp
   if (changes.length === 0) return null
 
   return (
-    <section className="space-y-1 rounded-md border border-border p-3">
+    <section className="record-list space-y-2 rounded-xl border p-3">
       <h3 className="text-sm font-semibold">{t('repaymentEscrow.payloadDiff.title')}</h3>
-      <table className="w-full text-xs">
+      <table className="workspace-records w-full text-sm">
         <thead>
           <tr className="text-left text-muted-foreground">
             <th className="py-1 pr-2 font-medium">{t('repaymentEscrow.payloadDiff.field')}</th>
@@ -30,10 +30,18 @@ export function EscrowPayloadDiff({ generated, reviewed }: EscrowPayloadDiffProp
           {changes.map((change) => (
             <tr key={change.path} className="border-t border-border/60">
               <td className="py-1 pr-2">{change.path}</td>
-              <td className="max-w-[10rem] truncate py-1 pr-2" title={change.generated}>
+              <td
+                data-label={t('repaymentEscrow.payloadDiff.generated')}
+                className="break-all text-muted-foreground"
+                title={change.generated}
+              >
                 {change.generated}
               </td>
-              <td className="max-w-[10rem] truncate py-1" title={change.reviewed}>
+              <td
+                data-label={t('repaymentEscrow.payloadDiff.final')}
+                className="break-all font-medium"
+                title={change.reviewed}
+              >
                 {change.reviewed}
               </td>
             </tr>

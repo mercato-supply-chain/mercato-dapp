@@ -23,7 +23,7 @@ export default async function DashboardVaultPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 py-8 md:py-10">
+    <div className="workspace-page">
       <div className="sr-only">
         <h1>{t.dashboardNav.vault}</h1>
         <p>{t.dashboardNav.vaultDescription}</p>

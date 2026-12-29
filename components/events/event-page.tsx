@@ -23,7 +23,7 @@ function EventPageContent({ event }: EventPageProps) {
         <EventLocaleSync defaultLocale={event.defaultLocale} />
       </Suspense>
       <EventHeader />
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} data-reading-page>
         <EventHero event={event} />
         <EventProblem />
         <EventHowItWorks />
@@ -40,7 +40,7 @@ function EventPageContent({ event }: EventPageProps) {
 
 export function EventPage({ event }: EventPageProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="finance-workspace flex min-h-screen flex-col bg-background">
       <EventPageContent event={event} />
     </div>
   )

@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import type { ReferralActivityItem } from '@/lib/referrals/activity-grouping'
 
 type Labels = {
+  previous: string
+  next: string
   title: string
   empty: string
   openedTimes: string
@@ -25,7 +27,7 @@ export function ReferralActivityTimeline({ items, labels, page, total, pageSize,
 
   return (
     <section className="space-y-4">
-      <h2 className="text-lg font-semibold">{labels.title}</h2>
+      <h2 className="workspace-heading">{labels.title}</h2>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{labels.empty}</p>
       ) : (
@@ -58,12 +60,12 @@ export function ReferralActivityTimeline({ items, labels, page, total, pageSize,
         <div className="flex justify-center gap-2">
           {page > 1 && (
             <Button variant="outline" size="sm" asChild>
-              <a href={`/dashboard/referrals?${baseQuery}&actPage=${page - 1}`}>Prev</a>
+              <a href={`/dashboard/referrals?${baseQuery}&actPage=${page - 1}`}>{labels.previous}</a>
             </Button>
           )}
           {page < pageCount && (
             <Button variant="outline" size="sm" asChild>
-              <a href={`/dashboard/referrals?${baseQuery}&actPage=${page + 1}`}>Next</a>
+              <a href={`/dashboard/referrals?${baseQuery}&actPage=${page + 1}`}>{labels.next}</a>
             </Button>
           )}
         </div>

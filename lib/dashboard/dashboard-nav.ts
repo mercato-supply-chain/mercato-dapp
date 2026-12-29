@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  ArrowLeftRight,
   BarChart3,
   Building2,
   CheckCircle2,
@@ -46,6 +47,12 @@ const wallets: DashboardNavItem = {
   icon: Wallet,
 }
 
+const ramp: DashboardNavItem = {
+  href: '/dashboard/ramp',
+  labelKey: 'dashboardNav.ramp',
+  icon: ArrowLeftRight,
+}
+
 const vault: DashboardNavItem = {
   href: '/dashboard/vault',
   labelKey: 'dashboardNav.vault',
@@ -82,7 +89,7 @@ export function getDashboardNavSections(userType: string): DashboardNavSection[]
         },
         {
           titleKey: 'dashboardNav.sectionTreasury',
-          items: [wallets, vault],
+          items: [wallets, vault, ramp],
         },
         {
           titleKey: 'dashboardNav.sectionPortfolio',
@@ -97,7 +104,7 @@ export function getDashboardNavSections(userType: string): DashboardNavSection[]
         },
         {
           titleKey: 'dashboardNav.sectionTreasury',
-          items: [wallets, vault],
+          items: [wallets, vault, ramp],
         },
         {
           titleKey: 'dashboardNav.sectionDeals',
@@ -116,7 +123,7 @@ export function getDashboardNavSections(userType: string): DashboardNavSection[]
         },
         {
           titleKey: 'dashboardNav.sectionTreasury',
-          items: [wallets],
+          items: [wallets, ramp],
         },
         {
           titleKey: 'dashboardNav.sectionOperations',
@@ -214,7 +221,7 @@ export function getDashboardNavSections(userType: string): DashboardNavSection[]
         },
         {
           titleKey: 'dashboardNav.sectionPlatform',
-          items: [deals, marketplace],
+          items: [wallets, ramp, deals, marketplace],
         },
       ]
     default:

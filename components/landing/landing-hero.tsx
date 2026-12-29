@@ -1,48 +1,61 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowDown } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ArrowUpRight, ShieldCheck } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/provider'
-import { LANDING_SECTION_IDS } from '@/lib/navigation/landing-nav'
+import { useNavAuth } from '@/components/providers/nav-auth-provider'
 
 export function LandingHero({ orderPreview }: { orderPreview: ReactNode }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const { user, profile } = useNavAuth()
+  const showDashboard = user && profile?.user_type !== 'pyme'
 
   return (
-    <section aria-labelledby="landing-hero-title" className="bg-landing-hero">
-      <div className="mx-auto grid max-w-7xl gap-9 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-12 lg:py-16">
-        <div className="min-w-0">
-          <h1
-            id="landing-hero-title"
-            className="max-w-[17ch] text-balance font-display text-[clamp(2.75rem,5.55vw,5rem)] font-normal leading-[0.98] tracking-[-0.05em]"
-          >
-            {`${t('landing.hero.titleLine1')} ${t('landing.hero.titleLine2')}`}
-          </h1>
-          <p className="mt-5 max-w-[42ch] text-pretty text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg">
-            {t('landing.hero.description')}
-          </p>
-
-          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-8">
-            <Button
-              asChild
-              size="lg"
-              className="h-auto min-h-12 max-w-full whitespace-normal rounded-lg bg-brand-dark px-5 py-2.5 text-left text-white hover:bg-brand-mid dark:bg-[#bde8c8] dark:text-[#13251a] dark:hover:bg-[#d4f2dc]"
-            >
-              <Link href="/deals">{t('landing.hero.primaryCta')}</Link>
-            </Button>
-            <a
-              href={`#${LANDING_SECTION_IDS.howItWorks}`}
-              className="inline-flex min-h-12 items-center gap-2 rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            >
-              {t('landing.hero.flowLink')}
-              <ArrowDown className="size-4 shrink-0" aria-hidden />
-            </a>
-          </div>
+    <section aria-labelledby="landing-hero-title" className="market-wrap grid items-center gap-9 pb-14 pt-10 sm:py-14 lg:grid-cols-[1.04fr_1fr] lg:gap-10 lg:py-16">
+      <div className="min-w-0">
+        <h1
+          id="landing-hero-title"
+          className={`font-[580] leading-[1.035] tracking-[-0.055em] text-pine dark:text-white ${
+            locale === 'en'
+              ? 'text-[clamp(2.3rem,10.6vw,4.5rem)] lg:text-[clamp(3rem,5.35vw,4.5rem)]'
+              : 'text-[clamp(2.1rem,9vw,4rem)] lg:text-[clamp(2.75rem,4.6vw,4rem)]'
+          }`}
+        >
+          {t('landing.hero.titleLine1')}<br />
+          {t('landing.hero.titleLine2')}
+        </h1>
+        <p className="mt-6 max-w-[40ch] lg:mr-10 text-pretty text-[1.0625rem] leading-[1.55] text-muted-foreground sm:text-xl">
+          {t('landing.hero.description')}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-2 max-[350px]:[&>a]:w-full sm:gap-3">
+          <Link href={showDashboard ? '/dashboard' : user ? '/create-deal' : '/auth/sign-up'} className="market-action max-sm:px-4 max-sm:text-sm">
+            {t(showDashboard ? 'nav.dashboard' : 'landing.hero.primaryCta')}
+            <ArrowUpRight size={18} aria-hidden />
+          </Link>
+          <Link href="/deals" className="inline-flex min-h-12 items-center justify-center rounded-full border border-pine/30 px-4 py-3 text-sm sm:px-6 sm:text-[15px] font-medium text-pine transition-colors hover:bg-mist dark:border-white/40 dark:text-white dark:hover:bg-muted">
+            {t('landing.hero.secondaryCta')}
+          </Link>
         </div>
+        <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+          <ShieldCheck className="size-[18px] shrink-0 text-evergreen dark:text-brand-light" aria-hidden />
+          {t('landing.hero.badge')}
+        </p>
+      </div>
 
-        <div className="min-w-0">{orderPreview}</div>
+      <div className="relative aspect-square w-full sm:aspect-[1.4] lg:aspect-[1.1]">
+        <Image
+          src="/coffee-roastery.webp"
+          alt={t('landing.hero.photoAlt')}
+          fill
+          preload
+          sizes="(min-width: 1280px) 560px, (min-width: 1024px) 46vw, 95vw"
+          className="rounded-[1.6rem] object-cover object-top"
+        />
+        <div className="absolute -bottom-6 left-3 max-w-[calc(100%-2rem)] sm:bottom-8 sm:left-8 lg:-left-10 lg:bottom-6 xl:bottom-10">
+          {orderPreview}
+        </div>
       </div>
     </section>
   )

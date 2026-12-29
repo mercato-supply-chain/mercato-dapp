@@ -1,30 +1,38 @@
 'use client'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-
-const steps = [
-  'Create your deal with product details and repayment terms',
-  'Investors fund the supplier directly (plus a 1% platform fee)',
-  'Supplier ships — fee-free, paid in full up front',
-  'Confirm order arrival; micro-fund the multi-release repayment escrow as you go',
-] as const
+import { PackageCheck, Store, CalendarCheck, FileText } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/provider'
 
 export function HowItWorksCard() {
+  const { t } = useI18n()
+  const steps = [
+    [FileText, 'publish'],
+    [Store, 'fund'],
+    [PackageCheck, 'deliver'],
+    [CalendarCheck, 'installments'],
+  ] as const
+
   return (
-    <Card className="border-accent">
-      <CardHeader>
-        <CardTitle className="text-base">How It Works</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        {steps.map((text, i) => (
-          <div key={i} className="flex gap-3">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">
-              {i + 1}
+    <section className="rounded-2xl bg-mist p-6 dark:bg-muted sm:p-8">
+      <h3 className="mb-6 text-xl font-semibold tracking-tight text-pine dark:text-foreground">
+        {t('createDeal.howItWorks')}
+      </h3>
+      <ol>
+        {steps.map(([Icon, key]) => (
+          <li key={key} className="group flex gap-4">
+            <div aria-hidden className="flex flex-col items-center">
+              <span className="grid size-9 place-items-center rounded-full bg-background text-primary">
+                <Icon size={18} />
+              </span>
+              <span className="my-1 w-px flex-1 bg-primary/20 group-last:hidden" />
             </div>
-            <p className="text-muted-foreground">{text}</p>
-          </div>
+            <div className="pb-6 group-last:pb-0">
+              <p className="font-medium tracking-tight">{t(`createDeal.${key}`)}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(`createDeal.${key}Hint`)}</p>
+            </div>
+          </li>
         ))}
-      </CardContent>
-    </Card>
+      </ol>
+    </section>
   )
 }

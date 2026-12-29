@@ -74,11 +74,11 @@ export function InvestmentsDashboard({ portfolio, tab, t }: InvestmentsDashboard
   }
 
   return (
-    <div className="container mx-auto max-w-7xl space-y-8 px-4 py-8">
+    <div className="workspace-page space-y-8">
         <PortfolioHero
           portfolio={portfolio}
           labels={{
-            hubLabel: m.hubLabel,
+            weightedRate: m.weightedAprShort,
             titlePossessive: m.titlePossessive,
             titleDefault: m.titleDefault,
             subtitle: m.subtitle,
@@ -101,8 +101,8 @@ export function InvestmentsDashboard({ portfolio, tab, t }: InvestmentsDashboard
           <>
             <PortfolioKpis portfolio={portfolio} labels={kpiLabels} />
 
-            <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/15 bg-emerald-50/40 px-4 py-3 dark:bg-emerald-950/20">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            <div className="flex items-start gap-3 rounded-2xl bg-mist px-4 py-3 dark:bg-muted">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
               <p className="text-sm text-muted-foreground">
                 <span className="font-medium text-foreground">{m.securityLead}</span> {m.securityBody}
               </p>
@@ -141,6 +141,10 @@ export function InvestmentsDashboard({ portfolio, tab, t }: InvestmentsDashboard
                   tab={tab}
                   statusLabel={statusLabel}
                   labels={{
+                    creditPositions: m.creditPositions,
+                    creditPrincipal: m.creditPrincipal,
+                    creditShare: m.creditShare,
+                    creditSettled: m.creditSettled,
                     tabAll: m.tabAll,
                     tabActive: m.tabActive,
                     tabCompleted: m.tabCompleted,

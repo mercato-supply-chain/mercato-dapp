@@ -6,26 +6,25 @@ import { useGetEscrowFromIndexerByContractIds } from '@trustless-work/escrow/hoo
 import type { GetEscrowsFromIndexerResponse } from '@trustless-work/escrow'
 import { useWallet } from '@/hooks/use-wallet'
 import { useRepaymentEscrow } from '@/hooks/use-repayment-escrow'
+import { useAdminRefresh } from '@/components/dashboard/admin/admin-subnav'
 import { useRepaymentCommandRefresh } from '@/hooks/use-repayment-command-refresh'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Wallet, DollarSign, ExternalLink, RefreshCw, Scale } from 'lucide-react'
+import {
+  AdminMilestone,
+  matchesMilestone,
+  MilestoneSearch,
+} from '@/components/dashboard/admin/admin-milestone'
+import { Wallet, ExternalLink, RefreshCw, Scale } from 'lucide-react'
 import type { ReleaseFallbackItem } from '@/lib/admin/types'
 import {
-  getMilestone,
   isMilestoneReleased,
   isMilestoneApproved,
   isMilestoneDisputed,
   canReleaseMilestoneInOrder,
 } from '@/lib/admin/milestone-flags'
-import { SupplierLogoInline } from '@/components/admin/supplier-logo-inline'
-import { toIntlLocale } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
-import {
-  AdminResolveDisputeDialog,
-  type ResolveDisputeTarget,
-} from './admin-resolve-dispute-dialog'
+import { AdminResolveDisputeDialog, type ResolveDisputeTarget } from './admin-resolve-dispute-dialog'
 import { ApproveMilestoneReviewDialog } from '@/components/admin/repayment-escrow/approve-milestone-review-dialog'
 import { ReleaseMilestoneReviewDialog } from '@/components/admin/repayment-escrow/release-milestone-review-dialog'
 
@@ -41,24 +40,19 @@ export function ReleaseFundsFallback({
   escrowsByContractId: escrowsFromParent,
   onAfterCommand,
 }: ReleaseFundsFallbackProps) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
+  const [indexerError, setIndexerError] = useState(false)
+  const refreshEpoch = useAdminRefresh()
   const { epoch, refreshAfterCommand } = useRepaymentCommandRefresh()
   const completeCommand = onAfterCommand ?? refreshAfterCommand
-  const numLocale = toIntlLocale(locale)
+  const [query, setQuery] = useState('')
+  const visible = items.length > 1 ? items.filter((item) => matchesMilestone(item, query)) : items
   const [resyncingId, setResyncingId] = useState<string | null>(null)
-  const [disputeTarget, setDisputeTarget] = useState<ResolveDisputeTarget | null>(
-    null,
-  )
-  const [localEscrows, setLocalEscrows] = useState<
-    Map<string, GetEscrowsFromIndexerResponse>
-  >(new Map())
+  const [disputeTarget, setDisputeTarget] = useState<ResolveDisputeTarget | null>(null)
+  const [localEscrows, setLocalEscrows] = useState<Map<string, GetEscrowsFromIndexerResponse>>(new Map())
   const { getEscrowByContractIds } = useGetEscrowFromIndexerByContractIds()
-  const {
-    approveRepaymentMilestone,
-    releaseRepaymentMilestone,
-    syncDealFromIndexer,
-    isWorking,
-  } = useRepaymentEscrow()
+  const { approveRepaymentMilestone, releaseRepaymentMilestone, syncDealFromIndexer, isWorking } =
+    useRepaymentEscrow()
   const { walletInfo, isConnected, handleConnect, provider } = useWallet()
 
   const escrowsByContractId = escrowsFromParent ?? localEscrows
@@ -90,15 +84,24 @@ export function ReleaseFundsFallback({
         for (const e of escrows) {
           if (e.contractId) map.set(e.contractId, e)
         }
+        setIndexerError(false)
         setLocalEscrows(map)
       })
-      .catch(() => setLocalEscrows(new Map()))
+      .catch(() => {
+        if (cancelled) return
+        setIndexerError(true)
+        setLocalEscrows(new Map())
+      })
     return () => {
       cancelled = true
     }
-  }, [contractIdsKey, escrowsFromParent, epoch])
+  }, [contractIdsKey, escrowsFromParent, epoch, refreshEpoch])
 
-  const handleApproveOnly = async (params: { dealId: string; contractId: string; milestoneIndex: number }) => {
+  const handleApproveOnly = async (params: {
+    dealId: string
+    contractId: string
+    milestoneIndex: number
+  }) => {
     if (!walletInfo?.address) {
       toast.error(t('adminPending.connectWallet'))
       return
@@ -107,7 +110,12 @@ export function ReleaseFundsFallback({
       toast.error(t('adminPending.noEscrow'))
       return
     }
-    const item = items.find((i) => i.dealId === params.dealId && i.escrowContractAddress === params.contractId && i.milestoneIndex === params.milestoneIndex)
+    const item = items.find(
+      (i) =>
+        i.dealId === params.dealId &&
+        i.escrowContractAddress === params.contractId &&
+        i.milestoneIndex === params.milestoneIndex,
+    )
     try {
       await approveRepaymentMilestone({
         dealId: params.dealId,
@@ -116,16 +124,20 @@ export function ReleaseFundsFallback({
         milestoneIndex: params.milestoneIndex,
         provider,
       })
-        toast.success(t('adminPending.approveSuccessShort', { title: item?.milestoneTitle ?? '' }))
-        await completeCommand()
-      } catch (err) {
+      toast.success(t('adminPending.approveSuccessShort', { title: item?.milestoneTitle ?? '' }))
+      await completeCommand()
+    } catch (err) {
       const message = err instanceof Error ? err.message : t('adminPending.approveFail')
       console.error('Approve milestone error:', err)
       toast.error(message)
     }
   }
 
-  const handleReleaseOnly = async (params: { dealId: string; contractId: string; milestoneIndex: number }) => {
+  const handleReleaseOnly = async (params: {
+    dealId: string
+    contractId: string
+    milestoneIndex: number
+  }) => {
     if (!walletInfo?.address) {
       toast.error(t('adminPending.releaseConnect'))
       return
@@ -134,7 +146,12 @@ export function ReleaseFundsFallback({
       toast.error(t('adminPending.noEscrow'))
       return
     }
-    const item = items.find((i) => i.dealId === params.dealId && i.escrowContractAddress === params.contractId && i.milestoneIndex === params.milestoneIndex)
+    const item = items.find(
+      (i) =>
+        i.dealId === params.dealId &&
+        i.escrowContractAddress === params.contractId &&
+        i.milestoneIndex === params.milestoneIndex,
+    )
     const escrow = escrowsByContractId.get(params.contractId)
     if (!canReleaseMilestoneInOrder(escrow, params.milestoneIndex)) {
       toast.error(t('adminPending.releaseBlockedOrder'))
@@ -148,9 +165,9 @@ export function ReleaseFundsFallback({
         milestoneIndex: params.milestoneIndex,
         provider,
       })
-        toast.success(t('adminPending.releaseSuccess', { title: item?.milestoneTitle ?? '' }))
-        await completeCommand()
-      } catch (err) {
+      toast.success(t('adminPending.releaseSuccess', { title: item?.milestoneTitle ?? '' }))
+      await completeCommand()
+    } catch (err) {
       const message = err instanceof Error ? err.message : t('adminPending.releaseFail')
       console.error('Release funds error:', err)
       toast.error(message)
@@ -170,22 +187,26 @@ export function ReleaseFundsFallback({
       await completeCommand()
     } catch (err) {
       console.error(err)
-      toast.error(
-        err instanceof Error ? err.message : t('adminPending.resyncFail'),
-      )
+      toast.error(err instanceof Error ? err.message : t('adminPending.resyncFail'))
     } finally {
       setResyncingId(null)
     }
   }
 
   if (items.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">{t('adminPending.fallbackEmpty')}</p>
-    )
+    return <p className="text-sm text-muted-foreground">{t('adminPending.fallbackEmpty')}</p>
   }
 
   return (
-    <div className="space-y-4">
+    <div className="admin-queue space-y-4">
+      {indexerError && contractIdsKey && (
+        <p
+          role="alert"
+          className="rounded-xl bg-amber-100 p-4 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"
+        >
+          {t('adminTools.indexerError')}
+        </p>
+      )}
       <AdminResolveDisputeDialog
         target={disputeTarget}
         open={disputeTarget != null}
@@ -194,63 +215,21 @@ export function ReleaseFundsFallback({
         }}
         onAfterCommand={completeCommand}
       />
-      {items.map((item) => {
+      {items.length > 1 && <MilestoneSearch query={query} onChange={setQuery} count={visible.length} />}
+      {visible.map((item) => {
         const escrow = escrowsByContractId.get(item.escrowContractAddress)
-        const onChainStatus = getMilestone(escrow, item.milestoneIndex)?.status ?? null
         const alreadyReleased = isMilestoneReleased(escrow, item.milestoneIndex)
         const alreadyApproved = isMilestoneApproved(escrow, item.milestoneIndex)
         const isDisputed = isMilestoneDisputed(escrow, item.milestoneIndex)
         const canReleaseInOrder = canReleaseMilestoneInOrder(escrow, item.milestoneIndex)
         return (
-          <div
+          <article
             key={item.milestoneId}
-            className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between"
+            id={item.milestoneId}
+            className="scroll-mt-24 space-y-4 rounded-2xl border bg-card p-4 sm:p-6"
           >
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/deals/${item.dealId}`}
-                  className="rounded font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {item.dealProductName || item.dealTitle || t('adminPage.fallbackDeal')}
-                </Link>
-                {isDisputed ? (
-                  <Badge variant="destructive" className="text-xs">
-                    {t('adminDispute.disputedBadge')}
-                  </Badge>
-                ) : null}
-                {alreadyApproved && !alreadyReleased ? (
-                  <Badge variant="secondary" className="bg-primary/10 text-xs text-primary">
-                    {t('adminPending.approvedBadge')}
-                  </Badge>
-                ) : null}
-                {alreadyReleased && (
-                  <Badge variant="secondary" className="bg-success/10 text-xs text-success">
-                    {t('adminPending.releasedBadge')}
-                  </Badge>
-                )}
-                {onChainStatus && !alreadyReleased && (
-                  <Badge variant="secondary" className="text-xs">
-                    {t('adminPending.onChainStatus', { status: onChainStatus })}
-                  </Badge>
-                )}
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {item.milestoneTitle} — $
-                {item.milestoneAmount.toLocaleString(numLocale, {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })}{' '}
-                ({item.milestonePercentage}%)
-              </p>
-              <SupplierLogoInline
-                logoUrl={item.supplierLogoUrl}
-                alt={t('adminPending.supplierLogoAlt')}
-                label={t('adminPending.supplierLogoLabel')}
-                boxClassName="bg-background shadow-sm"
-              />
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <AdminMilestone item={item} escrow={escrow} />
+            <div className="flex flex-wrap items-center gap-2 border-t pt-4">
               {!isConnected ? (
                 <Button type="button" onClick={handleConnect} size="sm">
                   <Wallet className="mr-2 h-4 w-4" aria-hidden />
@@ -294,13 +273,19 @@ export function ReleaseFundsFallback({
                         escrow={escrow}
                         signerAddress={walletInfo.address}
                         onRelease={handleReleaseOnly}
-                        triggerDisabled={alreadyReleased || isDisputed || !canReleaseInOrder || isWorking}
+                        triggerDisabled={
+                          alreadyReleased || isDisputed || !canReleaseInOrder || isWorking
+                        }
                       />
                     </>
                   ) : (
                     <>
-                      <Button type="button" size="sm" variant="outline" disabled>{t('adminPending.approveBtn')}</Button>
-                      <Button type="button" size="sm" variant="outline" disabled>{t('adminPending.releaseShort')}</Button>
+                      <Button type="button" size="sm" variant="outline" disabled>
+                        {t('adminPending.approveBtn')}
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" disabled>
+                        {t('adminPending.releaseShort')}
+                      </Button>
                     </>
                   )}
                 </>
@@ -309,13 +294,12 @@ export function ReleaseFundsFallback({
                 type="button"
                 variant="ghost"
                 size="sm"
+                className="sm:ml-auto"
                 disabled={resyncingId === item.dealId || isWorking}
                 onClick={() => handleResync(item)}
               >
                 <RefreshCw
-                  className={`mr-1 h-3.5 w-3.5 ${
-                    resyncingId === item.dealId ? 'animate-spin' : ''
-                  }`}
+                  className={`mr-1 h-3.5 w-3.5 ${resyncingId === item.dealId ? 'animate-spin' : ''}`}
                   aria-hidden
                 />
                 {t('adminPending.resyncBtn')}
@@ -327,7 +311,7 @@ export function ReleaseFundsFallback({
                 </Link>
               </Button>
             </div>
-          </div>
+          </article>
         )
       })}
     </div>

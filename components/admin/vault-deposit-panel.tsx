@@ -10,8 +10,9 @@ import { Label } from '@/components/ui/label'
 import { VaultAssetTrustlineCard } from '@/components/admin/vault-asset-trustline-card'
 import { useAdminVaultTransactions } from '@/hooks/use-admin-vault-transactions'
 import { useI18n } from '@/lib/i18n/provider'
-import { displayToRawAmount } from '@/lib/defindex/amounts'
-import { getDefindexAssetDecimals } from '@/lib/defindex/client-config'
+import { TransferRoute, VaultTerms } from '@/components/dashboard/treasury-ui'
+import { parseVaultInput } from '@/lib/defindex/amounts'
+import { getDefindexAssetDecimals, VAULT_SLIPPAGE_BPS } from '@/lib/defindex/client-config'
 import {
   minInitDepositDisplay,
   VAULT_MIN_INIT_DEPOSIT_RAW,
@@ -47,6 +48,11 @@ export function VaultDepositPanel({
   const [busy, setBusy] = useState(false)
   const [trustlineReady, setTrustlineReady] = useState(false)
 
+  const raw = parseVaultInput(depositDisplay, decimals)
+  const reviewId = [walletAddress, vaultAddress, raw].join(':')
+  const [review, setReview] = useState('')
+  const reviewing = review === reviewId
+
   const buildAmountsArray = (rawFirstAsset: number): number[] => {
     const amounts = new Array(assetCount).fill(0) as number[]
     amounts[0] = rawFirstAsset
@@ -54,25 +60,28 @@ export function VaultDepositPanel({
   }
 
   const onDeposit = async () => {
-    const display = Number(depositDisplay)
-    const raw = displayToRawAmount(display, decimals)
     if (raw < VAULT_MIN_INIT_DEPOSIT_RAW) {
       toast.error(m.depositTooSmall.replace('{min}', formatDecimal(minDisplay, { maxFractionDigits: 7 })))
       return
     }
 
+    if (!reviewing) {
+      setReview(reviewId)
+      return
+    }
     setBusy(true)
     try {
       const result = await submitAdminXdr('/api/defindex/admin/deposit', {
         vault: vaultAddress,
         amounts: buildAmountsArray(raw),
         invest: false,
-        slippageBps: 100,
+        slippageBps: VAULT_SLIPPAGE_BPS,
       })
       if (result?.success === false) {
         toast.error(m.txFailed)
         return
       }
+      setReview('')
       toast.success(m.depositSuccess)
       onSuccess?.()
     } catch (e) {
@@ -122,12 +131,22 @@ export function VaultDepositPanel({
                 step="any"
                 value={depositDisplay}
                 onChange={(e) => setDepositDisplay(e.target.value)}
-                disabled={busy}
+                disabled={busy || reviewing}
+                className="h-12 rounded-xl text-lg font-semibold tabular-nums"
               />
               <p className="text-[11px] text-muted-foreground">
                 {m.depositMinHint.replace('{min}', formatDecimal(minDisplay, { maxFractionDigits: 7 }))}
               </p>
             </div>
+          </div>
+          {reviewing && (
+            <div className="space-y-4 text-sm">
+              <TransferRoute toWallet={false} wallet={walletAddress} vault={vaultAddress} symbol={primaryAsset?.symbol} />
+              <dl className="space-y-2"><VaultTerms fees={monitor.feesBps} /></dl>
+              <p className="text-muted-foreground">{messages.treasury.signHint}</p>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               className="gap-2"
@@ -139,8 +158,13 @@ export function VaultDepositPanel({
               ) : (
                 <Wallet className="h-4 w-4" aria-hidden />
               )}
-              {m.depositCta}
+              {reviewing ? m.depositCta : messages.treasury.reviewIn}
             </Button>
+            {reviewing && (
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setReview('')}>
+                {messages.treasury.edit}
+              </Button>
+            )}
           </div>
         </>
       )}

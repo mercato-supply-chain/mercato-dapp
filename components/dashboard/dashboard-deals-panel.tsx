@@ -6,10 +6,9 @@ import { ArrowRight, Building2, Clock, ExternalLink, Plus, User } from 'lucide-r
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { formatLocalizedDate, formatMoney } from '@/lib/i18n/format'
+import { formatLocalizedDate, formatMoney, intlLocales } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 import type { DashboardDealRow } from '@/lib/dashboard/types'
-import { cn } from '@/lib/utils'
 
 function statusBadgeVariant(status: string): 'default' | 'secondary' | 'outline' | 'destructive' {
   if (status === 'completed') return 'default'
@@ -21,9 +20,8 @@ function statusBadgeVariant(status: string): 'default' | 'secondary' | 'outline'
 type DealStatusLabels = Record<string, string>
 
 type DashboardDealsPanelProps = {
-  userType: string
   deals: DashboardDealRow[]
-  totalCount: number
+  preview?: boolean
   viewAllHref: string
   statusLabels: DealStatusLabels
   labels: {
@@ -59,8 +57,8 @@ type DashboardDealsPanelProps = {
 }
 
 export function DashboardDealsPanel({
-  userType,
   deals,
+  preview,
   viewAllHref,
   statusLabels,
   labels,
@@ -69,7 +67,7 @@ export function DashboardDealsPanel({
   if (deals.length === 0) {
     return (
       <Card className="overflow-hidden border-dashed">
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+        <CardContent className="flex flex-col items-center justify-center py-9 text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
             <Clock className="h-7 w-7 text-muted-foreground" aria-hidden />
           </div>
@@ -91,8 +89,8 @@ export function DashboardDealsPanel({
   return (
     <div className="min-w-0">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{labels.title}</h2>
-        <Button asChild variant="ghost" size="sm" className="text-xs">
+        <h2 className="workspace-heading">{labels.title}</h2>
+        <Button asChild variant="ghost" size="sm" className="rounded-full text-sm text-primary">
           <Link href={viewAllHref}>
             {labels.viewAll}
             <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
@@ -105,7 +103,6 @@ export function DashboardDealsPanel({
           <DealCardMobile
             key={deal.id}
             deal={deal}
-            userType={userType}
             statusLabels={statusLabels}
             labels={labels}
             columns={columns}
@@ -118,7 +115,7 @@ export function DashboardDealsPanel({
           <div className="overflow-x-auto" style={{ contain: 'content' }}>
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border bg-muted/30">
+                <tr className="border-b border-border bg-mist dark:bg-muted">
                   <th className="p-4 text-left font-medium">{labels.tableDeal}</th>
                   <th className="p-4 text-left font-medium">{labels.tableStatus}</th>
                   <th className="p-4 text-right font-medium">{labels.tableAmount}</th>
@@ -129,7 +126,7 @@ export function DashboardDealsPanel({
                     <th className="hidden p-4 text-left font-medium lg:table-cell">{labels.tableSmb}</th>
                   )}
                   {columns.showSupplier && (
-                    <th className="hidden p-4 text-left font-medium lg:table-cell">{labels.tableSupplier}</th>
+                    <th className="hidden p-4 text-left font-medium xl:table-cell">{labels.tableSupplier}</th>
                   )}
                   {columns.showInvestor && (
                     <th className="hidden p-4 text-left font-medium xl:table-cell">{labels.tableInvestor}</th>
@@ -148,7 +145,6 @@ export function DashboardDealsPanel({
                   <DealTableRow
                     key={deal.id}
                     deal={deal}
-                    userType={userType}
                     statusLabels={statusLabels}
                     labels={labels}
                     columns={columns}
@@ -157,15 +153,17 @@ export function DashboardDealsPanel({
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between gap-4 border-t border-border bg-muted/20 px-4 py-3">
-            <p className="text-xs text-muted-foreground">{labels.showing}</p>
-            <Button asChild variant="outline" size="sm" className="text-xs">
-              <Link href={viewAllHref}>
-                {labels.viewAllFooter}
-                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </div>
+          {!preview && (
+            <div className="flex items-center justify-between gap-4 border-t border-border bg-muted/20 px-4 py-3">
+              <p className="text-xs text-muted-foreground">{labels.showing}</p>
+              <Button asChild variant="outline" size="sm" className="text-xs">
+                <Link href={viewAllHref}>
+                  {labels.viewAllFooter}
+                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -194,13 +192,11 @@ function PartyWithLogo({
 
 function DealCardMobile({
   deal,
-  userType,
   statusLabels,
   labels,
   columns,
 }: {
   deal: DashboardDealRow
-  userType: string
   statusLabels: DealStatusLabels
   labels: DashboardDealsPanelProps['labels']
   columns: DashboardDealsPanelProps['columns']
@@ -211,16 +207,22 @@ function DealCardMobile({
   return (
     <Link
       href={`/deals/${deal.id}`}
-      className="block rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all hover:border-brand-light/40 hover:shadow-md"
+      className="block rounded-2xl border bg-card p-4 transition-colors hover:border-evergreen/60 [overflow-wrap:anywhere]"
       style={{ contentVisibility: 'auto', containIntrinsicSize: '0px 120px' }}
     >
-      <div className="mb-2 flex items-start justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <p className="font-semibold leading-snug">{deal.product_name || deal.title || labels.dealUntitled}</p>
         <Badge variant={statusBadgeVariant(deal.status)} className="shrink-0">
           {statusLabel}
         </Badge>
       </div>
       <p className="text-lg font-bold tabular-nums">{formatMoney(locale, Number(deal.amount))}</p>
+      {deal.term_days != null && (
+        <p className="mb-2 text-sm text-muted-foreground">
+          {labels.aprSummary.replace('{days}', String(deal.term_days)).replace('{rate}', deal.interest_rate?.toLocaleString(intlLocales[locale]) ?? '—')}
+        </p>
+      )}
+      {columns.showCompany && <PartyWithLogo p={deal.supplier} />}
       {columns.showSmb && (
         <div className="mt-1 text-xs text-muted-foreground">
           <PartyWithLogo p={deal.pyme} fallbackIcon={User} />
@@ -232,13 +234,11 @@ function DealCardMobile({
 
 function DealTableRow({
   deal,
-  userType,
   statusLabels,
   labels,
   columns,
 }: {
   deal: DashboardDealRow
-  userType: string
   statusLabels: DealStatusLabels
   labels: DashboardDealsPanelProps['labels']
   columns: DashboardDealsPanelProps['columns']
@@ -252,21 +252,21 @@ function DealTableRow({
       style={{ contentVisibility: 'auto', containIntrinsicSize: '0px 80px' }}
     >
       <td className="p-4">
-        <Link href={`/deals/${deal.id}`} className="font-medium hover:underline">
+        <Link href={`/deals/${deal.id}`} className="font-semibold hover:underline [overflow-wrap:anywhere]">
           {deal.product_name || deal.title || labels.dealUntitled}
         </Link>
         {deal.term_days != null && (
           <p className="mt-0.5 text-xs text-muted-foreground">
             {labels.aprSummary
               .replace('{days}', String(deal.term_days))
-              .replace('{rate}', String(deal.interest_rate ?? '—'))}
+              .replace('{rate}', deal.interest_rate?.toLocaleString(intlLocales[locale]) ?? '—')}
           </p>
         )}
       </td>
       <td className="p-4">
         <Badge variant={statusBadgeVariant(deal.status)}>{statusLabel}</Badge>
       </td>
-      <td className="p-4 text-right font-medium tabular-nums">{formatMoney(locale, Number(deal.amount))}</td>
+      <td className="whitespace-nowrap p-4 text-right font-semibold tabular-nums">{formatMoney(locale, Number(deal.amount))}</td>
       {columns.showCompany && (
         <td className="hidden p-4 text-xs text-muted-foreground lg:table-cell">
           <PartyWithLogo p={deal.supplier} />

@@ -21,7 +21,7 @@ export const LazyAdminAnalyticsChart = dynamic<AdminAnalyticsChartProps>(
     loading: () => (
       <div
         aria-hidden
-        className="h-48 w-full animate-pulse rounded-xl bg-muted"
+        className="h-60 w-full animate-pulse rounded-xl bg-muted"
       />
     ),
   },

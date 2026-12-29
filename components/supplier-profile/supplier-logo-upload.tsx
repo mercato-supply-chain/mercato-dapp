@@ -112,12 +112,12 @@ export function SupplierLogoUpload({ value, onChange, companyId }: SupplierLogoU
         </div>
 
         <div className="flex flex-col gap-2">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-8 rounded-full"
+              className="min-h-10 rounded-full"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
             >
@@ -130,7 +130,7 @@ export function SupplierLogoUpload({ value, onChange, companyId }: SupplierLogoU
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-8 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="min-h-10 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
                 disabled={isUploading}
                 onClick={handleRemove}
               >

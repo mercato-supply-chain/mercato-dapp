@@ -51,17 +51,13 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
 
   if (!data) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="workspace-page">
         <p className="text-muted-foreground">{m.supplierActivity.loadError}</p>
       </div>
     )
   }
 
   const stateLabels = getSupplierActivityStateLabels(m.supplierActivity)
-  const categories = Array.from(
-    new Set(data.filterProducts.map((p) => p.category).filter(Boolean)),
-  ).sort()
-
   const filterQuery = {
     company: filters.companyId,
     product: filters.productId,
@@ -74,13 +70,16 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
   const totalPages = Math.max(1, Math.ceil(data.activityTotal / data.pageSize))
 
   return (
-    <div className="container mx-auto space-y-8 px-4 py-8">
+    <div className="workspace-page space-y-8">
       <div>
-        <h1 className="font-display text-3xl font-bold">{m.supplierActivity.title}</h1>
-        <p className="text-muted-foreground">{m.supplierActivity.description}</p>
+        <h1 className="market-heading">{m.supplierActivity.title}</h1>
+        <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">
+          {m.supplierActivity.description}
+        </p>
       </div>
 
       <SupplierActivitySummaryCards
+        locale={locale}
         summary={data.summary}
         labels={buildSummaryCardLabels(m.supplierActivity)}
       />
@@ -88,7 +87,7 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
       <SupplierActivityFiltersForm
         companies={data.companies}
         products={data.filterProducts}
-        categories={categories}
+        categories={data.filterCategories}
         commercialStates={SUPPLIER_COMMERCIAL_STATES}
         stateLabels={stateLabels}
         labels={buildFiltersFormLabels(m.supplierActivity)}
@@ -103,6 +102,7 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
       />
 
       <SupplierActivitySection
+        locale={locale}
         sectionTitle={m.supplierActivity.activityTitle}
         items={data.activity}
         stateLabels={stateLabels}
@@ -113,11 +113,14 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
         paginationLabels={buildPaginationLabels(m.supplierActivity)}
       />
 
-      <SupplierProductPerformanceSection
-        sectionTitle={m.supplierActivity.productPerformanceTitle}
-        items={data.productPerformance}
-        labels={buildProductPerformanceTableLabels(m.supplierActivity)}
-      />
+      {data.productPerformance.length > 0 && (
+        <SupplierProductPerformanceSection
+          locale={locale}
+          sectionTitle={m.supplierActivity.productPerformanceTitle}
+          items={data.productPerformance}
+          labels={buildProductPerformanceTableLabels(m.supplierActivity)}
+        />
+      )}
 
       <SupplierCustomerActivitySection
         locale={locale}

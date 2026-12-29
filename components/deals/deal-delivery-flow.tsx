@@ -5,7 +5,7 @@ import { Package, Truck, CheckCircle2 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import type { Deal } from '@/lib/types'
-import { formatDate } from '@/lib/date-utils'
+import { formatLocalizedDate } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 
 export interface DealDeliveryFlowProps {
@@ -21,7 +21,7 @@ export function DealDeliveryFlow({
   actions,
   statusNotice,
 }: DealDeliveryFlowProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
 
   if (deal.status === 'awaiting_funding') return null
 
@@ -39,11 +39,11 @@ export function DealDeliveryFlow({
   }
 
   return (
-    <Card id="delivery-panel">
+    <Card id="delivery-panel" className="scroll-mt-20">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle>{t('dealDetail.deliveryTitle')}</CardTitle>
+            <CardTitle className="workspace-heading">{t('dealDetail.deliveryTitle')}</CardTitle>
             <CardDescription className="mt-1">
               {t('dealDetail.deliveryDescription')}
             </CardDescription>
@@ -52,28 +52,28 @@ export function DealDeliveryFlow({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ol className="space-y-3 text-sm">
+        <ol className="space-y-5 text-sm">
           <li className="flex gap-3">
             <div
-              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                isShipped ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'
+              className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
+                isShipped ? 'bg-mist text-primary dark:bg-muted' : 'bg-muted text-muted-foreground'
               }`}
             >
-              <Truck className="h-3.5 w-3.5" aria-hidden />
+              <Truck className="size-[18px]" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-medium">{t('dealDetail.deliveryStepShip')}</p>
-              <p className="text-muted-foreground">{t('dealDetail.deliveryStepShipHint')}</p>
+              <p className="font-semibold">{t('dealDetail.deliveryStepShip')}</p>
+              <p className="mt-1 leading-relaxed text-muted-foreground">{t('dealDetail.deliveryStepShipHint')}</p>
               {isShipped ? (
-                <div className="mt-2 space-y-1 rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
+                <div className="mt-3 space-y-1 rounded-xl bg-mist px-4 py-3 dark:bg-muted">
                   <p className="text-xs text-muted-foreground">
                     {t('dealDetail.deliveryShippedOn', {
-                      date: formatDate(deal.shippedAt!),
+                      date: formatLocalizedDate(deal.shippedAt!, locale),
                     })}
                   </p>
                   {deal.trackingId ? (
-                    <p className="font-mono text-sm">
-                      <span className="text-muted-foreground">
+                    <p className="break-all text-sm font-medium">
+                      <span className="mt-1 leading-relaxed text-muted-foreground">
                         {t('dealDetail.deliveryTrackingLabel')}:{' '}
                       </span>
                       {deal.trackingId}
@@ -86,23 +86,23 @@ export function DealDeliveryFlow({
 
           <li className="flex gap-3">
             <div
-              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+              className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
                 isDelivered
-                  ? 'bg-success/15 text-success'
+                  ? 'bg-mist text-primary dark:bg-muted'
                   : 'bg-muted text-muted-foreground'
               }`}
             >
-              <Package className="h-3.5 w-3.5" aria-hidden />
+              <Package className="size-[18px]" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-medium">{t('dealDetail.deliveryStepReceive')}</p>
-              <p className="text-muted-foreground">
+              <p className="font-semibold">{t('dealDetail.deliveryStepReceive')}</p>
+              <p className="mt-1 leading-relaxed text-muted-foreground">
                 {t('dealDetail.deliveryStepReceiveHint')}
               </p>
               {isDelivered && deal.deliveredAt ? (
                 <p className="mt-2 text-xs text-muted-foreground">
                   {t('dealDetail.deliveryReceivedOn', {
-                    date: formatDate(deal.deliveredAt),
+                    date: formatLocalizedDate(deal.deliveredAt, locale),
                   })}
                 </p>
               ) : null}
@@ -111,19 +111,19 @@ export function DealDeliveryFlow({
 
           <li className="flex gap-3">
             <div
-              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+              className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
                 deal.repaymentStatus !== 'none' && deal.repaymentStatus !== 'order_confirmed'
-                  ? 'bg-success/15 text-success'
+                  ? 'bg-mist text-primary dark:bg-muted'
                   : deal.repaymentStatus === 'order_confirmed'
                     ? 'bg-primary/15 text-primary'
                     : 'bg-muted text-muted-foreground'
               }`}
             >
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+              <CheckCircle2 className="size-[18px]" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-medium">{t('dealDetail.deliveryStepRepayment')}</p>
-              <p className="text-muted-foreground">
+              <p className="font-semibold">{t('dealDetail.deliveryStepRepayment')}</p>
+              <p className="mt-1 leading-relaxed text-muted-foreground">
                 {t('dealDetail.deliveryStepRepaymentHint')}
               </p>
             </div>

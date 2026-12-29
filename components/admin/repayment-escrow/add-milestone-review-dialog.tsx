@@ -130,9 +130,9 @@ export function AddMilestoneReviewDialog({
           <Plus className="mr-1 h-4 w-4" aria-hidden /> {t('repaymentEscrow.addMilestone.trigger')}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+      <DialogContent className="finance-workspace admin-dialog sm:max-w-2xl">
+        <DialogHeader className="pr-5 text-left">
+          <DialogTitle className="flex items-center gap-2 text-xl leading-tight">
             {stage === 'confirm' ? <AlertTriangle className="h-4 w-4 text-amber-500" aria-hidden /> : <Pencil className="h-4 w-4" aria-hidden />}
             {stage === 'confirm' ? t('repaymentEscrow.addMilestone.titleConfirm') : t('repaymentEscrow.addMilestone.titleReview')}
           </DialogTitle>

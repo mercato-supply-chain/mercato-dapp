@@ -1,55 +1,22 @@
-import { createClient } from '@/lib/supabase/server'
-import { languageAlternates } from '@/lib/i18n/config'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { Navigation } from '@/components/navigation'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge, badgeVariants } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import {
-  ArrowLeft,
-  TrendingUp,
-  Globe,
-  Briefcase,
-  Wallet,
-  CheckCircle2,
-  Activity,
-  BarChart3,
-  ExternalLink,
-} from 'lucide-react'
-import { getCountryLabel, getSectorLabel } from '@/lib/constants'
+import { getServerDictionary, getServerLocale, tr } from '@/lib/i18n/server'
+import { ProfilePage, ProfileDeals } from '@/components/directory/profile-page'
+import { createClient } from '@/lib/supabase/server'
 import { getReputation } from '@/lib/reputation'
-import { formatCurrency } from '@/lib/format'
+import { formatMoney } from '@/lib/i18n/format'
+import { languageAlternates } from '@/lib/i18n/config'
 import { ReputationSummaryCard } from '@/components/reputation-summary-card'
-import { dealStatusLabel, getServerDictionary, tr } from '@/lib/i18n/server'
 import { computePymeReputation } from '@/lib/pyme-reputation'
 import { ReputationTooltip } from '@/components/reputation-tooltip'
-import { VerifiedBadge } from '@/components/verified-badge'
 import { getPublicPymeProfile } from '@/lib/pymes/directory'
 import { createServiceClient } from '@/lib/supabase/service'
 import {
   computeCompletionRate,
   fetchRecentProfileDeals,
   getPymeDealAggregates,
-  PROFILE_DEAL_LIST_LIMIT,
+  pymeTotalsFromHistory,
 } from '@/lib/profiles/deal-aggregates'
-
-const STATUS_BADGE_VARIANT: Record<string, 'default' | 'secondary' | 'outline' | 'destructive'> = {
-  completed: 'default',
-  funded: 'secondary',
-  in_progress: 'secondary',
-  milestone_pending: 'secondary',
-  seeking_funding: 'outline',
-  cancelled: 'destructive',
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('') || '?'
-}
 
 export async function generateMetadata({
   params,
@@ -88,10 +55,11 @@ export default async function SmbDetailPage({
   const supabase = await createClient()
   const serviceSupabase = createServiceClient()
   const m = await getServerDictionary()
+  const locale = await getServerLocale()
 
   // Headline stats and reputation inputs come from a single-row aggregate query
   // over the PyME's full history; only the capped recent list transfers deal rows.
-  const [profile, dealsList, aggregates, reputation] = await Promise.all([
+  const [profile, history, aggregates, reputation] = await Promise.all([
     getPublicPymeProfile(id),
     fetchRecentProfileDeals(serviceSupabase, 'pyme_id', id),
     getPymeDealAggregates(serviceSupabase, id),
@@ -109,203 +77,48 @@ export default async function SmbDetailPage({
           .maybeSingle()
       : { data: null }
 
-  const { totalDeals, activeDeals, completedDeals, totalRepaid, fundedDeals, reputationStats } =
-    aggregates
-  const completionRate = computeCompletionRate(completedDeals, fundedDeals)
-
+  const totals = aggregates ?? pymeTotalsFromHistory(history)
+  const total = totals?.totalDeals ?? history.count
+  const completion = totals && computeCompletionRate(totals.completedDeals, totals.fundedDeals)
+  const trackRecord = totals && computePymeReputation(totals.reputationStats)
   const stakeAmount = Number(profile.stake_amount ?? 0)
-
-  // Reputation tier reuses the aggregate query output (no deal rows needed).
-  const pymeReputation = computePymeReputation(reputationStats)
-
   const displayName =
-    profile.company_name || profile.full_name || profile.contact_name || tr(m, 'smbDetail.fallbackSmb')
-
-  const initials = getInitials(displayName)
+    profile.company_name || profile.full_name || profile.contact_name || m.smbDetail.fallbackSmb
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navigation />
-      <main id="main" tabIndex={-1} className="container mx-auto max-w-5xl px-4 py-8">
-
-        {/* Back link */}
-        <div className="mb-6">
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/pymes">
-              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden />
-              {tr(m, 'smbDetail.backToDirectory')}
-            </Link>
-          </Button>
-        </div>
-
-        {/* Header banner */}
-        <div className="mb-8 rounded-xl border border-border/50 bg-gradient-to-r from-primary/5 to-transparent px-6 py-6">
-          <div className="flex flex-wrap items-start gap-5">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary font-bold text-xl select-none">
-              {initials}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-3 mb-1">
-                <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                  <span>{displayName}</span>
-                  {profile.verified ? (
-                    <VerifiedBadge
-                      label={tr(m, 'common.verifiedCompanyTooltip')}
-                      variant="icon"
-                    />
-                  ) : null}
-                </h1>
-                {referringSupplier && (
-                  <Link
-                    href={`/suppliers/${referringSupplier.id}`}
-                    className={badgeVariants({ variant: 'outline', className: 'hover:bg-muted' })}
-                  >
-                    {tr(m, 'smbDetail.referredBySupplier', {
-                      company: referringSupplier.company_name,
-                    })}
-                  </Link>
-                )}
-              </div>
-
-              {(profile.country || profile.sector) && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  {profile.sector && (
-                    <span className="flex items-center gap-1.5">
-                      <Briefcase className="h-4 w-4 shrink-0" aria-hidden />
-                      {getSectorLabel(profile.sector)}
-                    </span>
-                  )}
-                  {profile.country && (
-                    <span className="flex items-center gap-1.5">
-                      <Globe className="h-4 w-4 shrink-0" aria-hidden />
-                      {getCountryLabel(profile.country)}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {profile.bio && (
-                <p className="mt-3 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-                  {profile.bio}
-                </p>
-              )}
-            </div>
-            <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-center text-primary">
-              <p className="mb-0.5 text-xs font-medium opacity-70">{tr(m, 'smbDetail.reputationLabel')}</p>
-              <div className="flex items-center gap-1.5">
-                <p className="text-sm font-semibold capitalize">
-                  {pymeReputation.label}
-                </p>
-                <ReputationTooltip reputation={pymeReputation} side="left" />
-              </div>
-            </div>
+    <ProfilePage
+      kind="pymes" row={profile} name={displayName} messages={m}
+      extra={referringSupplier && (
+        <Link href={`/suppliers/${referringSupplier.id}`} className="inline-block text-sm font-medium text-primary hover:underline">
+          {tr(m, 'smbDetail.referredBySupplier', { company: referringSupplier.company_name })}
+        </Link>
+      )}
+      action={trackRecord && (
+        <div>
+          <p className="text-sm text-muted-foreground">{m.directory.trackRecord}</p>
+          <div className="mt-1 flex items-center gap-1.5 font-semibold text-primary">
+            {m.directory.tiers[trackRecord.tier]}
+            <ReputationTooltip reputation={trackRecord} align="end" />
           </div>
         </div>
-
-        {/* Stats grid */}
-        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <BarChart3 className="h-3.5 w-3.5" />
-                {tr(m, 'smbDetail.statDealsMercato')}
-              </CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{totalDeals}</CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <Activity className="h-3.5 w-3.5" />
-                {tr(m, 'smbDetail.statActiveDeals')}
-              </CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{activeDeals}</CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {tr(m, 'smbDetail.statTotalRepaid')}
-              </CardDescription>
-              <CardTitle className="text-2xl tabular-nums text-emerald-600 dark:text-emerald-400">
-                {formatCurrency(totalRepaid)}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <TrendingUp className="h-3.5 w-3.5" />
-                {tr(m, 'smbDetail.statCompletionRate')}
-              </CardDescription>
-              <CardTitle className="text-3xl tabular-nums">
-                {completionRate != null ? `${completionRate}%` : '-'}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <Wallet className="h-3.5 w-3.5" />
-                {tr(m, 'smbDetail.statTrustStake')}
-              </CardDescription>
-              <CardTitle className="text-2xl tabular-nums text-primary">
-                {stakeAmount > 0 ? formatCurrency(stakeAmount) : '—'}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-        </div>
-
-        <ReputationSummaryCard reputation={reputation} className="mb-8" />
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <TrendingUp className="h-4 w-4" aria-hidden />
-              {tr(m, 'smbDetail.dealsTitle')}
-            </CardTitle>
-            <CardDescription>{tr(m, 'smbDetail.dealsDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {dealsList.length === 0 ? (
-              <div className="py-10 text-center">
-                <p className="text-sm text-muted-foreground">{tr(m, 'smbDetail.noDealsYet')}</p>
-              </div>
-            ) : (
-              <ul className="space-y-2">
-                {dealsList.map((d) => (
-                  <li key={d.id}>
-                    <Link
-                      href={`/deals/${d.id}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm transition-colors hover:bg-muted/50"
-                    >
-                      <span className="font-medium">
-                        {d.product_name || d.title || tr(m, 'smbDetail.dealFallback')}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className="tabular-nums text-muted-foreground">
-                          {formatCurrency(d.amount)}
-                        </span>
-                        <Badge variant={STATUS_BADGE_VARIANT[d.status] ?? 'outline'} className="text-xs">
-                          {dealStatusLabel(m, d.status)}
-                        </Badge>
-                        <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {totalDeals > PROFILE_DEAL_LIST_LIMIT && (
-              <p className="mt-4 text-center text-xs text-muted-foreground">
-                {tr(m, 'smbDetail.showingLatest', { total: totalDeals })}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-      </main>
-    </div>
+      )}
+      metrics={[
+        [m.smbDetail.statDealsMercato, total],
+        [m.smbDetail.statActiveDeals, totals?.activeDeals],
+        [m.smbDetail.statTotalRepaid, totals && formatMoney(locale, totals.totalRepaid)],
+        [m.smbDetail.statCompletionRate, completion != null ? `${completion}%` : '—'],
+        [m.smbDetail.statTrustStake, stakeAmount > 0 ? formatMoney(locale, stakeAmount) : '—'],
+      ]}
+    >
+      <div className="min-w-0">
+        {!totals && <p role="status" className="mb-4 text-sm text-muted-foreground">{m.directory.unavailable}</p>}
+        <ProfileDeals
+          messages={m} locale={locale} deals={history.deals} count={total}
+          title={m.smbDetail.dealsTitle} description={m.smbDetail.dealsDescription}
+          empty={m.smbDetail.noDealsYet}
+        />
+      </div>
+      <ReputationSummaryCard reputation={reputation} className="min-w-0 border-border bg-card" />
+    </ProfilePage>
   )
 }

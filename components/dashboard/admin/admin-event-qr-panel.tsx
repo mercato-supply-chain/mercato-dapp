@@ -16,7 +16,7 @@ export function AdminEventQrPanel({ events }: AdminEventQrPanelProps) {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight">{t('adminLeads.qr.title')}</h2>
+        <h2 className="workspace-heading">{t('adminLeads.qr.title')}</h2>
         <p className="text-sm text-muted-foreground">{t('adminLeads.qr.subtitle')}</p>
       </div>
 

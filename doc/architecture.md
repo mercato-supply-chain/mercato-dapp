@@ -123,7 +123,7 @@ sequenceDiagram
 |------|-------------|
 | **PyME (Buyer)** | Create deals, choose suppliers, confirm arrival, and micro-fund repayment escrows. Planned: retain DeFindex access by maintaining a qualifying on-chain repayment reputation. |
 | **Investor** | Manage idle capital in DeFindex, then allocate a user-authorized withdrawal to fully fund a deal or make a tracked multi-investor contribution. Receives contributed principal plus proportional yield from repayment milestones. DeFindex access is not reputation-gated. |
-| **Supplier** | Manage company profile and product catalog, fulfill orders, and receive the full invoice payment up front (fee-free). Planned: use DeFindex when the supplier's on-chain reputation satisfies policy. |
+| **Supplier** | Manage company profiles, fulfill orders, and receive the full invoice payment up front (fee-free). Planned: use DeFindex when the supplier's on-chain reputation satisfies policy. |
 | **Admin** | Create multi-release repayment escrows, approve/release milestones, add subsequent milestones, resolve disputes. |
 
 ### 2.3 Application Routes
@@ -210,7 +210,7 @@ flowchart LR
 | `/dashboard/deliveries` | Auth | Supplier delivery management |
 | `/dashboard/investments` | Auth | Investor portfolio view |
 | `/dashboard/ramp` | Auth | Add funds / cash out (fiat ↔ USDC) |
-| `/dashboard/supplier-profile` | Auth | Manage supplier companies and products |
+| `/dashboard/supplier-profile` | Auth | Manage supplier company profiles |
 | `/investors` | Public | Investor directory |
 | `/investors/[id]` | Public | Investor public profile |
 | `/pymes` | Public | PyME directory |
@@ -220,7 +220,6 @@ flowchart LR
 | `/blog`, `/blog/[slug]` | Public | Blog index and articles |
 | `/events/[slug]` | Public | Event landing pages + lead capture |
 | `/settings` | Auth | User profile and Stellar address |
-| `/api/catalog` | API | Supplier product catalog |
 | `/api/ramp/*` | API | Ramp provider proxy (14 routes) |
 | `/api/defindex/*` | API | DeFindex vault reads and user-authorized deposit/withdraw construction/submission; allocation uses the financing APIs after withdrawal |
 | `/api/stellar/*` | API | Tx submit, SAC balance, trustline, vault activity |
@@ -1041,7 +1040,6 @@ flowchart LR
     Deals["deals\n(amount, funding_tx_hash, repayment_status,\nrepayment_total_amount, repayment_milestones,\nescrow_contract_address, tracking_id,\nshipped_at, delivered_at)"]
     Notifications["notifications"]
     SupplierCompanies["supplier_companies\n(owner_id, name, country, sector)"]
-    SupplierProducts["supplier_products"]
     Reputations["reputations\n(trust scores, stake signals)"]
     ReputationCases["reputation_cases + events\n(planned evidence and projections)"]
     Leads["leads\n(event form submissions)"]
@@ -1066,7 +1064,7 @@ flowchart LR
 
 | Store | Owns | Source of truth for |
 |-------|------|-------------------|
-| **Supabase** | Users, profiles, roles, deal metadata, repayment status cache, supplier companies/products, reputation evidence/cases and score projections, leads, notifications; wallet, ramp, investment, and capital-allocation records | Workflow intent and recovery state, private evidence, linked vault-withdrawal/funding hashes, investor allocations, repayment lifecycle, supplier catalog, and wallet metadata |
+| **Supabase** | Users, profiles, roles, deal metadata, repayment status cache, supplier companies, reputation evidence/cases and score projections, leads, notifications; wallet, ramp, investment, and capital-allocation records | Workflow intent and recovery state, private evidence, linked vault-withdrawal/funding hashes, investor allocations, repayment lifecycle, supplier profiles, and wallet metadata |
 | **Stellar** | Direct funding payments, funding/repayment escrows, DeFindex vault shares and assets, USDC balances, planned PyME/supplier reputation scores and event commitments | Funds movement, vault ownership, on-chain escrow milestones, payment receipts, and authoritative role-specific reputation state |
 
 The app reads both stores and reconciles: `repayment_status` / `repayment_milestones` in Supabase mirror Trustless Work indexer state after fund / release / update. `capital_allocation_intents` links—but never conflates—the DeFindex withdrawal and financing transactions. In the target architecture, `profile_wallets` supports SWK, Pollar, and Privy coexistence, while `ramp_transactions` caches MoneyGram state. Stellar remains authoritative for settlement, vault ownership, and PyME/supplier reputation; the MoneyGram SEP-24 endpoint remains authoritative for ramp status.

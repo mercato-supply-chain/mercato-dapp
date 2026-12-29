@@ -1,3 +1,4 @@
+import { getAdminQueueData } from '@/lib/admin/get-admin-queue-data'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AdminApprovalPreview, DashboardDealRow, DashboardPayload } from './types'
 
@@ -73,7 +74,6 @@ export async function getDashboardData(
     company_name: string | null
     logo_url: string | null
   }[] = []
-  let supplierProductsForCard: DashboardPayload['supplierProductsForCard'] = null
   let adminStats: DashboardPayload['adminStats'] = null
   let adminApprovalPreview: AdminApprovalPreview[] = []
   let roleStats: DashboardPayload['roleStats'] = null
@@ -228,7 +228,7 @@ export async function getDashboardData(
       supplierCountRes,
       supplierCompanyCountRes,
       volumeRowsRes,
-      escrowDealRowsRes,
+      queue,
     ] = await Promise.all([
       supabase.from('deals').select('*', { count: 'exact', head: true }),
       supabase.from('deals').select('*', { count: 'exact', head: true }).eq('status', 'seeking_funding'),
@@ -249,12 +249,7 @@ export async function getDashboardData(
       supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('user_type', 'supplier'),
       supabase.from('supplier_companies').select('*', { count: 'exact', head: true }),
       supabase.from('deals').select('amount, status').in('status', ['funded', 'in_progress', 'completed']),
-      supabase
-        .from('deals')
-        .select(
-          'id, title, amount, pyme:profiles!deals_pyme_id_fkey(company_name, full_name, contact_name), supplier:supplier_companies(company_name, full_name, contact_name, logo_url)',
-        )
-        .not('escrow_contract_address', 'is', null),
+      getAdminQueueData(supabase),
     ])
 
     const totalDeals = unwrapCount('admin.totalDeals', totalDealsRes)
@@ -270,71 +265,18 @@ export async function getDashboardData(
     const supplierCount = unwrapCount('admin.supplierCount', supplierCountRes)
     const supplierCompanyCount = unwrapCount('admin.supplierCompanyCount', supplierCompanyCountRes)
     const volumeRows = unwrap('admin.volumeRows', volumeRowsRes) ?? []
-    const escrowDealRows = unwrap('admin.escrowDealRows', escrowDealRowsRes) ?? []
-
-    const escrowDealIds = escrowDealRows.map((d) => d.id as string)
-    let pendingEscrowApprovals = 0
-    let releaseQueue = 0
-
-    if (escrowDealIds.length > 0) {
-      const [pendingEscrowRes, releaseCountRes, previewMilestonesRes] = await Promise.all([
-        supabase
-          .from('milestones')
-          .select('*', { count: 'exact', head: true })
-          .eq('status', 'in_progress')
-          .in('deal_id', escrowDealIds),
-        supabase
-          .from('milestones')
-          .select('*', { count: 'exact', head: true })
-          .eq('status', 'completed')
-          .in('deal_id', escrowDealIds),
-        supabase
-          .from('milestones')
-          .select('id, title, amount, deal_id, created_at')
-          .eq('status', 'in_progress')
-          .in('deal_id', escrowDealIds)
-          .order('created_at', { ascending: false })
-          .limit(5),
-      ])
-      pendingEscrowApprovals = unwrapCount('admin.pendingEscrow', pendingEscrowRes)
-      releaseQueue = unwrapCount('admin.releaseQueue', releaseCountRes)
-      const previewMilestones = unwrap('admin.previewMilestones', previewMilestonesRes) ?? []
-
-      const dealsById = new Map(
-        escrowDealRows.map((d) => [
-          d.id as string,
-          d as {
-            id: string
-            title?: string
-            pyme?: { company_name?: string; full_name?: string; contact_name?: string } | null
-            supplier?: {
-              company_name?: string
-              full_name?: string
-              contact_name?: string
-              logo_url?: string | null
-            } | null
-          },
-        ]),
-      )
-
-      adminApprovalPreview = previewMilestones.map((row) => {
-        const deal = dealsById.get(row.deal_id as string)
-        return {
-          milestoneId: row.id as string,
-          dealId: row.deal_id as string,
-          dealTitle: (deal?.title as string) || 'Deal',
-          milestoneTitle: (row.title as string) || 'Milestone',
-          pymeName:
-            deal?.pyme?.company_name || deal?.pyme?.full_name || deal?.pyme?.contact_name || '—',
-          supplierName:
-            deal?.supplier?.company_name ||
-            deal?.supplier?.full_name ||
-            deal?.supplier?.contact_name ||
-            '—',
-          amount: Number(row.amount ?? 0),
-        }
-      })
-    }
+    // Fulfillment milestones are separate from the repayment queues admins act on.
+    const pendingEscrowApprovals = queue.createEscrowItems.length + queue.items.length
+    const releaseQueue = queue.releaseFallbackItems.length
+    adminApprovalPreview = queue.items.slice(0, 5).map(item => ({
+      milestoneId: item.milestoneId,
+      dealId: item.dealId,
+      dealTitle: item.dealProductName || item.dealTitle,
+      milestoneTitle: item.milestoneTitle,
+      pymeName: item.pymeName,
+      supplierName: item.supplierName,
+      amount: item.milestoneAmount,
+    }))
 
     const totalVolume = volumeRows.reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
     const activeVolume = volumeRows
@@ -366,7 +308,6 @@ export async function getDashboardData(
     deals,
     companyFilterId,
     supplierCompanies,
-    supplierProductsForCard,
     roleStats,
     adminStats,
     adminApprovalPreview,

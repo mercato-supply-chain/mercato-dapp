@@ -2,10 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Wallet } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { WalletStatusCard } from '@/components/wallet/wallet-status-card'
 import { SettingsAccountCard } from './settings-account-card'
-import { SettingsHero } from './settings-hero'
 import { SettingsProfileForm, type ProfileFormState } from './settings-profile-form'
 import { SettingsStakeCard } from './settings-stake-card'
 import { createClient } from '@/lib/supabase/client'
@@ -96,55 +96,33 @@ export function SettingsPageContent({
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-8">
-      <SettingsHero
-        displayName={displayName}
-        email={email}
-        userType={userType}
-        companyName={formData.company_name || null}
-        avatarUrl={formData.avatar_url || null}
-      />
+    <>
+      <header className="mb-8 sm:mb-10">
+        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
+          <ArrowLeft size={16} aria-hidden />{t('settings.backDashboard')}
+        </Link>
+        <h1 className="market-heading mt-6">{t('settings.hubLabel')}</h1>
+      </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-6">
-          <section className="rounded-2xl border border-border/70 bg-card shadow-sm">
-            <div className="border-b border-border/60 px-5 py-4 sm:px-6">
-              <h2 className="font-semibold">{t('settings.sectionProfile')}</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">{t('settings.sectionProfileDesc')}</p>
-            </div>
-            <div className="px-5 py-5 sm:px-6">
-              <SettingsProfileForm
-                userId={userId}
-                displayName={displayName}
-                userType={userType}
-                formData={formData}
-                onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
-                isSaving={isSaving}
-                onSubmit={handleSubmit}
-                onCancel={() => router.push('/dashboard')}
-              />
-            </div>
-          </section>
-        </div>
+      <div className="grid items-start gap-9 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,34%)] lg:gap-12 xl:gap-20">
+        <section className="min-w-0">
+          <h2 className="workspace-heading">{t('settings.sectionProfile')}</h2>
+          <p className="mb-6 mt-2 text-muted-foreground">{t('settings.sectionProfileDesc')}</p>
+          <SettingsProfileForm
+            userId={userId}
+            displayName={displayName}
+            userType={userType}
+            formData={formData}
+            onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+            isSaving={isSaving}
+            onSubmit={handleSubmit}
+            onCancel={() => router.push('/dashboard')}
+          />
+        </section>
 
-        <aside className="min-w-0 space-y-4">
-          <SettingsAccountCard email={email} userType={userType} />
-
-          <section className="rounded-2xl border border-border/70 bg-card shadow-sm">
-            <div className="flex items-start gap-3 border-b border-border/60 px-5 py-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300">
-                <Wallet className="h-5 w-5" aria-hidden />
-              </div>
-              <div>
-                <h2 className="font-semibold leading-snug">{t('settings.sectionWallet')}</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">{t('settings.sectionWalletDesc')}</p>
-              </div>
-            </div>
-            <div className="p-4">
-              <WalletStatusCard />
-            </div>
-          </section>
-
+        <aside className="min-w-0 space-y-5">
+          <SettingsAccountCard email={email} userType={userType} displayName={displayName} companyName={formData.company_name} />
+          <WalletStatusCard compact />
           <SettingsStakeCard
             stakeAmount={stakeAmount}
             onStakeChange={setStakeAmount}
@@ -153,6 +131,6 @@ export function SettingsPageContent({
           />
         </aside>
       </div>
-    </div>
+    </>
   )
 }

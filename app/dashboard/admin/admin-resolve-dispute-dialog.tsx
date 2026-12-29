@@ -148,9 +148,9 @@ export function AdminResolveDisputeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+      <DialogContent className="finance-workspace admin-dialog sm:max-w-md">
+        <DialogHeader className="pr-5 text-left">
+          <DialogTitle className="flex items-center gap-2 text-xl leading-tight">
             <Scale className="h-5 w-5" aria-hidden />
             {t('adminDispute.resolveTitle')}
           </DialogTitle>

@@ -37,7 +37,7 @@ function PartyTrustCard({
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-border bg-muted/20 px-4 py-3 animate-pulse">
+      <div className="rounded-2xl border p-5 [overflow-wrap:anywhere] animate-pulse">
         <div className="h-3 w-16 rounded bg-muted" />
         <div className="mt-2 h-5 w-32 rounded bg-muted" />
         <div className="mt-2 h-3 w-24 rounded bg-muted" />
@@ -46,8 +46,8 @@ function PartyTrustCard({
   }
 
   return (
-    <div className="rounded-xl border border-border bg-muted/20 px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className="rounded-2xl border p-5 [overflow-wrap:anywhere]">
+      <p className="text-sm font-medium text-muted-foreground">
         {roleLabel}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -115,9 +115,9 @@ export function DealPartyTrust({
   const { t } = useI18n()
 
   return (
-    <div className="mt-5">
-      <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+    <div className="mt-8">
+      <p className="mb-3 flex items-center gap-1.5 workspace-heading">
+        <ShieldCheck className="size-5" aria-hidden />
         {t('dealDetail.partyTrustTitle')}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">

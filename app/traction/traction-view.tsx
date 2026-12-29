@@ -1,26 +1,12 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Search, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { ArrowDown, Search } from 'lucide-react'
 import { Navigation } from '@/components/navigation'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useI18n } from '@/lib/i18n/provider'
 import type { TractionLead, TractionSummary, TractionUser } from '@/lib/traction/get-traction-data'
 import { getCountryLabel } from '@/lib/constants'
@@ -85,50 +71,58 @@ export function TractionView({ users, leads, eventSlugs, summary }: TractionView
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <main id="main" tabIndex={-1} className="container mx-auto max-w-6xl space-y-8 px-4 py-10">
+      <main id="main" tabIndex={-1} className="finance-workspace workspace-page space-y-8">
         <header>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-primary" aria-hidden />
-            <h1 className="font-display text-3xl font-normal tracking-tight">
-              {t('tractionPage.title')}
-            </h1>
-            <Badge variant="secondary" className="gap-1">
-              <Users className="h-3 w-3" aria-hidden />
-              {summary.totalUsers}
-            </Badge>
-            <Badge variant="outline" className="gap-1">
-              <UserPlus className="h-3 w-3" aria-hidden />
-              {summary.totalLeads}
-            </Badge>
-          </div>
-          <p className="max-w-2xl text-muted-foreground">{t('tractionPage.subtitle')}</p>
+          <h1 className="market-heading">{t('tractionPage.title')}</h1>
+          <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">
+            {t('tractionPage.subtitle')}
+          </p>
         </header>
+        <nav aria-label={t('tractionPage.title')} className="workspace-summary sm:grid-cols-2">
+          {[
+            { id: 'users', label: t('tractionPage.usersTitle'), value: summary.totalUsers },
+            { id: 'leads', label: t('tractionPage.leadsTitle'), value: summary.totalLeads },
+          ].map(({ id, label, value }) => (
+            <a
+              href={'#' + id}
+              key={id}
+              className="group flex items-center justify-between gap-2 sm:block"
+            >
+              <span className="flex items-center gap-2 text-sm text-muted-foreground group-hover:text-primary">
+                {label}
+                <ArrowDown className="size-4" />
+              </span>
+              <span className="mt-1 block text-3xl font-semibold tabular-nums tracking-tight text-pine dark:text-foreground">
+                {value}
+              </span>
+            </a>
+          ))}
+        </nav>
 
-        <Card>
-          <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <Card id="users" className="scroll-mt-24">
+          <CardHeader className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <CardTitle>{t('tractionPage.usersTitle')}</CardTitle>
+              <CardTitle className="workspace-heading">{t('tractionPage.usersTitle')}</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">{t('tractionPage.usersSubtitle')}</p>
             </div>
             <div className="relative">
-                <Search
-                  className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
-                  aria-hidden
-                />
-                <Input
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder={t('tractionPage.searchPlaceholder')}
-                  className="w-full pl-9 sm:w-56"
-                />
-              </div>
+              <Search className="absolute left-2.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden />
+              <Input
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                type="search"
+                aria-label={t('tractionPage.searchPlaceholder')}
+                placeholder={t('tractionPage.searchPlaceholder')}
+                className="h-11 w-full pl-9 lg:w-64"
+              />
+            </div>
           </CardHeader>
           <CardContent>
             {filteredUsers.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">{t('tractionPage.empty')}</p>
             ) : (
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="workspace-records">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('tractionPage.columns.email')}</TableHead>
@@ -139,25 +133,29 @@ export function TractionView({ users, leads, eventSlugs, summary }: TractionView
                   <TableBody>
                     {filteredUsers.map((user) => (
                       <TableRow key={user.id}>
-                        <TableCell className="font-mono text-sm">{user.email}</TableCell>
-                        <TableCell>{user.display_name || '—'}</TableCell>
-                        <TableCell>{formatLocation(user.country)}</TableCell>
+                        <TableCell className="font-semibold">{user.email}</TableCell>
+                        <TableCell data-label={t('tractionPage.columns.name')}>
+                          {user.display_name || '—'}
+                        </TableCell>
+                        <TableCell data-label={t('tractionPage.columns.location')}>
+                          {formatLocation(user.country)}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
             )}
-            <p className="mt-4 text-xs text-muted-foreground">
+            <p role="status" className="mt-4 text-xs text-muted-foreground">
               {t('tractionPage.showing', { shown: filteredUsers.length, total: users.length })}
             </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <Card id="leads" className="scroll-mt-24">
+          <CardHeader className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <CardTitle>{t('tractionPage.leadsTitle')}</CardTitle>
+              <CardTitle className="workspace-heading">{t('tractionPage.leadsTitle')}</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">{t('tractionPage.leadsSubtitle')}</p>
               <p className="mt-2 text-sm">
                 <a
@@ -173,18 +171,23 @@ export function TractionView({ users, leads, eventSlugs, summary }: TractionView
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative">
                 <Search
-                  className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
+                  className="absolute left-2.5 top-3.5 h-4 w-4 text-muted-foreground"
                   aria-hidden
                 />
                 <Input
                   value={leadSearch}
                   onChange={(e) => setLeadSearch(e.target.value)}
+                  type="search"
+                  aria-label={t('tractionPage.leadsSearchPlaceholder')}
                   placeholder={t('tractionPage.leadsSearchPlaceholder')}
-                  className="w-full pl-9 sm:w-56"
+                  className="h-11 w-full pl-9 lg:w-64"
                 />
               </div>
               <Select value={leadEventFilter} onValueChange={setLeadEventFilter}>
-                <SelectTrigger className="w-full sm:w-44">
+                <SelectTrigger
+                  aria-label={t('tractionPage.leadsFilterEvent')}
+                  className="w-full sm:w-44"
+                >
                   <SelectValue placeholder={t('tractionPage.leadsFilterEvent')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -205,7 +208,7 @@ export function TractionView({ users, leads, eventSlugs, summary }: TractionView
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="workspace-records">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('tractionPage.leadsColumns.company')}</TableHead>
@@ -218,16 +221,22 @@ export function TractionView({ users, leads, eventSlugs, summary }: TractionView
                     {filteredLeads.map((lead) => (
                       <TableRow key={lead.id}>
                         <TableCell>{lead.company ?? '—'}</TableCell>
-                        <TableCell>{roleLabel(lead.role, t)}</TableCell>
-                        <TableCell className="text-sm">{lead.event_slug}</TableCell>
-                        <TableCell>{lead.address?.trim() || '—'}</TableCell>
+                        <TableCell data-label={t('tractionPage.leadsColumns.role')}>
+                          {roleLabel(lead.role, t)}
+                        </TableCell>
+                        <TableCell data-label={t('tractionPage.leadsColumns.event')} className="text-sm">
+                          {lead.event_slug}
+                        </TableCell>
+                        <TableCell data-label={t('tractionPage.leadsColumns.address')}>
+                          {lead.address?.trim() || '—'}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
             )}
-            <p className="mt-4 text-xs text-muted-foreground">
+            <p role="status" className="mt-4 text-xs text-muted-foreground">
               {t('tractionPage.leadsShowing', { shown: filteredLeads.length, total: leads.length })}
             </p>
           </CardContent>

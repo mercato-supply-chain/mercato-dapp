@@ -3,21 +3,8 @@
 import { useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { toIntlLocale } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 import type { LeadRow } from '@/lib/admin/get-leads'
@@ -116,10 +103,10 @@ export function AdminLeadsTable({ leads, eventSlugs, selectedEvent }: AdminLeads
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">{t('adminLeads.filterEvent')}</span>
           <Select value={filterValue} onValueChange={onFilterChange}>
-            <SelectTrigger className="w-[220px]">
+            <SelectTrigger aria-label={t('adminLeads.filterEvent')} className="w-full sm:w-56">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -133,7 +120,13 @@ export function AdminLeadsTable({ leads, eventSlugs, selectedEvent }: AdminLeads
           </Select>
         </div>
 
-        <Button type="button" variant="outline" size="sm" onClick={exportCsv} disabled={leads.length === 0}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={exportCsv}
+          disabled={leads.length === 0}
+        >
           <Download className="mr-2 h-4 w-4" aria-hidden />
           {t('adminLeads.exportCsv')}
         </Button>
@@ -144,8 +137,8 @@ export function AdminLeadsTable({ leads, eventSlugs, selectedEvent }: AdminLeads
           {t('adminLeads.empty')}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border/70">
-          <Table>
+        <div className="overflow-hidden rounded-2xl border">
+          <Table className="workspace-records">
             <TableHeader>
               <TableRow>
                 <TableHead>{t('adminLeads.columns.date')}</TableHead>
@@ -164,15 +157,32 @@ export function AdminLeadsTable({ leads, eventSlugs, selectedEvent }: AdminLeads
                   className={cn('cursor-pointer', expandedId === lead.id && 'bg-muted/40')}
                   onClick={() => setExpandedId(expandedId === lead.id ? null : lead.id)}
                 >
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                  <TableCell className="text-xs text-muted-foreground">
                     {formatDate(lead.created_at, locale)}
                   </TableCell>
-                  <TableCell className="font-medium">{lead.name}</TableCell>
-                  <TableCell>{lead.company ?? '—'}</TableCell>
-                  <TableCell className="capitalize">{lead.role ?? '—'}</TableCell>
-                  <TableCell>{lead.email}</TableCell>
-                  <TableCell className="text-xs">{lead.event_slug}</TableCell>
-                  <TableCell className="max-w-[200px] text-sm text-muted-foreground">
+                  <TableCell data-label={t('adminLeads.columns.name')} className="font-medium">
+                    <button
+                      type="button"
+                      className="text-left text-primary underline-offset-4 hover:underline"
+                      aria-expanded={expandedId === lead.id}
+                    >
+                      {lead.name}
+                    </button>
+                  </TableCell>
+                  <TableCell data-label={t('adminLeads.columns.company')}>
+                    {lead.company ?? '—'}
+                  </TableCell>
+                  <TableCell data-label={t('adminLeads.columns.role')} className="capitalize">
+                    {lead.role ?? '—'}
+                  </TableCell>
+                  <TableCell data-label={t('adminLeads.columns.email')}>{lead.email}</TableCell>
+                  <TableCell data-label={t('adminLeads.columns.event')} className="text-xs">
+                    {lead.event_slug}
+                  </TableCell>
+                  <TableCell
+                    data-label={t('adminLeads.columns.challenge')}
+                    className="text-sm text-muted-foreground"
+                  >
                     {truncate(lead.biggest_challenge)}
                   </TableCell>
                 </TableRow>
@@ -183,7 +193,7 @@ export function AdminLeadsTable({ leads, eventSlugs, selectedEvent }: AdminLeads
       )}
 
       {expandedLead ? (
-        <div className="rounded-xl border border-border/70 bg-card p-6">
+        <div className="rounded-2xl border bg-card p-6 [overflow-wrap:anywhere]">
           <h3 className="mb-4 font-semibold">{t('adminLeads.detailTitle')}</h3>
           <dl className="grid gap-4 sm:grid-cols-2">
             {(
@@ -198,14 +208,12 @@ export function AdminLeadsTable({ leads, eventSlugs, selectedEvent }: AdminLeads
               ] as Array<[string, string | null]>
             ).map(([labelKey, value]) => (
               <div key={labelKey}>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t(labelKey)}
-                </dt>
+                <dt className="text-xs font-medium text-muted-foreground">{t(labelKey)}</dt>
                 <dd className="mt-1 text-sm whitespace-pre-wrap">{value || '—'}</dd>
               </div>
             ))}
             <div className="sm:col-span-2">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <dt className="text-xs font-medium text-muted-foreground">
                 {t('adminLeads.fields.attribution')}
               </dt>
               <dd className="mt-1 text-sm text-muted-foreground">

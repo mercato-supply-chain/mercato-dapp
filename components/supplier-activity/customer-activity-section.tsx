@@ -18,7 +18,7 @@ export function SupplierCustomerActivitySection({
 }: CustomerActivitySectionProps) {
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">{sectionTitle}</h2>
+      <h2 className="workspace-heading">{sectionTitle}</h2>
       <CustomerActivityTable locale={locale} items={items} labels={labels} />
     </section>
   )

@@ -9,20 +9,27 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { CopyableCodeLine } from '@/components/admin/copyable-code-line'
 import { AdminEditProfileDialog } from '@/components/dashboard/admin/admin-edit-profile-dialog'
 import { AdminVerifyDialog } from '@/components/dashboard/admin/admin-verify-dialog'
-import { getAdminUserDetail } from '@/lib/admin/get-admin-users'
+import { adminUsersSearchParams, getAdminUserDetail, parseAdminUsersSearchParams } from '@/lib/admin/get-admin-users'
 import { requireAdminProfile } from '@/lib/admin/require-admin'
 import { toIntlLocale } from '@/lib/i18n/format'
 import { getServerDictionary, getServerLocale, tr } from '@/lib/i18n/server'
 
 export default async function AdminUserDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { supabase } = await requireAdminProfile()
   const { id } = await params
+  const listParams = await searchParams
+  const filters = parseAdminUsersSearchParams(listParams)
+  const backQuery = adminUsersSearchParams(filters)
+  if (listParams.pageSize) backQuery.set('pageSize', String(filters.pageSize))
   const [detail, m, locale] = await Promise.all([
     getAdminUserDetail(supabase, id),
     getServerDictionary(),
@@ -53,23 +60,24 @@ export default async function AdminUserDetailPage({
   return (
     <div className="space-y-6">
       <Link
-        href="/dashboard/admin/users"
+        href={{ pathname: '/dashboard/admin/users', query: Object.fromEntries(backQuery) }}
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
         {tr(m, 'adminUsers.backToUsers')}
       </Link>
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <UserRound className="h-5 w-5 text-primary" aria-hidden />
-            <h1 className="text-2xl font-bold tracking-tight">{name}</h1>
+      <header className="flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-mist p-5 dark:bg-muted sm:p-7">
+        <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+
+            <h1 className="workspace-heading w-full sm:text-3xl">{name}</h1>
             {profile.userType && (
               <Badge variant="secondary">
                 {tr(m, `adminUsers.roles.${profile.userType}`)}
               </Badge>
             )}
+            {!profile.verified && <Badge variant="outline">{m.adminUsers.verification.unverified}</Badge>}
             {profile.verified && (
               <Badge
                 variant="outline"
@@ -110,17 +118,17 @@ export default async function AdminUserDetailPage({
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{tr(m, 'adminUsers.identityTitle')}</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-lg"><UserRound className="size-4" />{m.adminUsers.identityTitle}</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:mt-1 [&_dd]:font-medium [&_dd]:[overflow-wrap:anywhere]">
               {identityRows.map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd className="truncate text-sm">{value || '—'}</dd>
+                  <dd className="break-words text-sm">{value || '—'}</dd>
                 </div>
               ))}
               <div>
@@ -152,14 +160,14 @@ export default async function AdminUserDetailPage({
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2 text-lg">
               <Wallet className="h-4 w-4" aria-hidden />
               {tr(m, 'adminUsers.walletTitle')}
             </CardTitle>
             <CardDescription>{tr(m, 'adminUsers.walletReadOnly')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 [&>div]:min-w-0 [&_dd]:mt-1 [&_dd]:font-medium [&_dd]:[overflow-wrap:anywhere]">
               <div>
                 <dt className="text-xs text-muted-foreground">
                   {tr(m, 'adminUsers.columns.wallet')}
@@ -185,8 +193,8 @@ export default async function AdminUserDetailPage({
                 <dt className="text-xs text-muted-foreground">
                   {tr(m, 'adminUsers.walletAddress')}
                 </dt>
-                <dd className="break-all font-mono text-xs">
-                  {profile.stellarPublicKey || '—'}
+                <dd className="mt-1">
+                  {profile.stellarPublicKey ? <CopyableCodeLine value={profile.stellarPublicKey} label={m.adminUsers.walletAddress} /> : '—'}
                 </dd>
               </div>
             </dl>
@@ -196,7 +204,7 @@ export default async function AdminUserDetailPage({
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2 text-lg">
             <Building2 className="h-4 w-4" aria-hidden />
             {tr(m, 'adminUsers.companiesTitle')}
             <Badge variant="secondary" className="tabular-nums">
@@ -217,14 +225,14 @@ export default async function AdminUserDetailPage({
                   className="flex flex-wrap items-center justify-between gap-2 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
+                    <p className="break-words text-sm font-medium">
                       {company.companyName || '—'}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {company.country || '—'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {company.verified && (
                       <Badge
                         variant="outline"
@@ -250,7 +258,7 @@ export default async function AdminUserDetailPage({
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2 text-lg">
             <History className="h-4 w-4" aria-hidden />
             {tr(m, 'adminUsers.auditTitle')}
           </CardTitle>
@@ -264,7 +272,7 @@ export default async function AdminUserDetailPage({
           ) : (
             <ul className="divide-y divide-border/70">
               {recentAuditEvents.map((event) => (
-                <li key={event.id} className="py-2.5">
+                <li key={event.id} className="py-3 [overflow-wrap:anywhere]">
                   <p className="text-sm">
                     <span className="font-medium">{event.adminName || event.adminUserId}</span>{' '}
                     · {tr(m, `adminActivity.actionLabels.${event.action}`)}

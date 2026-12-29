@@ -24,8 +24,8 @@ export function CustomerActivityTable({ items, labels, locale }: CustomerActivit
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="min-w-full text-sm">
+    <div className="record-list overflow-hidden rounded-2xl border">
+      <table className="workspace-records w-full text-left text-sm">
         <caption className="sr-only">{labels.title}</caption>
         <thead className="border-b bg-muted/40 text-left">
           <tr>
@@ -41,13 +41,25 @@ export function CustomerActivityTable({ items, labels, locale }: CustomerActivit
         <tbody>
           {items.map((item) => (
             <tr key={item.pymeId} className="border-b last:border-0">
-              <td className="px-3 py-2">{item.pymeName}</td>
-              <td className="px-3 py-2">{item.productsRequested.join(', ')}</td>
-              <td className="px-3 py-2 tabular-nums">{item.financingRequestCount}</td>
-              <td className="px-3 py-2 tabular-nums">{formatMoney(locale, item.financingRequestValue)}</td>
-              <td className="px-3 py-2 tabular-nums">{item.fundedRequestCount}</td>
-              <td className="px-3 py-2 tabular-nums">{item.awaitingFundingCount}</td>
-              <td className="px-3 py-2">{formatLocalizedDate(item.mostRecentActivityAt, locale)}</td>
+              <td className="px-3 py-3">{item.pymeName}</td>
+              <td data-label={labels.products} className="px-3 py-3">
+                {item.productsRequested.join(', ')}
+              </td>
+              <td data-label={labels.requests} className="px-3 py-3 tabular-nums">
+                {item.financingRequestCount}
+              </td>
+              <td data-label={labels.requestValue} className="px-3 py-3 tabular-nums">
+                {formatMoney(locale, item.financingRequestValue)}
+              </td>
+              <td data-label={labels.funded} className="px-3 py-3 tabular-nums">
+                {item.fundedRequestCount}
+              </td>
+              <td data-label={labels.awaiting} className="px-3 py-3 tabular-nums">
+                {item.awaitingFundingCount}
+              </td>
+              <td data-label={labels.lastActivity} className="px-3 py-3">
+                {formatLocalizedDate(item.mostRecentActivityAt, locale)}
+              </td>
             </tr>
           ))}
         </tbody>

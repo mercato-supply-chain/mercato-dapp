@@ -23,7 +23,7 @@ export function NavLinks({ variant, onNavigate }: NavLinksProps) {
 
   if (isDesktop) {
     return (
-      <nav className="hidden items-center gap-6 md:flex" aria-label={t('nav.main')}>
+      <nav className="hidden items-center gap-5 lg:flex" aria-label={t('nav.main')}>
         {links.map(({ href, labelKey }) => (
           <Link
             key={href}

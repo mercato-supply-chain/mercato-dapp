@@ -1,144 +1,73 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-
-interface CustomerResponse {
-  ok: boolean
-  customer: {
-    id: string
-    email: string
-    name?: string | null
-    company?: string | null
-    status: string
-  }
-  existing: boolean
-}
-
-interface ConfigResponse {
-  enabled: boolean
-  merchantId: string
-  environment: string
-  endpoints: {
-    customer: string
-  }
-}
+import { DashboardPageHeader } from '@/components/dashboard/dashboard-page-header'
+import { useI18n } from '@/lib/i18n/provider'
 
 export default function BlindPaySetupPage() {
-  const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
-  const [company, setCompany] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const router = useRouter()
+  const { messages: { treasury: m } } = useI18n()
+  const [state, setState] = useState<'idle' | 'loading' | 'error' | 'saved' | 'existing'>('idle')
+  const loading = state === 'loading'
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setLoading(true)
-
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (loading) return
+    const body = Object.fromEntries(new FormData(event.currentTarget))
+    setState('loading')
     try {
-      // Start both requests concurrently
-      // This avoids the sequential round-trip problem where config was fetched first
-      // and its payload was discarded before starting the customer request
-      const [configResponse, customerResponse] = await Promise.all([
+      const [config, customer] = await Promise.all([
         fetch('/api/ramp/config'),
         fetch('/api/ramp/customer', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ email, name, company }),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
         }),
       ])
-
-      // Validate config response (though we don't use it)
-      if (!configResponse.ok) {
-        throw new Error('Failed to fetch ramp configuration')
+      const result = await customer.json()
+      if (!config.ok || !customer.ok || !result.ok || !result.customer?.id) {
+        setState('error')
+        return
       }
-
-      const customerData = await customerResponse.json()
-
-      if (!customerData.ok) {
-        throw new Error(customerData.error || 'Failed to create customer')
-      }
-
-      // Redirect to next step with customer info
-      router.push(`/dashboard/ramp/blindpay-setup/verify?email=${encodeURIComponent(email)}&customer_id=${customerData.customer.id}`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
-    } finally {
-      setLoading(false)
+      setState(result.existing ? 'existing' : 'saved')
+    } catch {
+      setState('error')
     }
   }
 
   return (
-    <div className="container mx-auto max-w-md py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>Set up BlindPay</CardTitle>
-          <CardDescription>Enter your details to get started with the ramp service</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {error && (
-            <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
-          
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium mb-1">
-                Email address
-              </label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-                disabled={loading}
-              />
-            </div>
-            
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium mb-1">
-                Full name
-              </label>
-              <Input
-                id="name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="John Doe"
-                disabled={loading}
-              />
-            </div>
-            
-            <div>
-              <label htmlFor="company" className="block text-sm font-medium mb-1">
-                Company name (optional)
-              </label>
-              <Input
-                id="company"
-                type="text"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                placeholder="Acme Corp"
-                disabled={loading}
-              />
-            </div>
-            
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Setting up...' : 'Continue'}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+    <div className="workspace-page max-w-3xl">
+      <Link href="/dashboard/ramp" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+        <ArrowLeft className="size-4" />{m.back}
+      </Link>
+      <DashboardPageHeader title={m.setup} description={m.setupBody} />
+      {state === 'saved' || state === 'existing' ? (
+        <section role="status" className="space-y-4 rounded-2xl bg-mist p-6 dark:bg-muted">
+          <CheckCircle2 className="size-7 text-primary" />
+          <h2 className="workspace-heading">{m[state]}</h2>
+          <p className="leading-relaxed text-muted-foreground">{m.savedBody}</p>
+          <Button asChild><Link href="/dashboard/wallets">{m.manage}</Link></Button>
+        </section>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border bg-card p-5 sm:p-8">
+          <h2 className="workspace-heading">{m.details}</h2>
+          {(['email', 'name', 'company'] as const).map(key => (
+            <label key={key} className="block text-sm font-medium">
+              {m[key]}
+              <Input name={key} id={key} type={key === 'email' ? 'email' : 'text'} disabled={loading}
+                autoComplete={key === 'company' ? 'organization' : key} required={key === 'email'} className="mt-2 h-12 rounded-xl" />
+            </label>
+          ))}
+          {state === 'error' && <p role="alert" className="text-sm text-destructive">{m.setupError}</p>}
+          <Button type="submit" className="h-12 w-full" disabled={loading}>
+            {loading && <Loader2 className="size-4 animate-spin" />}{loading ? m.saving : m.save}
+          </Button>
+        </form>
+      )}
+      <p className="mt-5 flex items-start gap-2 text-sm text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{m.safety}</p>
     </div>
   )
 }

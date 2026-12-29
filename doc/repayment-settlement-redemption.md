@@ -63,7 +63,7 @@ The create-deal form does not set `rwa_opted_in`. A default deal stays on classi
 | Role | `profiles.user_type` | What they do in the lifecycle |
 |---|---|---|
 | PyME | `pyme` | Creates the deal, confirms delivery, funds the repayment escrow |
-| Supplier | `supplier` | Publishes catalog stock, ships, receives the invoice |
+| Supplier | `supplier` | Maintains company profiles, ships, receives the invoice |
 | Investor | `investor` | Funds a default deal, or signs `contribute` on an opted-in deal, then receives milestone releases |
 | Admin | `admin` | Deploys and releases the escrow. On the credit path, issues the asset, records supplier settlement, and confirms redemption |
 
@@ -73,8 +73,8 @@ Role is chosen once in Settings onboarding. Admin is not one of those choices. I
 
 ### 3.1 PyME and supplier
 
-1. The supplier creates a company and a product with price and available stock at `/dashboard/supplier-profile`. Create-deal only lists products that still have stock.
-2. The PyME opens `/create-deal`, picks category, supplier, product, and quantity, then term days and funding-window days, and submits. `deals.status` becomes `seeking_funding`. No escrow exists yet.
+1. The supplier creates a company at `/dashboard/supplier-profile` and sets up a Stellar payment address.
+2. The PyME opens `/create-deal`, chooses the supplier, enters the product name, quantity and unit price from the quote, sets the terms and submits. `deals.status` becomes `seeking_funding`. No escrow exists yet.
 3. After funding (section 4 or section 5), the supplier adds a tracking id. `deals.status` becomes `in_progress`.
 4. The PyME confirms arrival. `repayment_status` becomes `order_confirmed`, and only from `none`. That is the gate for `/dashboard/admin/approvals`.
 5. After the admin deploys the escrow, the PyME funds it from the deal page (`components/deals/actions/pyme-repay-actions.tsx`). The wallet must be able to sign the Trustless Work transaction. Stellar Wallets Kit does. Pollar is limited.

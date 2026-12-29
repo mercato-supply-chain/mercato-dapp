@@ -1,293 +1,169 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
-import {
-  ArrowRight,
-  BarChart3,
-  Globe,
-  Lock,
-  Package,
-  ShieldCheck,
-  TrendingUp,
-  Users,
-  Zap,
-} from 'lucide-react'
+import { ArrowRight, Check, Package, Plus, Store, TrendingUp } from 'lucide-react'
 import { BlogBreadcrumbs, BlogLayout } from '@/components/blog/blog-layout'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { useI18n } from '@/lib/i18n/provider'
-import { cn } from '@/lib/utils'
 
-const ROLE_META = [
-  {
-    key: 'smb' as const,
-    icon: Package,
-    color: 'text-blue-600 dark:text-blue-400',
-    bg: 'bg-blue-50 dark:bg-blue-950/30',
-    border: 'border-blue-200/80 dark:border-blue-800/40',
-  },
-  {
-    key: 'investor' as const,
-    icon: TrendingUp,
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-50 dark:bg-emerald-950/30',
-    border: 'border-emerald-200/80 dark:border-emerald-800/40',
-  },
-  {
-    key: 'supplier' as const,
-    icon: Users,
-    color: 'text-amber-600 dark:text-amber-400',
-    bg: 'bg-amber-50 dark:bg-amber-950/30',
-    border: 'border-amber-200/80 dark:border-amber-800/40',
-  },
-]
-
-const TRUST_ICONS = [Lock, ShieldCheck, BarChart3, Globe] as const
+const roles = [
+  { key: 'smb', Icon: Store, href: '/pymes' },
+  { key: 'supplier', Icon: Package, href: '/suppliers' },
+  { key: 'investor', Icon: TrendingUp, href: '/investors' },
+] as const
 
 export function OurStoryView() {
-  const { messages } = useI18n()
-  const story = messages.ourStory
-
-  const heroPills = [
-    { icon: Zap, label: story.hero.pill1 },
-    { icon: Lock, label: story.hero.pill2 },
-    { icon: Globe, label: story.hero.pill3 },
-  ]
-
+  const {
+    messages: { ourStory: story },
+  } = useI18n()
+  const { hero, mission, flow, trust, faq, cta } = story
   return (
     <BlogLayout>
-      <main id="main" tabIndex={-1}>
-        <section className="border-b border-border/60 bg-gradient-to-b from-emerald-50/50 via-muted/20 to-transparent dark:from-emerald-950/20">
-          <div className="container mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16">
-            <BlogBreadcrumbs
-              items={[{ label: 'Home', href: '/' }, { label: story.hero.eyebrow }]}
-            />
+      <main id="main" tabIndex={-1} className="finance-workspace">
+        <div className="market-wrap pb-14 pt-8 lg:pb-24">
+          <BlogBreadcrumbs items={[{ label: 'Mercato', href: '/' }, { label: hero.eyebrow }]} />
+          <header className="grid items-center gap-8 lg:grid-cols-[.92fr_1.08fr] lg:gap-14">
+            <div>
+              <h1 className="text-balance text-[clamp(2.75rem,5.4vw,5rem)] font-semibold leading-[1.02] tracking-[-0.06em] text-pine dark:text-foreground">
+                {hero.title}
+              </h1>
+              <p className="mt-5 max-w-md text-xl leading-relaxed text-muted-foreground">
+                {hero.subtitle}
+              </p>
+              <div className="mt-7 flex flex-wrap gap-2 text-sm font-medium text-primary">
+                {[hero.pill1, hero.pill2, hero.pill3].map((label) => (
+                  <span key={label} className="rounded-full bg-mist px-3 py-1.5 dark:bg-muted">
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="relative aspect-[3/2] overflow-hidden rounded-3xl lg:aspect-[5/4]">
+              <Image
+                src="/hero-photo.png"
+                alt=""
+                fill
+                priority
+                sizes="(min-width: 1024px) 600px, 94vw"
+                className="object-cover"
+              />
+            </div>
+          </header>
+          <section className="my-12 grid items-start gap-7 border-y py-10 md:my-20 md:grid-cols-[1fr_2fr] md:gap-16 md:py-16">
+            <div>
+              <h2 className="text-sm text-muted-foreground">{mission.statLabel}</h2>
+              <p className="mt-2 max-w-xs text-lg font-medium tracking-tight">{mission.statValue}</p>
+            </div>
+            <blockquote className="text-balance text-2xl font-medium leading-snug tracking-[-0.035em] text-pine dark:text-foreground md:text-3xl lg:text-4xl lg:leading-tight">
+              “{mission.quote}”
+            </blockquote>
+          </section>
+          <div className="grid gap-8 md:grid-cols-2 md:gap-16">
+            {[story.what, story.why].map((section) => (
+              <section key={section.title}>
+                <h2 className="workspace-heading">{section.title}</h2>
+                <p className="mt-3 leading-7 text-muted-foreground">{section.body}</p>
+              </section>
+            ))}
+          </div>
+        </div>
 
-            <div className="mx-auto max-w-4xl pt-4 text-center">
-            <Badge variant="secondary" className="mb-5 gap-1.5 rounded-full px-3 py-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
-              {story.hero.eyebrow}
-            </Badge>
-
-            <h1 className="font-display mx-auto mb-5 max-w-3xl text-4xl font-normal tracking-tight text-balance sm:text-5xl md:text-[3.25rem] md:leading-[1.08]">
-              {story.hero.title}
-            </h1>
-
-            <p className="mx-auto mb-8 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-              {story.hero.subtitle}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {heroPills.map(({ icon: Icon, label }) => (
-                <span
-                  key={label}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm"
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden />
-                  {label}
-                </span>
+        <section className="bg-mist py-14 dark:bg-muted/50 lg:py-20">
+          <div className="market-wrap">
+            <h2 className="market-heading">{story.roles.title}</h2>
+            <p className="mt-3 text-muted-foreground">{story.roles.subtitle}</p>
+            <div className="mt-9 grid gap-8 md:grid-cols-3 md:gap-12">
+              {roles.map(({ key, Icon, href }) => (
+                <Link key={key} href={href} className="group border-t border-primary/20 pt-6">
+                  <Icon className="size-7 text-primary" aria-hidden />
+                  <h3 className="mt-4 flex items-center gap-2 text-xl font-semibold tracking-tight group-hover:underline">
+                    {story.roles[key].label}
+                    <ArrowRight className="size-4 text-primary" aria-hidden />
+                  </h3>
+                  <p className="mt-2 leading-relaxed text-muted-foreground">
+                    {story.roles[key].description}
+                  </p>
+                </Link>
               ))}
             </div>
+          </div>
+        </section>
+
+        <div className="market-wrap space-y-14 py-14 lg:space-y-24 lg:py-24">
+          <section className="grid gap-9 md:grid-cols-2 md:gap-16">
+            <div>
+              <h2 className="market-heading">{flow.title}</h2>
+              <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">{flow.subtitle}</p>
             </div>
-          </div>
-        </section>
-
-        <div className="container mx-auto max-w-5xl px-4 pb-12 pt-10 sm:px-6 lg:pb-16 lg:pt-12">
-        <section className="mb-16">
-          <Card className="overflow-hidden border-emerald-500/15 bg-gradient-to-br from-emerald-50/70 via-card to-card shadow-sm dark:from-emerald-950/25">
-            <CardContent className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-              <blockquote className="font-display text-2xl font-normal leading-snug tracking-tight text-balance sm:text-3xl">
-                “{story.mission.quote}”
-              </blockquote>
-              <div className="rounded-xl border border-border/60 bg-background/70 px-5 py-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                  {story.mission.statLabel}
-                </p>
-                <p className="mt-2 text-sm font-medium leading-relaxed text-foreground">
-                  {story.mission.statValue}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        <section className="mb-16 grid gap-6 md:grid-cols-2">
-          <ContentBlock title={story.what.title} body={story.what.body} />
-          <ContentBlock title={story.why.title} body={story.why.body} accent />
-        </section>
-
-        <section className="mb-16">
-          <div className="mb-8 max-w-2xl">
-            <h2 className="font-display text-3xl font-normal tracking-tight">{story.roles.title}</h2>
-            <p className="mt-2 text-muted-foreground">{story.roles.subtitle}</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {ROLE_META.map(({ key, icon: Icon, color, bg, border }) => (
-              <div
-                key={key}
-                className={cn(
-                  'rounded-2xl border p-5 shadow-sm transition-shadow hover:shadow-md',
-                  bg,
-                  border,
-                )}
-              >
-                <span
-                  className={cn(
-                    'mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-background/80 shadow-sm',
-                    color,
+            <ol>
+              {flow.steps.map((step, index) => (
+                <li key={step.title} className="relative flex gap-5 pb-7 last:pb-0">
+                  {index < flow.steps.length - 1 && (
+                    <span
+                      aria-hidden
+                      className="absolute bottom-0 left-5 top-10 border-l border-primary/25"
+                    />
                   )}
-                >
-                  <Icon className="h-5 w-5" aria-hidden />
-                </span>
-                <h3 className="font-semibold">{story.roles[key].label}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {story.roles[key].description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mb-16">
-          <div className="mb-8 max-w-2xl">
-            <h2 className="font-display text-3xl font-normal tracking-tight">{story.flow.title}</h2>
-            <p className="mt-2 text-muted-foreground">{story.flow.subtitle}</p>
-          </div>
-          <ol className="relative space-y-0">
-            {story.flow.steps.map((step, index) => (
-              <li key={step.title} className="relative flex gap-4 pb-8 last:pb-0">
-                {index < story.flow.steps.length - 1 && (
-                  <span
-                    className="absolute left-[1.125rem] top-10 h-[calc(100%-2rem)] w-px bg-border"
-                    aria-hidden
-                  />
-                )}
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white shadow-sm">
-                  {index + 1}
-                </span>
-                <div className="min-w-0 pt-0.5">
-                  <h3 className="font-semibold">{step.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {step.description}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="mb-16">
-          <Card className="border-border/70 shadow-sm">
-            <CardContent className="p-6 sm:p-8">
-              <h2 className="font-display text-3xl font-normal tracking-tight">{story.trust.title}</h2>
-              <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">
-                {story.trust.body}
-              </p>
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                {story.trust.points.map((point, index) => {
-                  const Icon = TRUST_ICONS[index] ?? ShieldCheck
-                  return (
-                    <li
-                      key={point}
-                      className="flex items-start gap-3 rounded-xl border border-border/60 bg-muted/20 px-4 py-3"
-                    >
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span className="text-sm leading-relaxed">{point}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </CardContent>
-          </Card>
-        </section>
-
-        <section className="mb-16">
-          <h2 className="mb-6 font-display text-3xl font-normal tracking-tight">{story.faq.title}</h2>
-          <div className="space-y-3">
-            {story.faq.items.map((item) => (
-              <div
-                key={item.question}
-                className="rounded-xl border border-border/70 bg-card px-5 py-4 shadow-sm"
-              >
-                <h3 className="font-semibold">{item.question}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <StoryEndCta />
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-medium text-primary-foreground">
+                    {index + 1}
+                  </span>
+                  <div className="pt-1">
+                    <h3 className="text-lg font-semibold tracking-tight">{step.title}</h3>
+                    <p className="mt-1.5 leading-relaxed text-muted-foreground">{step.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="grid gap-8 rounded-3xl bg-pine p-6 text-white md:grid-cols-2 md:gap-14 md:p-12">
+            <div>
+              <h2 className="text-3xl font-semibold tracking-tight">{trust.title}</h2>
+              <p className="mt-4 leading-7 text-white/80">{trust.body}</p>
+            </div>
+            <ul className="space-y-4 self-center">
+              {trust.points.map((point) => (
+                <li key={point} className="flex items-start gap-3">
+                  <Check className="mt-0.5 size-5 shrink-0 text-emerald-200" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-14">
+            <h2 className="market-heading">{faq.title}</h2>
+            <div className="divide-y border-y">
+              {faq.items.map((item) => (
+                <details key={item.question} className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-medium tracking-tight [&::-webkit-details-marker]:hidden">
+                    {item.question}
+                    <Plus className="size-5 shrink-0 text-primary group-open:rotate-45" />
+                  </summary>
+                  <p className="max-w-prose pb-6 leading-7 text-muted-foreground">{item.answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+          <section aria-labelledby="story-end-cta-heading" className="mx-auto max-w-2xl text-center">
+            <p className="mb-4 font-medium text-primary">{cta.eyebrow}</p>
+            <h2 id="story-end-cta-heading" className="market-heading">
+              {cta.title}
+            </h2>
+            <p className="mt-4 leading-relaxed text-muted-foreground">{cta.description}</p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+              <Link href="/auth/sign-up" className="market-action">
+                {cta.primaryCta}
+                <ArrowRight className="size-4" />
+              </Link>
+              <Link href="/how-it-works" className="py-2 font-medium text-primary hover:underline">
+                {cta.secondaryCta}
+              </Link>
+              <Link href="/deals" className="py-2 font-medium text-primary hover:underline">
+                {cta.tertiaryCta}
+              </Link>
+            </div>
+          </section>
         </div>
       </main>
     </BlogLayout>
-  )
-}
-
-function ContentBlock({
-  title,
-  body,
-  accent,
-}: {
-  title: string
-  body: string
-  accent?: boolean
-}) {
-  return (
-    <div
-      className={cn(
-        'rounded-2xl border border-border/70 bg-card p-6 shadow-sm sm:p-7',
-        accent && 'border-emerald-500/15 bg-emerald-50/30 dark:bg-emerald-950/15',
-      )}
-    >
-      <h2 className="font-display text-2xl font-normal tracking-tight">{title}</h2>
-      <p className="mt-3 text-base leading-relaxed text-muted-foreground">{body}</p>
-    </div>
-  )
-}
-
-function StoryEndCta() {
-  const { messages } = useI18n()
-  const cta = messages.ourStory.cta
-
-  return (
-    <section
-      aria-labelledby="story-end-cta-heading"
-      className="rounded-2xl border border-border/70 bg-card px-6 py-8 shadow-sm sm:px-8 sm:py-10"
-    >
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-xl">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
-            {cta.eyebrow}
-          </p>
-          <h2
-            id="story-end-cta-heading"
-            className="font-display text-2xl font-normal tracking-tight text-balance sm:text-3xl"
-          >
-            {cta.title}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {cta.description}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 flex-col gap-2.5 sm:items-end">
-          <Button asChild className="h-11 rounded-full bg-emerald-600 px-6 hover:bg-emerald-700">
-            <Link href="/auth/sign-up">
-              {cta.primaryCta}
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-            </Link>
-          </Button>
-          <div className="flex flex-wrap gap-2 sm:justify-end">
-            <Button asChild variant="outline" size="sm" className="rounded-full">
-              <Link href="/how-it-works">{cta.secondaryCta}</Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm" className="rounded-full text-muted-foreground">
-              <Link href="/deals">{cta.tertiaryCta}</Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-    </section>
   )
 }

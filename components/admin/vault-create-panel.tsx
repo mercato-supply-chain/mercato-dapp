@@ -259,7 +259,7 @@ export function VaultCreatePanel({ onDeployed }: VaultCreatePanelProps) {
 
       <CardContent className="space-y-6">
         {walletAddress && provider !== 'pollar' && (
-          <div className="flex items-start gap-2 rounded-md border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-xs text-blue-800 dark:text-blue-200">
+          <div className="flex items-start gap-2 rounded-xl bg-mist px-4 py-3 text-sm text-pine dark:bg-muted dark:text-foreground">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Signing with <strong>Freighter / Albedo</strong>. If you&apos;re using a Pollar embedded wallet, sign in via the wallet button and it will be used automatically.
@@ -267,10 +267,10 @@ export function VaultCreatePanel({ onDeployed }: VaultCreatePanelProps) {
           </div>
         )}
 
-        <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4">
+        <div className="rounded-xl border border-transparent bg-mist dark:bg-muted p-4">
           <div className="mb-2 flex items-center gap-2">
-            <Info className="h-3.5 w-3.5 shrink-0 text-blue-500" aria-hidden />
-            <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">Testnet quick-fill</p>
+            <Info className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+            <p className="text-xs font-semibold text-primary">Testnet quick-fill</p>
           </div>
           <p className="mb-3 text-xs text-muted-foreground">
             On testnet, DeFindex strategies use <strong>BlendUSDC</strong> — a test token from{' '}
@@ -298,7 +298,7 @@ export function VaultCreatePanel({ onDeployed }: VaultCreatePanelProps) {
         </div>
 
         <div>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Vault identity</p>
+          <p className="mb-3 text-xs font-medium text-muted-foreground">Vault identity</p>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="vault-name">Name</Label>
@@ -356,7 +356,7 @@ export function VaultCreatePanel({ onDeployed }: VaultCreatePanelProps) {
         <Separator />
 
         <div>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Asset &amp; strategy</p>
+          <p className="mb-3 text-xs font-medium text-muted-foreground">Asset &amp; strategy</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="asset-address">
@@ -405,7 +405,7 @@ export function VaultCreatePanel({ onDeployed }: VaultCreatePanelProps) {
         <Separator />
 
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Roles</p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">Roles</p>
           <p className="mb-3 text-xs text-muted-foreground">
             Leave any field blank to default to your connected wallet address (
             <span className="font-mono">{walletAddress ? walletAddress.slice(0, 8) + '…' : 'not connected'}</span>).
@@ -435,7 +435,7 @@ export function VaultCreatePanel({ onDeployed }: VaultCreatePanelProps) {
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-muted/30">
+        <div className="rounded-xl border border-border bg-muted/30">
           <button
             type="button"
             className="flex w-full items-center justify-between px-4 py-2.5 text-sm font-medium"

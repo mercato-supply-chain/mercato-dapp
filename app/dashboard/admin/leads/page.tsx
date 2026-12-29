@@ -1,5 +1,4 @@
 import { Suspense } from 'react'
-import { Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { AdminLeadsTable } from '@/components/dashboard/admin/admin-leads-table'
 import { AdminEventQrPanel } from '@/components/dashboard/admin/admin-event-qr-panel'
@@ -37,13 +36,12 @@ export default async function AdminLeadsPage({
     <div className="space-y-6">
       <header>
         <div className="mb-1 flex flex-wrap items-center gap-2">
-          <Users className="h-5 w-5 text-primary" aria-hidden />
-          <h1 className="text-2xl font-bold tracking-tight">{tr(m, 'adminLeads.title')}</h1>
-          <Badge variant="secondary" className="text-xs">
+          <h1 className="market-heading">{tr(m, 'adminLeads.title')}</h1>
+          <Badge variant="secondary" className="rounded-full px-3 py-1 text-sm tabular-nums">
             {leads.length}
           </Badge>
         </div>
-        <p className="text-sm text-muted-foreground">{tr(m, 'adminLeads.subtitle')}</p>
+        <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">{tr(m, 'adminLeads.subtitle')}</p>
       </header>
 
       <AdminEventQrPanel events={EVENTS.filter((event) => event.active)} />

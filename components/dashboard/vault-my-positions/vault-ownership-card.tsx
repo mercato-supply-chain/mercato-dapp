@@ -1,3 +1,5 @@
+import { intlLocales, formatMoney } from '@/lib/i18n/format'
+import { useI18n } from '@/lib/i18n/provider'
 import { Users } from 'lucide-react'
 import { OwnershipStat } from '@/components/dashboard/vault-my-positions/ownership-stat'
 import { VaultSectionHeader } from '@/components/dashboard/vault-ui'
@@ -5,7 +7,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatCompactCurrency } from '@/lib/defindex/vault-display'
 import { buildVaultPositionSummary } from '@/lib/defindex/vault-position'
-import { formatDecimal } from '@/lib/format'
 
 export type VaultOwnershipCardProps = {
   ownership: ReturnType<typeof buildVaultPositionSummary>
@@ -18,6 +19,7 @@ export function VaultOwnershipCard({
   supplySymbol,
   isLoading,
 }: VaultOwnershipCardProps) {
+  const { locale, messages: { treasury: m } } = useI18n()
   const tvl = ownership.vaultTvlDisplay
   const userPct = Math.min(100, Math.max(0, ownership.userSharePercent))
   const othersPct = Math.min(100, Math.max(0, ownership.othersSharePercent))
@@ -26,8 +28,8 @@ export function VaultOwnershipCard({
     <Card className="border-border/70 shadow-sm">
       <CardContent className="p-5 sm:p-6">
         <VaultSectionHeader
-          title="Who owns the vault"
-          description="Total vault value (TVL) includes your deposits and funds from other investors. Your share is what you can withdraw proportionally."
+          title={m.ownership}
+          description={m.ownershipBody}
           icon={Users}
         />
 
@@ -42,17 +44,17 @@ export function VaultOwnershipCard({
           </div>
         ) : tvl <= 0 && !ownership.hasPosition ? (
           <p className="rounded-xl border border-dashed border-border/80 px-4 py-8 text-center text-sm text-muted-foreground">
-            No vault TVL data yet. Deposit to become the first liquidity provider.
+            {m.noData}
           </p>
         ) : (
           <>
             <div
               className="mb-4 flex h-3 overflow-hidden rounded-full bg-muted"
               role="img"
-              aria-label={`You own ${userPct.toFixed(1)} percent of the vault; other depositors own ${othersPct.toFixed(1)} percent.`}
+              aria-label={`${m.contribution} ${userPct.toFixed(1)}%, ${m.others} ${othersPct.toFixed(1)}%`}
             >
               <div
-                className="h-full bg-emerald-500 transition-all"
+                className="h-full bg-primary transition-all"
                 style={{ width: `${userPct}%` }}
               />
               <div
@@ -63,24 +65,24 @@ export function VaultOwnershipCard({
 
             <div className="grid gap-3 sm:grid-cols-3">
               <OwnershipStat
-                label="Your contribution"
-                value={`$${formatDecimal(ownership.userPositionDisplay, { maxFractionDigits: 2 })}`}
-                sublabel={`${userPct.toFixed(1)}% of vault · ${supplySymbol}`}
+                label={m.contribution}
+                value={formatMoney(locale, ownership.userPositionDisplay)}
+                sublabel={`${userPct.toFixed(1)}% · ${supplySymbol}`}
                 accent="emerald"
               />
               <OwnershipStat
-                label="Other depositors"
-                value={`$${formatDecimal(ownership.othersDisplay, { maxFractionDigits: 2 })}`}
+                label={m.others}
+                value={formatMoney(locale, ownership.othersDisplay)}
                 sublabel={
                   ownership.isSoleDepositor
-                    ? 'You are the only depositor so far'
-                    : `${othersPct.toFixed(1)}% of vault · pooled from others`
+                    ? m.only
+                    : `${othersPct.toFixed(1)}% · ${supplySymbol}`
                 }
               />
               <OwnershipStat
-                label="Total vault TVL"
-                value={formatCompactCurrency(tvl)}
-                sublabel="All assets managed by this vault"
+                label={m.tvl}
+                value={formatCompactCurrency(tvl, intlLocales[locale])}
+                sublabel={m.managed}
               />
             </div>
           </>

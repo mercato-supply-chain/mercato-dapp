@@ -8,6 +8,8 @@ type DashboardStatTileProps = {
   iconClassName?: string
   highlight?: boolean
   footer?: string
+  inline?: boolean
+  compact?: boolean
 }
 
 export function DashboardStatTile({
@@ -17,26 +19,24 @@ export function DashboardStatTile({
   iconClassName,
   highlight,
   footer,
+  inline,
+  compact,
 }: DashboardStatTileProps) {
   return (
-    <div
-      className={cn(
-        'flex min-h-[7.5rem] min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5',
-        highlight && 'border-amber-300/50 bg-amber-50/40 dark:border-amber-800/40 dark:bg-amber-950/20',
-      )}
-    >
-      <div className="mb-2 flex items-start justify-between gap-2 sm:mb-3">
-        <p className="min-w-0 truncate text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
-          {label}
-        </p>
-        <Icon className={cn('h-4 w-4 shrink-0 opacity-70', iconClassName)} aria-hidden />
+    <div className={cn('flex min-w-0 flex-col [overflow-wrap:anywhere]',
+      compact && 'max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:justify-between',
+      !inline && 'rounded-2xl bg-mist p-4 dark:bg-muted sm:p-5',
+    )}>
+      <div className={cn("mb-2 flex items-start justify-between gap-1 text-sm font-medium text-muted-foreground", compact && "max-sm:mb-0")}>
+        <p>{label}</p>
+        <Icon className={cn('mt-0.5 hidden size-4 shrink-0 text-primary md:block', iconClassName)} aria-hidden />
       </div>
-      <p className="min-w-0 truncate font-display text-2xl font-normal tabular-nums tracking-tight text-foreground sm:text-3xl">
+      <p className={cn('text-2xl font-semibold tabular-nums leading-tight tracking-tight text-pine dark:text-white sm:text-3xl',
+        highlight && 'text-amber-800 dark:text-amber-300',
+      )}>
         {value}
       </p>
-      {footer && (
-        <p className="mt-auto min-w-0 truncate pt-1.5 text-xs text-muted-foreground">{footer}</p>
-      )}
+      {footer && <p className="mt-1.5 w-full text-xs text-muted-foreground">{footer}</p>}
     </div>
   )
 }

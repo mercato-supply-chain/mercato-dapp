@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import type { Deal, Reputation } from '@/lib/types'
 import { formatCurrency, formatUSDC } from '@/lib/format'
-import { formatDate } from '@/lib/date-utils'
+import { formatLocalizedDate } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 
 interface DealDetailSidebarProps {
@@ -25,7 +25,7 @@ interface DealDetailSidebarProps {
 }
 
 export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealDetailSidebarProps) {
-  const { t, messages } = useI18n()
+  const { t, messages, locale } = useI18n()
 
   const stakeholders = [
     {
@@ -37,7 +37,7 @@ export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealD
       stakeAmount: deal.pymeStakeAmount,
     },
     {
-      icon: <TrendingUp className="h-4 w-4 text-success" aria-hidden />,
+      icon: <TrendingUp className="h-4 w-4 text-primary" aria-hidden />,
       bg: 'bg-success/10',
       label: t('dealDetail.labelInvestor'),
       name: deal.investorName ?? t('dealDetail.awaitingFundingName'),
@@ -56,11 +56,11 @@ export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealD
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
       {isFundingOpen && deal.yieldAPR != null && (
         <Card className="border-success/30 bg-success/5">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base text-success">
+            <CardTitle className="flex items-center gap-2 text-base text-primary">
               <TrendingUp className="h-4 w-4" aria-hidden />
               {t('dealDetail.investorReturn')}
             </CardTitle>
@@ -77,7 +77,7 @@ export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealD
                   apr: deal.yieldAPR.toFixed(2),
                 })}
               </p>
-              <p className="font-semibold tabular-nums text-success">
+              <p className="font-semibold tabular-nums text-primary">
                 +
                 {formatUSDC(deal.priceUSDC * (deal.yieldAPR / 100))}
               </p>
@@ -97,8 +97,6 @@ export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealD
           </CardContent>
         </Card>
       )}
-
-      <ReputationSummaryCard reputation={pymeReputation} />
 
       <Card>
         <CardHeader className="pb-3">
@@ -136,6 +134,8 @@ export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealD
         </CardContent>
       </Card>
 
+      <ReputationSummaryCard reputation={pymeReputation} />
+
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -148,13 +148,13 @@ export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealD
             <li className="relative">
               <span className="absolute -left-[21px] flex h-4 w-4 items-center justify-center rounded-full bg-foreground ring-2 ring-background" />
               <p className="text-sm font-medium">{t('dealDetail.dealCreated')}</p>
-              <p className="text-xs text-muted-foreground">{formatDate(deal.createdAt)}</p>
+              <p className="text-xs text-muted-foreground">{formatLocalizedDate(deal.createdAt, locale)}</p>
             </li>
             {deal.fundedAt ? (
               <li className="relative">
                 <span className="absolute -left-[21px] flex h-4 w-4 items-center justify-center rounded-full bg-success ring-2 ring-background" />
                 <p className="text-sm font-medium">{t('dealDetail.funded')}</p>
-                <p className="text-xs text-muted-foreground">{formatDate(deal.fundedAt)}</p>
+                <p className="text-xs text-muted-foreground">{formatLocalizedDate(deal.fundedAt, locale)}</p>
               </li>
             ) : (
               <li className="relative">
@@ -166,7 +166,7 @@ export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealD
               <li className="relative">
                 <span className="absolute -left-[21px] flex h-4 w-4 items-center justify-center rounded-full bg-success ring-2 ring-background" />
                 <p className="text-sm font-medium">{t('dealDetail.completed')}</p>
-                <p className="text-xs text-muted-foreground">{formatDate(deal.completedAt)}</p>
+                <p className="text-xs text-muted-foreground">{formatLocalizedDate(deal.completedAt, locale)}</p>
               </li>
             ) : (
               <li className="relative">
@@ -190,7 +190,7 @@ export function DealDetailSidebar({ deal, isFundingOpen, pymeReputation }: DealD
         <CardContent className="space-y-2.5">
           {(messages.dealDetail.escrowTrustPoints as string[]).map((point) => (
             <div key={point} className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
               <p className="text-xs text-muted-foreground">{point}</p>
             </div>
           ))}

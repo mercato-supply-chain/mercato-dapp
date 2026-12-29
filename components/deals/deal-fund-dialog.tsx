@@ -30,7 +30,6 @@ import {
   platformFeeAmount,
   PLATFORM_FEE_PERCENT,
 } from '@/lib/deals/fees'
-import { formatDate } from '@/lib/date-utils'
 import { formatPercent, formatUSDC } from '@/lib/format'
 import {
   buildCapacityState,
@@ -40,6 +39,7 @@ import {
 } from '@/lib/rwa'
 import type { RwaContributionPreview } from '@/lib/rwa'
 import type { Deal } from '@/lib/types'
+import { formatLocalizedDate, intlLocales } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 
 const TOTAL_STEPS = 3
@@ -70,7 +70,7 @@ export function DealFundDialog({
   trigger,
   triggerSize = 'lg',
 }: DealFundDialogProps) {
-  const { t, messages } = useI18n()
+  const { t, messages, locale } = useI18n()
   const { balances, refreshBalance, provider } = useWallet()
   const { refreshBalances } = useDefindex()
   const refreshBalanceRef = React.useRef(refreshBalance)
@@ -174,7 +174,7 @@ export function DealFundDialog({
   const defaultTrigger = (
     <Button size={triggerSize} className="gap-2 shadow-sm">
       <Wallet className="h-5 w-5" aria-hidden />
-      {t('deals.fundThisDeal')} · {formatUSDC(defaultFundingTotal)}
+      {t('deals.fundThisDeal')} · {formatUSDC(defaultFundingTotal, intlLocales[locale])}
     </Button>
   )
 
@@ -201,11 +201,11 @@ export function DealFundDialog({
   const moneyBreakdown = (
     <>
       <DealFactRow label={t('dealDetail.contributionPrincipal')}>
-        <span className="tabular-nums">{formatUSDC(displayPrincipal)}</span>
+        <span className="tabular-nums">{formatUSDC(displayPrincipal, intlLocales[locale])}</span>
       </DealFactRow>
       <DealFactRow label={t('dealDetail.supplierReceives')}>
         <span className="tabular-nums text-muted-foreground text-xs">
-          {t('dealDetail.supplierReceivesNote', { amount: formatUSDC(fullPrincipal) })}
+          {t('dealDetail.supplierReceivesNote', { amount: formatUSDC(fullPrincipal, intlLocales[locale]) })}
         </span>
       </DealFactRow>
       <DealFactRow
@@ -213,10 +213,10 @@ export function DealFundDialog({
           percent: PLATFORM_FEE_PERCENT,
         })}
       >
-        <span className="tabular-nums">{formatUSDC(displayFeeAmount)}</span>
+        <span className="tabular-nums">{formatUSDC(displayFeeAmount, intlLocales[locale])}</span>
       </DealFactRow>
       <DealFactRow label={t('dealDetail.youPayTotal')}>
-        <span className="font-semibold tabular-nums">{formatUSDC(displayFundingTotal)}</span>
+        <span className="font-semibold tabular-nums">{formatUSDC(displayFundingTotal, intlLocales[locale])}</span>
       </DealFactRow>
       <DealFactRow label={t('dealDetail.investorRate')}>
         <span className="text-success tabular-nums">
@@ -230,12 +230,12 @@ export function DealFundDialog({
       </DealFactRow>
       <DealFactRow label={t('dealDetail.fundWizardEstimatedProfit')}>
         <span className="text-success tabular-nums">
-          {formatUSDC(profit)} (
+          {formatUSDC(profit, intlLocales[locale])} (
           {formatPercent(rate, { minFractionDigits: 2, maxFractionDigits: 2 })})
         </span>
       </DealFactRow>
       <DealFactRow label={t('dealDetail.fundWizardTotalReturn')}>
-        <span className="tabular-nums">{formatUSDC(total)}</span>
+        <span className="tabular-nums">{formatUSDC(total, intlLocales[locale])}</span>
       </DealFactRow>
       {preview && (
         <DealFactRow label={t('dealDetail.yourShareOfDeal')}>
@@ -254,7 +254,7 @@ export function DealFundDialog({
     if (inputValidation.error === 'invalid_format') return t('dealDetail.contributionAmountInvalidFormat')
     if (inputValidation.error === 'too_many_decimals') return t('dealDetail.contributionAmountTooManyDecimals')
     if (businessError === 'below_minimum') return t('dealDetail.contributionAmountBelowMinimum')
-    if (businessError === 'exceeds_capacity') return t('dealDetail.contributionAmountExceedsCapacity', { remaining: formatUSDC(capacity.remainingCapacity) })
+    if (businessError === 'exceeds_capacity') return t('dealDetail.contributionAmountExceedsCapacity', { remaining: formatUSDC(capacity.remainingCapacity, intlLocales[locale]) })
     if (businessError === 'exceeds_balance') return t('dealDetail.contributionAmountExceedsBalance')
     return null
   })()
@@ -262,7 +262,7 @@ export function DealFundDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : <DialogTrigger asChild>{defaultTrigger}</DialogTrigger>}
-      <DialogContent className="flex max-h-[min(90vh,720px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className="finance-workspace flex max-h-[min(90dvh,720px)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-lg sm:rounded-2xl">
         <DialogHeader className="shrink-0 space-y-4 border-b px-6 py-4">
           <div>
             <DialogTitle>{t('dealDetail.fundDialogTitle')}</DialogTitle>
@@ -289,7 +289,7 @@ export function DealFundDialog({
           {step === 1 && (
             <div className="space-y-4">
               <div className="rounded-lg border border-border bg-muted/30 p-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="text-sm font-semibold text-muted-foreground">
                   {t('dealDetail.fundWizardProduct')}
                 </p>
                 <p className="mt-1 text-lg font-semibold leading-snug">{deal.productName}</p>
@@ -304,7 +304,7 @@ export function DealFundDialog({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">{t('dealDetail.fundingProgress')}</span>
                     <span className="font-medium tabular-nums">
-                      {formatUSDC(confirmedPrincipal)} / {formatUSDC(fullPrincipal)}
+                      {formatUSDC(confirmedPrincipal, intlLocales[locale])} / {formatUSDC(fullPrincipal, intlLocales[locale])}
                     </span>
                   </div>
                   <Progress
@@ -313,7 +313,7 @@ export function DealFundDialog({
                     aria-label={t('dealDetail.fundingProgressAriaLabel')}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {t('dealDetail.remainingCapacity', { amount: formatUSDC(capacity.remainingCapacity) })}
+                    {t('dealDetail.remainingCapacity', { amount: formatUSDC(capacity.remainingCapacity, intlLocales[locale]) })}
                   </p>
                 </div>
               )}
@@ -328,7 +328,7 @@ export function DealFundDialog({
                     id="contribution-amount"
                     type="text"
                     inputMode="decimal"
-                    placeholder={formatUSDC(capacity.remainingCapacity)}
+                    placeholder={formatUSDC(capacity.remainingCapacity, intlLocales[locale])}
                     value={amountInput}
                     onChange={(e) => {
                       setAmountInput(e.target.value)
@@ -352,7 +352,7 @@ export function DealFundDialog({
                 ) : (
                   <p id="contribution-amount-hint" className="text-xs text-muted-foreground">
                     {t('dealDetail.contributionAmountHint', {
-                      max: formatUSDC(capacity.remainingCapacity),
+                      max: formatUSDC(capacity.remainingCapacity, intlLocales[locale]),
                     })}
                   </p>
                 )}
@@ -362,7 +362,7 @@ export function DealFundDialog({
                 {moneyBreakdown}
                 <DealFactRow label={t('common.quantity')}>
                   <span className="tabular-nums">
-                    {deal.quantity.toLocaleString()} {t('dealDetail.units')}
+                    {deal.quantity.toLocaleString(intlLocales[locale])} {t('dealDetail.units')}
                   </span>
                 </DealFactRow>
                 {categoryLabel && (
@@ -372,14 +372,14 @@ export function DealFundDialog({
                 <DealFactRow label={t('dealDetail.fundWizardSupplier')}>{deal.supplier}</DealFactRow>
                 {deal.fundingExpiresAt && (
                   <DealFactRow label={t('dealDetail.fundingDeadlineLabel')}>
-                    {formatDate(deal.fundingExpiresAt)}
+                    {formatLocalizedDate(deal.fundingExpiresAt, locale)}
                   </DealFactRow>
                 )}
               </div>
 
               {/* Partial funding notice: supplier is paid only when target is reached */}
               {preview && !preview.fillsTarget && (
-                <div className="flex items-start gap-2 rounded-lg border border-blue-200/80 bg-blue-50 px-3 py-3 text-sm text-blue-900 dark:border-blue-800/50 dark:bg-blue-950/20 dark:text-blue-200">
+                <div className="flex items-start gap-2 rounded-xl bg-mist p-4 text-sm text-pine dark:bg-muted dark:text-foreground">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                   <p>{t('dealDetail.partialFundingNotice')}</p>
                 </div>
@@ -424,11 +424,11 @@ export function DealFundDialog({
                   <div className="rounded-lg border border-border bg-muted/30 p-4">
                     <p className="text-sm font-medium">{t('dealDetail.fundWizardWalletBalance')}</p>
                     <p className="mt-1 text-2xl font-bold tabular-nums">
-                      {formatUSDC(walletUsdcBalance)}
+                      {formatUSDC(walletUsdcBalance, intlLocales[locale])}
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {t('dealDetail.fundWizardRequired', {
-                        amount: formatUSDC(effectiveFundingTotal),
+                        amount: formatUSDC(effectiveFundingTotal, intlLocales[locale]),
                       })}
                     </p>
                   </div>
@@ -443,7 +443,7 @@ export function DealFundDialog({
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                       <p>
                         {t('dealDetail.fundWizardInsufficientFunds', {
-                          amount: formatUSDC(effectiveFundingTotal),
+                          amount: formatUSDC(effectiveFundingTotal, intlLocales[locale]),
                         })}
                       </p>
                     </div>

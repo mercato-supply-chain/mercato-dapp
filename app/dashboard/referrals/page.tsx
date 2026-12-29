@@ -102,11 +102,11 @@ export default async function ReferralsPage({ searchParams }: { searchParams?: S
   const baseQuery = baseQueryParts.join('&')
 
   return (
-    <div className="container mx-auto space-y-8 px-4 py-8">
+    <div className="workspace-page space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">{m.referrals.page.title}</h1>
-        <p className="mt-1 text-muted-foreground">{m.referrals.page.description}</p>
-        <p className="mt-2 text-xs text-muted-foreground">{m.referrals.page.privacyNote}</p>
+        <h1 className="market-heading">{m.referrals.page.title}</h1>
+        <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">{m.referrals.page.description}</p>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{m.referrals.page.privacyNote}</p>
       </div>
 
       <ReferralFiltersForm
@@ -121,7 +121,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams?: S
         }}
       />
 
-      <ReferralSummaryCards summary={data.summary} labels={m.referrals.summary} />
+      <ReferralSummaryCards locale={locale} summary={data.summary} labels={m.referrals.summary} />
 
       <ReferralNetworkBreakdownTables
         network={data.network}
@@ -138,14 +138,19 @@ export default async function ReferralsPage({ searchParams }: { searchParams?: S
         pageSize={pageSize}
         baseQuery={baseQuery}
         labels={{
+          previous: m.supplierActivity.prevPage,
+          next: m.supplierActivity.nextPage,
           ...m.referrals.invitations,
           statusLabels: m.referrals.invitationStatus as Record<string, string>,
         }}
       />
 
       <ReferredPymesTable
+        locale={locale}
         rows={data.referredPymes.rows}
         labels={{
+          previous: m.supplierActivity.prevPage,
+          next: m.supplierActivity.nextPage,
           ...m.referrals.referredPymes,
           statusLabels,
         }}
@@ -159,6 +164,8 @@ export default async function ReferralsPage({ searchParams }: { searchParams?: S
         locale={locale}
         items={data.activity.rows}
         labels={{
+          previous: m.supplierActivity.prevPage,
+          next: m.supplierActivity.nextPage,
           title: m.referrals.activity.title,
           empty: m.referrals.activity.empty,
           openedTimes: m.referrals.activity.openedTimes,

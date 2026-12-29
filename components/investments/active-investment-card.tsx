@@ -48,12 +48,12 @@ export function ActiveInvestmentCard({ deal, statusLabel, labels }: ActiveInvest
   const progressPct = Math.round(percent * 100)
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-card via-card to-emerald-50/30 shadow-sm dark:to-emerald-950/10">
+    <article className="overflow-hidden rounded-2xl border bg-card [overflow-wrap:anywhere]">
       <div className="border-b border-border/60 px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15">
-              <Package className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+              <Package className="h-5 w-5 text-primary" aria-hidden />
             </div>
             <div>
               <h3 className="text-lg font-semibold leading-snug">{deal.displayTitle}</h3>
@@ -108,7 +108,7 @@ export function ActiveInvestmentCard({ deal, statusLabel, labels }: ActiveInvest
           </div>
           <div className="relative h-2 overflow-hidden rounded-full bg-muted">
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
+              className="absolute inset-y-0 left-0 rounded-full bg-primary"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -136,7 +136,7 @@ export function ActiveInvestmentCard({ deal, statusLabel, labels }: ActiveInvest
         ) : (
           <span />
         )}
-        <Button asChild size="sm" className="rounded-full bg-emerald-600 hover:bg-emerald-700">
+        <Button asChild size="sm" className="rounded-full bg-primary hover:bg-primary/90">
           <Link href={`/deals/${deal.id}`}>
             {labels.viewDeal}
             <ArrowRight className="ml-2 h-3.5 w-3.5" />
@@ -165,7 +165,7 @@ function MetricCell({
         accent && 'border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20',
       )}
     >
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p
         className={cn(
           'mt-1 text-xl font-semibold tabular-nums',

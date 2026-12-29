@@ -6,22 +6,24 @@ import { InvestorsList, type Investor } from './investors-list'
 export async function InvestorsData() {
   const supabase = await createClient()
 
-  const { data: profiles } = await supabase
+  const { data: profiles, error: profilesError } = await supabase
     .from('profiles')
-    .select('id, company_name, full_name, contact_name, bio, email, country, sector, verified')
+    .select('id, company_name, full_name, contact_name, bio, country, sector, verified')
     .eq('user_type', 'investor')
     .order('company_name')
 
+  if (profilesError) throw profilesError
   const ids = (profiles ?? []).map((p) => p.id)
 
-  const { data: dealRows } =
+  const { data: dealRows, error: dealsError } =
     ids.length > 0
       ? await supabase
           .from('deals')
           .select('investor_id, amount, status')
           .in('investor_id', ids)
-      : { data: [] as { investor_id: string; amount: number; status: string }[] }
+      : { error: null, data: [] as { investor_id: string; amount: number; status: string }[] }
 
+  if (dealsError) throw dealsError
   const stats: Record<string, { count: number; active: number; completed: number; total: number }> = {}
   for (const row of dealRows ?? []) {
     if (!row.investor_id) continue
@@ -41,7 +43,6 @@ export async function InvestorsData() {
         full_name: p.full_name,
         contact_name: p.contact_name,
         bio: p.bio,
-        email: p.email,
         country: p.country,
         sector: p.sector,
         verified: p.verified ?? false,

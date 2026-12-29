@@ -1,10 +1,7 @@
-import { Suspense } from 'react'
-import { Navigation } from '@/components/navigation'
+import { DirectoryPage } from '@/components/directory/directory-page'
 import { JsonLd } from '@/components/seo/json-ld'
 import { languageAlternates } from '@/lib/i18n/config'
-import { getServerDictionary, tr } from '@/lib/i18n/server'
 import { InvestorsData } from './investors-data'
-import { InvestorsSkeleton } from './investors-skeleton'
 
 export async function generateMetadata() {
   return {
@@ -36,26 +33,13 @@ const breadcrumbSchema = {
   ]
 }
 
-export default async function InvestorsPage() {
-  const messages = await getServerDictionary()
-
+export default function InvestorsPage() {
   return (
     <>
       <JsonLd data={breadcrumbSchema} />
-      <div className="flex min-h-screen flex-col">
-        <Navigation />
-        <main id="main" tabIndex={-1} className="container mx-auto max-w-7xl px-4 py-8">
-          <div className="mb-8">
-            <h1 className="mb-2 text-3xl font-bold tracking-tight">
-              {tr(messages, 'investorsPage.title')}
-            </h1>
-            <p className="text-muted-foreground">{tr(messages, 'investorsPage.subtitle')}</p>
-          </div>
-          <Suspense fallback={<InvestorsSkeleton />}>
-            <InvestorsData />
-          </Suspense>
-        </main>
-      </div>
+      <DirectoryPage kind="investors">
+        <InvestorsData />
+      </DirectoryPage>
     </>
   )
 }

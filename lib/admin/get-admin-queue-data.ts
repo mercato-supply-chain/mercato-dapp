@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getServerDictionary, tr } from '@/lib/i18n/server'
 import type {
@@ -67,7 +68,7 @@ function investorName(
   return investor?.full_name || investor?.company_name || investor?.contact_name || null
 }
 
-export async function getAdminQueueData(
+export const getAdminQueueData = cache(async function getAdminQueueData(
   supabase: SupabaseClient,
   filters: AdminQueueFilters = {},
 ): Promise<AdminQueueData> {
@@ -109,10 +110,14 @@ export async function getAdminQueueData(
     }
   }
 
-  const [{ data: createRows }, { data: releaseRows }] = await Promise.all([
+  const [{ data: createRows, error: createError }, { data: releaseRows, error: releaseError }] = await Promise.all([
     createQuery,
     releaseQuery,
   ])
+
+  if (createError || releaseError) {
+    throw new Error('Unable to load the repayment queues')
+  }
 
   const createList = (createRows ?? []) as DealRow[]
   const releaseList = (releaseRows ?? []) as DealRow[]
@@ -345,4 +350,4 @@ export async function getAdminQueueData(
     companyFilter,
     sortOrder,
   }
-}
+})

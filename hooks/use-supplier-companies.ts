@@ -180,7 +180,6 @@ export function useSupplierCompanies() {
   return {
     isLoading,
     isSavingBio,
-    user,
     companies,
     selectedCompanyId,
     setSelectedCompanyId,

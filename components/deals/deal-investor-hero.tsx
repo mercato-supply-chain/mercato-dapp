@@ -3,11 +3,10 @@
 import type { ReactNode } from 'react'
 import { Clock, Lock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { computeInvestorReturns } from '@/lib/deals/investor-metrics'
-import { investorFundingTotal } from '@/lib/deals/fees'
-import { formatUSDC } from '@/lib/format'
+import { DealTerms } from './deal-terms'
 import type { Deal, Reputation } from '@/lib/types'
 import { DealPartyTrust } from '@/components/deals/deal-party-trust'
+import { intlLocales } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 
 export interface DealInvestorHeroProps {
@@ -42,14 +41,10 @@ export function DealInvestorHero({
   reputationsLoading,
   actions,
 }: DealInvestorHeroProps) {
-  const { t } = useI18n()
-  const rate = deal.yieldAPR ?? 0
-  const fundingTotal =
-    deal.investorFundingTotal || investorFundingTotal(deal.priceUSDC)
-  const { total } = computeInvestorReturns(deal.priceUSDC, rate, deal.term)
+  const { t, locale } = useI18n()
 
   return (
-    <section className="mb-8 rounded-2xl border border-border bg-card p-6 shadow-sm md:p-8">
+    <section className="mb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Badge variant="secondary" className="bg-emerald-600/10 text-emerald-800 dark:text-emerald-300">
           {t('dealDetail.investorHeroBadge')}
@@ -57,17 +52,24 @@ export function DealInvestorHero({
         {isFundingOpen && fundingRemainingMs != null && fundingRemainingMs > 0 && (
           <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
             <Clock className="h-4 w-4" aria-hidden />
-            {t('dealDetail.fundingClosesIn', {
-              time: formatFundingRemaining(fundingRemainingMs, t),
-            })}
+            {formatFundingRemaining(fundingRemainingMs, t)}
           </span>
         )}
       </div>
 
-      <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">{deal.productName}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {t('dealDetail.investorHeroQty', { qty: deal.quantity.toLocaleString() })}
+      <h1 className="market-heading mt-4 [overflow-wrap:anywhere]">{deal.productName}</h1>
+      <p className="mt-3 text-base text-muted-foreground">
+        {t('dealDetail.investorHeroQty', { qty: deal.quantity.toLocaleString(intlLocales[locale]) })}
       </p>
+
+      <DealTerms deal={deal} showPayout />
+      <div className="mt-5 flex flex-col gap-5 border-b pb-7 lg:flex-row lg:items-center lg:justify-between">
+        <p className="flex max-w-xl items-start gap-2 text-sm leading-relaxed text-muted-foreground">
+          <Lock className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+          {t(deal.rwaOptedIn ? 'dealDetail.poolFundingHint' : 'dealDetail.investorTrustLineDirect')}
+        </p>
+        {actions && <div className="w-full shrink-0 space-y-2 lg:max-w-xs">{actions}</div>}
+      </div>
 
       <DealPartyTrust
         pymeName={deal.pymeName}
@@ -80,30 +82,6 @@ export function DealInvestorHero({
         supplierReputation={supplierReputation}
         supplierLoading={reputationsLoading}
       />
-
-      <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="text-3xl font-bold tabular-nums tracking-tight sm:text-4xl">
-            {formatUSDC(fundingTotal)}
-            <span className="mx-2 text-muted-foreground font-normal">→</span>
-            {formatUSDC(total)}
-          </p>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            {t('dealDetail.investorHeroMeta', {
-              apr: rate.toFixed(2),
-              days: deal.term,
-            })}
-          </p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {t('dealDetail.investorTrustLineDirect')}
-          </p>
-        </div>
-
-        {actions ? (
-          <div className="w-full shrink-0 space-y-2 lg:max-w-xs">{actions}</div>
-        ) : null}
-      </div>
     </section>
   )
 }

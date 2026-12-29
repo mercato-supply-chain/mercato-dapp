@@ -1,3 +1,4 @@
+import type { Locale } from '@/lib/i18n/config'
 import { SupplierActivityTable } from './activity-table'
 import { SupplierActivityPaginationControls } from './pagination-controls'
 import type { SupplierCommercialActivityItem } from '@/lib/suppliers/get-supplier-commercial-activity'
@@ -9,6 +10,7 @@ import type {
 } from '@/lib/suppliers/supplier-activity-labels'
 
 type ActivitySectionProps = {
+  locale: Locale
   sectionTitle: string
   items: SupplierCommercialActivityItem[]
   stateLabels: Record<SupplierCommercialState, string>
@@ -20,6 +22,7 @@ type ActivitySectionProps = {
 }
 
 export function SupplierActivitySection({
+  locale,
   sectionTitle,
   items,
   stateLabels,
@@ -31,8 +34,13 @@ export function SupplierActivitySection({
 }: ActivitySectionProps) {
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">{sectionTitle}</h2>
-      <SupplierActivityTable items={items} stateLabels={stateLabels} labels={tableLabels} />
+      <h2 className="workspace-heading">{sectionTitle}</h2>
+      <SupplierActivityTable
+        locale={locale}
+        items={items}
+        stateLabels={stateLabels}
+        labels={tableLabels}
+      />
       <SupplierActivityPaginationControls
         page={page}
         totalPages={totalPages}

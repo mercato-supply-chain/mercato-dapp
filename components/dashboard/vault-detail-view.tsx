@@ -1,5 +1,7 @@
 'use client'
 
+import { intlLocales, formatMoney } from '@/lib/i18n/format'
+import { useI18n } from '@/lib/i18n/provider'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ExternalLink, Layers, Waves } from 'lucide-react'
@@ -16,7 +18,6 @@ import {
   getPrimarySupplyAsset,
 } from '@/lib/defindex/vault-display'
 import { flattenStrategyRows, type FlatStrategyRow } from '@/lib/defindex/vault-strategies'
-import { formatCurrency, formatPercent } from '@/lib/format'
 import type { MercatoVaultMeta } from '@/hooks/useDefindex'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -60,11 +61,11 @@ export function VaultDetailView({
   onBack,
   initialTab = 'deposit',
 }: VaultDetailViewProps) {
+  const { t, locale, messages: { treasury: m } } = useI18n()
   const supply = getPrimarySupplyAsset(vaultMeta)
   const tvl = vaultMeta?.totals?.tvlDisplay ?? 0
   const apy = vaultMeta?.apy ?? 0
   const hasApy = Number.isFinite(apy) && apy > 0
-  const assetCount = vaultMeta?.assetRows?.length ?? vaultMeta?.assets?.length ?? 0
 
   const allStrategyRows = useMemo(
     () => flattenStrategyRows(vaultMeta?.assetRows ?? []),
@@ -75,18 +76,18 @@ export function VaultDetailView({
   const visibleRows = showAll ? allStrategyRows : allStrategyRows.slice(0, INITIAL_STRATEGY_LIMIT)
 
   return (
-    <div className="space-y-8 animate-mercato-slide-up-fade">
+    <div className="space-y-5">
       <button
         type="button"
         onClick={onBack}
         className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-card px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-emerald-500/30 hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-        Back to vaults
+        {m.backVault}
       </button>
 
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_min(100%,20rem)] xl:items-start xl:gap-8">
-        <div className="min-w-0 space-y-5 sm:space-y-6">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(23rem,40%)] xl:items-start xl:gap-x-8">
+        <div className="min-w-0 xl:col-start-1 xl:row-start-1">
           <header className="space-y-4">
             <div className="flex flex-wrap items-start gap-4">
               <TokenAvatar symbol={supply.symbol} size="xl" />
@@ -94,7 +95,7 @@ export function VaultDetailView({
                 {isLoadingVault && !vaultMeta ? (
                   <Skeleton className="h-10 w-72 max-w-full" />
                 ) : (
-                  <h2 className="line-clamp-2 font-display text-2xl font-normal tracking-tight sm:text-3xl md:text-4xl">
+                  <h2 className="workspace-heading break-words sm:text-3xl">
                     {vaultMeta?.name ?? 'Mercato Vault'}
                   </h2>
                 )}
@@ -114,7 +115,7 @@ export function VaultDetailView({
                     {vaultMeta.explorerContractUrl && (
                       <Button variant="outline" size="sm" className="h-8 rounded-lg" asChild>
                         <Link href={vaultMeta.explorerContractUrl} target="_blank" rel="noreferrer">
-                          Explorer
+                          {t('walletStatus.viewExplorer')}
                           <ExternalLink className="ml-1.5 h-3 w-3" aria-hidden />
                         </Link>
                       </Button>
@@ -124,105 +125,8 @@ export function VaultDetailView({
               </div>
             </div>
           </header>
-
-          {vaultInfoError && (
-            <div className="rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {vaultInfoError}
-            </div>
-          )}
-
-          {isLoadingVault && !vaultMeta ? (
-            <div className="grid grid-cols-2 gap-3">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-28 rounded-2xl" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <DashboardStatTile
-                label="TVL"
-                value={formatCompactCurrency(tvl)}
-                icon={Landmark}
-                iconClassName="text-emerald-600 dark:text-emerald-400"
-              />
-              <DashboardStatTile
-                label="APY"
-                value={hasApy ? formatPercent(apy, { maxFractionDigits: 2 }) : '—'}
-                icon={TrendingUp}
-                iconClassName="text-emerald-600 dark:text-emerald-400"
-              />
-              <DashboardStatTile
-                label="Supply asset"
-                value={supply.symbol}
-                icon={Activity}
-                footer={supply.name}
-              />
-              <DashboardStatTile label="Created by" value="Mercato" icon={User} />
-            </div>
-          )}
-
-          <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5 md:p-6">
-            <VaultSectionHeader title="Vault description" />
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {assetCount > 0
-                ? `Vault with ${assetCount} underlying asset${assetCount === 1 ? '' : 's'}. Deposit ${supply.symbol} to earn yield through DeFindex strategies on Stellar.`
-                : `Deposit ${supply.symbol} to earn yield through DeFindex strategies on Stellar.`}
-            </p>
-          </section>
-
-          <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5 md:p-6">
-            <VaultSectionHeader
-              title="Liquidity"
-              icon={Waves}
-              description="Liquidity depends on underlying strategies and vault rules. Withdrawals may be subject to strategy capacity and idle cash in the vault."
-            />
-            {vaultMeta?.totals && vaultMeta.totals.tvlDisplay > 0 && (
-              <div className="mt-4 flex flex-wrap gap-3">
-                <LiquidityPill label="Idle" value={formatCurrency(vaultMeta.totals.idleDisplay)} />
-                <LiquidityPill
-                  label="Invested"
-                  value={formatCurrency(vaultMeta.totals.investedDisplay)}
-                />
-              </div>
-            )}
-          </section>
-
-          <section>
-            <VaultSectionHeader
-              title="Strategy allocations"
-              icon={Layers}
-              description="Amounts deployed per strategy contract."
-            />
-
-            {isLoadingVault && !vaultMeta?.assetRows?.length ? (
-              <Skeleton className="h-36 w-full rounded-2xl" />
-            ) : !vaultMeta?.assetRows?.length ? (
-              <p className="rounded-2xl border border-dashed border-border/70 p-8 text-center text-sm text-muted-foreground">
-                No strategy data available yet.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {visibleRows.map((row) => (
-                  <StrategyCard key={`${row.asset.address}-${row.strategy.address}`} row={row} />
-                ))}
-                {hasMore && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full rounded-xl"
-                    onClick={() => setShowAll((prev) => !prev)}
-                  >
-                    {showAll
-                      ? 'Show fewer'
-                      : `Show all ${allStrategyRows.length} strategies`}
-                  </Button>
-                )}
-              </div>
-            )}
-          </section>
         </div>
-
-        <div className="min-w-0 xl:sticky xl:top-6">
+        <div className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:sticky xl:top-24">
           <MercatoVaultActions
             vaultMeta={vaultMeta}
             walletBalance={walletBalance}
@@ -239,32 +143,127 @@ export function VaultDetailView({
             variant="panel"
           />
         </div>
+        <div className="min-w-0 space-y-5 sm:space-y-6 xl:col-start-1 xl:row-start-2">
+          {vaultInfoError && (
+            <div className="rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {vaultInfoError}
+            </div>
+          )}
+
+          {isLoadingVault && !vaultMeta ? (
+            <div className="grid grid-cols-2 gap-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-28 rounded-2xl" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <DashboardStatTile
+                label={m.tvl}
+                value={formatCompactCurrency(tvl, intlLocales[locale])}
+                icon={Landmark}
+                iconClassName="text-emerald-600 dark:text-emerald-400"
+              />
+              <DashboardStatTile
+                label={m.apy}
+                value={hasApy ? apy.toLocaleString(intlLocales[locale], { maximumFractionDigits: 2 }) + '%' : '—'}
+                icon={TrendingUp}
+                iconClassName="text-emerald-600 dark:text-emerald-400"
+              />
+              <DashboardStatTile
+                label={m.asset}
+                value={supply.symbol}
+                icon={Activity}
+                footer={supply.name}
+              />
+              <DashboardStatTile label={m.creator} value="Mercato" icon={User} />
+            </div>
+          )}
+
+          <section className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 md:p-6">
+            <VaultSectionHeader title={m.about} />
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t('treasury.strategyBody', { symbol: supply.symbol })}
+            </p>
+          </section>
+
+          <section className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 md:p-6">
+            <VaultSectionHeader
+              title={m.liquidity}
+              icon={Waves}
+              description={m.liquidBody}
+            />
+            {vaultMeta?.totals && vaultMeta.totals.tvlDisplay > 0 && (
+              <div className="mt-4 flex flex-wrap gap-3">
+                <LiquidityPill label={m.idle} value={formatMoney(locale, vaultMeta.totals.idleDisplay)} />
+                <LiquidityPill
+                  label={m.invested}
+                  value={formatMoney(locale, vaultMeta.totals.investedDisplay)}
+                />
+              </div>
+            )}
+          </section>
+
+          <section>
+            <VaultSectionHeader
+              title={m.allocations}
+              icon={Layers}
+            />
+
+            {isLoadingVault && !vaultMeta?.assetRows?.length ? (
+              <Skeleton className="h-36 w-full rounded-2xl" />
+            ) : !vaultMeta?.assetRows?.length ? (
+              <p className="rounded-2xl border border-dashed border-border/70 p-8 text-center text-sm text-muted-foreground">
+                {m.noStrategies}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {visibleRows.map((row) => (
+                  <StrategyCard key={`${row.asset.address}-${row.strategy.address}`} row={row} />
+                ))}
+                {hasMore && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full rounded-xl"
+                    onClick={() => setShowAll((prev) => !prev)}
+                  >
+                    {showAll ? m.less : `${m.more} (${allStrategyRows.length})`}
+                  </Button>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+
+
       </div>
     </div>
   )
 }
 
 function StrategyCard({ row }: { row: FlatStrategyRow }) {
+  const { locale, messages: { treasury: m } } = useI18n()
   const { asset, strategy } = row
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-shadow hover:shadow-md">
+    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <div className="flex min-w-0 flex-col gap-3 border-b border-border/50 bg-muted/20 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-4">
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{strategy.name}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Asset · {asset.symbol}
+            {m.asset} · {asset.symbol}
           </p>
         </div>
         <div className="shrink-0 sm:text-right">
-          <p className="font-display text-lg tabular-nums tracking-tight sm:text-xl">
-            {formatCompactCurrency(strategy.allocatedDisplay)}
+          <p className="text-lg font-semibold tabular-nums tracking-tight sm:text-xl">
+            {formatCompactCurrency(strategy.allocatedDisplay, intlLocales[locale])}
           </p>
           {strategy.paused && (
             <Badge
               variant="secondary"
               className="mt-1 bg-amber-500/15 text-amber-800 dark:text-amber-200"
             >
-              Paused
+              {m.paused}
             </Badge>
           )}
         </div>
@@ -279,10 +278,10 @@ function StrategyCard({ row }: { row: FlatStrategyRow }) {
 function LiquidityPill({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-[7.5rem] flex-1 rounded-xl border border-border/60 bg-muted/30 px-3 py-2 sm:flex-none">
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+      <p className="text-xs font-medium text-muted-foreground">
         {label}
       </p>
-      <p className="mt-0.5 truncate text-sm font-semibold tabular-nums">{value}</p>
+      <p className="mt-0.5 break-words text-sm font-semibold tabular-nums">{value}</p>
     </div>
   )
 }

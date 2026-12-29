@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { SupplierLogo } from '@/components/suppliers/supplier-logo'
 
 type DashboardSupplierFilterProps = {
+  basePath?: '/dashboard' | '/dashboard/deals'
   companies: { id: string; company_name: string | null; logo_url?: string | null }[]
   activeCompanyId: string | null
   labels: {
@@ -13,6 +14,7 @@ type DashboardSupplierFilterProps = {
 }
 
 export function DashboardSupplierFilter({
+  basePath = '/dashboard',
   companies,
   activeCompanyId,
   labels,
@@ -24,7 +26,7 @@ export function DashboardSupplierFilter({
       <span className="text-sm font-medium text-muted-foreground">{labels.company}</span>
       <div className="flex flex-wrap gap-2">
         <Button asChild variant={!activeCompanyId ? 'default' : 'outline'} size="sm" className="rounded-full">
-          <Link href="/dashboard">{labels.allCompanies}</Link>
+          <Link href={basePath}>{labels.allCompanies}</Link>
         </Button>
         {companies.map((c) => (
           <Button
@@ -32,9 +34,9 @@ export function DashboardSupplierFilter({
             asChild
             variant={activeCompanyId === c.id ? 'default' : 'outline'}
             size="sm"
-            className="rounded-full"
+            className="h-auto min-h-8 whitespace-normal rounded-full [overflow-wrap:anywhere]"
           >
-            <Link href={`/dashboard?company=${c.id}`} className="flex items-center gap-2">
+            <Link href={`${basePath}?company=${c.id}`} className="flex items-center gap-2">
               <SupplierLogo
                 logoUrl={c.logo_url ?? null}
                 companyName={c.company_name || labels.unnamedCompany}

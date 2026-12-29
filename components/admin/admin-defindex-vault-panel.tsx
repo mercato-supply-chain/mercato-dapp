@@ -59,17 +59,17 @@ export function AdminDefindexVaultPanel({ configuredVaultAddress }: Props) {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2">
-            <Landmark className="h-5 w-5 text-violet-500" aria-hidden />
+            <Landmark className="h-5 w-5 text-primary" aria-hidden />
             Mercato DeFindex Vault
           </CardTitle>
           <CardDescription>
             The shared yield vault that MERCATO investors deposit into. Only one vault address
-            is configured at a time via the <code className="text-xs">NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS</code> env var.
+            is configured at a time via the <code className="break-all text-xs">NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS</code> env var.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {hasVaultEnv ? (
-            <div className="flex flex-wrap items-start gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+            <div className="flex flex-wrap items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Vault configured</p>
@@ -78,14 +78,14 @@ export function AdminDefindexVaultPanel({ configuredVaultAddress }: Props) {
               <Badge variant="secondary" className="shrink-0 text-xs">Active</Badge>
             </div>
           ) : (
-            <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+            <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
               <div>
                 <p className="text-sm font-medium text-amber-700 dark:text-amber-400">No vault configured</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Deploy a vault below, then set{' '}
-                  <code className="rounded bg-muted px-1">NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS</code> to the new{' '}
-                  <code className="rounded bg-muted px-1">C…</code> contract address and redeploy.
+                  <code className="break-all rounded bg-muted px-1">NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS</code> to the new{' '}
+                  <code className="break-all rounded bg-muted px-1">C…</code> contract address and redeploy.
                 </p>
               </div>
             </div>

@@ -2,8 +2,9 @@ import { AdminDashboard } from '@/components/dashboard/admin/admin-dashboard'
 import { DashboardHero } from '@/components/dashboard/dashboard-hero'
 import { DashboardStatTile } from '@/components/dashboard/dashboard-stat-tile'
 import { DashboardActionGrid } from '@/components/dashboard/dashboard-action-grid'
+import { DashboardDealsPanel } from '@/components/dashboard/dashboard-deals-panel'
+import { DashboardSupplierFilter } from '@/components/dashboard/dashboard-supplier-filter'
 import { buildDashboardViewModel, getDashboardStatTiles } from '@/lib/dashboard/build-view-model'
-import { getRoleTheme } from '@/lib/dashboard/role-theme'
 import type { DashboardPayload } from '@/lib/dashboard/types'
 import type { Messages } from '@/lib/i18n/dictionaries'
 import { cn } from '@/lib/utils'
@@ -14,58 +15,54 @@ type DashboardOverviewProps = {
 }
 
 export function DashboardOverview({ data, t }: DashboardOverviewProps) {
-  const vm = buildDashboardViewModel(t, data)
-  const statTiles = getDashboardStatTiles(t, data)
-  const { profile, adminStats } = data
+  const { profile, adminStats, deals, supplierCompanies, companyFilterId } = data
   const userType = profile.userType
-  const theme = getRoleTheme(userType)
-
   if (userType === 'admin' && adminStats) {
     return <AdminDashboard data={data} t={t} />
   }
 
+  const vm = buildDashboardViewModel(t, data)
+  const statTiles = getDashboardStatTiles(t, data)
+  const recent = deals.slice(0, 3)
+  const filteredCompany = userType === 'supplier' && supplierCompanies.find((c) => c.id === companyFilterId)
+  const dealsHref = filteredCompany
+    ? `/dashboard/deals?company=${encodeURIComponent(filteredCompany.id)}`
+    : '/dashboard/deals'
+
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-8 px-4 py-8">
+    <div className="workspace-page space-y-8 sm:space-y-10">
       <DashboardHero
-        userType={userType}
-        hubLabel={vm.hubLabel}
         welcome={vm.welcome}
-        roleLabel={vm.roleLabel}
         tagline={vm.tagline}
         companyLine={vm.companyLine}
-        primaryAction={
-          vm.primaryAction
-            ? {
-                label: vm.primaryAction.label,
-                href: vm.primaryAction.href,
-                icon: <vm.primaryAction.icon className="mr-2 h-4 w-4" />,
-              }
-            : undefined
-        }
+        primaryAction={vm.primaryAction}
       />
 
+      {userType === 'supplier' && (
+        <DashboardSupplierFilter
+          companies={supplierCompanies}
+          activeCompanyId={companyFilterId}
+          labels={t.dashboard}
+        />
+      )}
+
       {statTiles.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {statTiles.map((tile) => (
-            <DashboardStatTile
-              key={tile.label}
-              label={tile.label}
-              value={tile.value}
-              icon={tile.icon}
-              iconClassName={cn(theme.statIcon, tile.iconClassName)}
-              highlight={tile.highlight}
-              footer={tile.footer}
-            />
-          ))}
+        <div className={cn('workspace-summary max-sm:gap-x-4',
+          statTiles.length === 3 ? 'grid-cols-1 max-sm:gap-y-3 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4',
+        )}>
+          {statTiles.map((tile) => <DashboardStatTile key={tile.label} {...tile} inline compact={statTiles.length === 3} />)}
         </div>
       )}
 
-      <DashboardActionGrid
-        userType={userType}
-        title={t.dashboard.handyActions}
-        actions={vm.actions}
+      <DashboardDealsPanel
+        deals={recent}
+        viewAllHref={userType === 'investor' ? '/dashboard/investments' : dealsHref}
+        statusLabels={vm.statusLabels}
+        labels={vm.dealsLabels}
+        columns={vm.dealsColumns}
+        preview
       />
-
+      <DashboardActionGrid title={t.dashboard.handyActions} actions={vm.actions} />
     </div>
   )
 }

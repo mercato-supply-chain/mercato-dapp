@@ -86,3 +86,22 @@ export function displayToRawAmount(
   if (!Number.isFinite(display) || display <= 0) return 0
   return Math.round(display * 10 ** decimals)
 }
+
+/** Parse an ungrouped form value exactly. Never round or truncate a user's transfer. */
+export function parseVaultInput(value: string, decimals = getDefindexAssetDecimals()): number {
+  const normalized = value.trim().replace(',', '.')
+  if (!/^\d*\.?\d*$/.test(normalized)) return 0
+  const [whole, fraction = ''] = normalized.split('.')
+  if (fraction.length > decimals) return 0
+  const raw = Number(whole + fraction.padEnd(decimals, '0'))
+  return Number.isSafeInteger(raw) && raw > 0 ? raw : 0
+}
+
+/** Exact, ungrouped MAX value for decimal input, including sub-cent balances. */
+export function vaultInputFromRaw(raw: number, decimals = getDefindexAssetDecimals()): string {
+  if (!Number.isSafeInteger(raw) || raw <= 0) return ''
+  if (!decimals) return String(raw)
+  const digits = String(raw).padStart(decimals + 1, '0')
+  const fraction = digits.slice(-decimals).replace(/0+$/, '')
+  return digits.slice(0, -decimals) + (fraction ? '.' + fraction : '')
+}

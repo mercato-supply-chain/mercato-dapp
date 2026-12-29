@@ -1,18 +1,15 @@
+import type { Locale } from '@/lib/i18n/config'
+import { formatMoney } from '@/lib/i18n/format'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ReferredPymeView } from '@/lib/referrals/get-supplier-referral-dashboard'
 import type { ReferredPymeStatus } from '@/lib/referrals/referred-pyme-status'
 import { ReferralStatusBadge } from './referral-status-badge'
 
 type Labels = {
+  previous: string
+  next: string
   title: string
   empty: string
   company: string
@@ -27,6 +24,7 @@ type Labels = {
 }
 
 type Props = {
+  locale: Locale
   rows: ReferredPymeView[]
   labels: Labels
   page: number
@@ -35,20 +33,16 @@ type Props = {
   baseQuery: string
 }
 
-function formatUsd(value: number) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
-}
-
-export function ReferredPymesTable({ rows, labels, page, total, pageSize, baseQuery }: Props) {
+export function ReferredPymesTable({ locale, rows, labels, page, total, pageSize, baseQuery }: Props) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
 
   return (
     <section className="space-y-4">
-      <h2 className="text-lg font-semibold">{labels.title}</h2>
+      <h2 className="workspace-heading">{labels.title}</h2>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{labels.empty}</p>
       ) : (
-        <Table>
+        <Table className="workspace-records">
           <TableHeader>
             <TableRow>
               <TableHead>{labels.company}</TableHead>
@@ -70,13 +64,17 @@ export function ReferredPymesTable({ rows, labels, page, total, pageSize, baseQu
               return (
                 <TableRow key={`${row.profileId ?? row.referralInvitationId}`}>
                   <TableCell className="font-medium">{name}</TableCell>
-                  <TableCell>
+                  <TableCell data-label={labels.status}>
                     <ReferralStatusBadge status={row.status} label={labels.statusLabels[row.status]} />
                   </TableCell>
-                  <TableCell>{row.dealCount}</TableCell>
-                  <TableCell>{formatUsd(row.requestedVolume)}</TableCell>
-                  <TableCell>{formatUsd(row.fundedVolume)}</TableCell>
-                  <TableCell>
+                  <TableCell data-label={labels.deals}>{row.dealCount}</TableCell>
+                  <TableCell data-label={labels.requested}>
+                    {formatMoney(locale, row.requestedVolume)}
+                  </TableCell>
+                  <TableCell data-label={labels.funded}>
+                    {formatMoney(locale, row.fundedVolume)}
+                  </TableCell>
+                  <TableCell data-label={labels.source}>
                     {row.attributionSource === 'legacy' ? labels.directReferral : 'Invitation'}
                   </TableCell>
                   <TableCell>
@@ -96,12 +94,12 @@ export function ReferredPymesTable({ rows, labels, page, total, pageSize, baseQu
         <div className="flex justify-center gap-2">
           {page > 1 && (
             <Button variant="outline" size="sm" asChild>
-              <a href={`/dashboard/referrals?${baseQuery}&pymePage=${page - 1}`}>Prev</a>
+              <a href={`/dashboard/referrals?${baseQuery}&pymePage=${page - 1}`}>{labels.previous}</a>
             </Button>
           )}
           {page < pageCount && (
             <Button variant="outline" size="sm" asChild>
-              <a href={`/dashboard/referrals?${baseQuery}&pymePage=${page + 1}`}>Next</a>
+              <a href={`/dashboard/referrals?${baseQuery}&pymePage=${page + 1}`}>{labels.next}</a>
             </Button>
           )}
         </div>

@@ -38,17 +38,17 @@ export function AdminVaultActivation({ vaultAddress, monitor, onSuccess }: Admin
   }
 
   return (
-    <Card className="border-violet-500/25">
+    <Card className="border-border">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Sprout className="h-5 w-5 text-violet-500" aria-hidden />
+          <Sprout className="h-5 w-5 text-primary" aria-hidden />
           {m.activationTitle}
         </CardTitle>
         <CardDescription>{m.activationSubtitle}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {!walletAddress && (
-          <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
             {m.connectWallet}
           </p>
         )}

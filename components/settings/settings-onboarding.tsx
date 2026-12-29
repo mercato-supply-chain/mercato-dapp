@@ -1,22 +1,14 @@
 'use client'
 
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Building2, Check, Loader2, Package, TrendingUp, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Loader2, Package, Store, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { ProfileFields, type ProfileDetails } from './profile-fields'
 import { WalletStatusCard } from '@/components/wallet/wallet-status-card'
-import { LATAM_COUNTRIES, SECTORS } from '@/lib/constants'
 import { visibleAccountEmail } from '@/lib/profile/account-email'
 import type { OnboardingUserType } from '@/lib/profile/onboarding'
 import { createClient } from '@/lib/supabase/client'
@@ -32,10 +24,10 @@ type Step = (typeof STEPS)[number]
 type SettingsOnboardingProps = {
   userId: string
   email: string
-  initialFullName?: string
+  initialForm: ProfileDetails
 }
 
-export function SettingsOnboarding({ userId, email, initialFullName = '' }: SettingsOnboardingProps) {
+export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboardingProps) {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const { t, messages } = useI18n()
@@ -45,16 +37,21 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
   const [isSaving, setIsSaving] = useState(false)
   const [referral, setReferral] = useState<ReferralSupplier | null>(null)
   const [referralInput, setReferralInput] = useState('')
+  const referralField = useRef<HTMLInputElement>(null)
   const [referralInputError, setReferralInputError] = useState(false)
   const [isResolvingReferral, setIsResolvingReferral] = useState(false)
-  const [form, setForm] = useState({
-    full_name: initialFullName,
-    company_name: '',
-    phone: '',
-    country: '',
-    sector: '',
-    bio: '',
-  })
+  const [form, setForm] = useState<ProfileDetails>(initialForm)
+  const [errors, setErrors] = useState<Partial<Record<keyof ProfileDetails, string>>>({})
+  const heading = useRef<HTMLHeadingElement>(null)
+  const previousStep = useRef<Step>(step)
+  const copy = messages.settings.onboarding
+
+  useEffect(() => {
+    if (previousStep.current === step) return
+    previousStep.current = step
+    heading.current?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [step])
 
   const [inviteAttribution, setInviteAttribution] = useState<ResolvedInvite | null>(null)
   const [inviteResolveState, setInviteResolveState] = useState<'idle' | 'pending' | 'done'>('idle')
@@ -80,25 +77,29 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
       return
     }
 
-    setInviteResolveState('done')
-
     const match = document.cookie.match(/(?:^|;\s*)mercato-referral=([^;]+)/)
     const referralId = match ? decodeURIComponent(match[1]) : null
-    if (!referralId) return
+    if (!referralId) {
+      setInviteResolveState('done')
+      return
+    }
+    setInviteResolveState('pending')
     fetch(`/api/referral?code=${encodeURIComponent(referralId)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: ReferralSupplier | null) => { if (data?.id) setReferral(data) })
       .catch(() => {})
+      .finally(() => setInviteResolveState('done'))
   }, [])
 
   const handleResolveReferralInput = async () => {
     const code = referralInput.trim()
-    if (!code) return
+    if (!code || isResolvingReferral) return
     setIsResolvingReferral(true)
     setReferralInputError(false)
     try {
       const res = await fetch(`/api/referral?code=${encodeURIComponent(code)}`)
       const data: ReferralSupplier | null = res.ok ? await res.json() : null
+      if (code !== referralField.current?.value.trim()) return
       if (data?.id) {
         setReferral(data)
         setReferralInputError(false)
@@ -120,32 +121,23 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
     hint: string
     Icon: typeof Package
   }[] = [
-    { value: 'pyme', label: t('auth.rolePyme'), hint: t('settings.onboarding.roleDetail.pyme'), Icon: Package },
+    { value: 'pyme', label: t('dashboard.roles.pyme'), hint: t('settings.onboarding.roleDetail.pyme'), Icon: Package },
     { value: 'investor', label: t('auth.roleInvestor'), hint: t('settings.onboarding.roleDetail.investor'), Icon: TrendingUp },
-    { value: 'supplier', label: t('auth.roleSupplier'), hint: t('settings.onboarding.roleDetail.supplier'), Icon: Users },
+    { value: 'supplier', label: t('auth.roleSupplier'), hint: t('settings.onboarding.roleDetail.supplier'), Icon: Store },
   ]
 
-  const requiresCompany = userType === 'pyme' || userType === 'supplier'
-  const requiresGeo = userType === 'pyme' || userType === 'supplier'
-
   const validateProfile = () => {
-    if (!form.full_name.trim()) {
-      toast.error(t('settings.onboarding.fullNameRequired'))
-      return false
+    const invalid: typeof errors = {}
+    if (!form.full_name.trim()) invalid.full_name = copy.fullNameRequired
+    if (userType !== 'investor') {
+      if (!form.company_name.trim()) invalid.company_name = copy.companyRequired
+      if (!form.country) invalid.country = copy.countryRequired
+      if (!form.sector) invalid.sector = copy.sectorRequired
     }
-    if (requiresCompany && !form.company_name.trim()) {
-      toast.error(t('settings.onboarding.companyRequired'))
-      return false
-    }
-    if (requiresGeo && !form.country) {
-      toast.error(t('settings.onboarding.countryRequired'))
-      return false
-    }
-    if (requiresGeo && !form.sector) {
-      toast.error(t('settings.onboarding.sectorRequired'))
-      return false
-    }
-    return true
+    setErrors(invalid)
+    if (!Object.keys(invalid).length) return true
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('#onboarding-profile [aria-invalid="true"]')?.focus())
+    return false
   }
 
   const saveProfile = async () => {
@@ -206,7 +198,7 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
   }
 
   const handleFinish = async () => {
-    if (userType === 'pyme' && inviteResolveState === 'pending') {
+    if (isSaving || (userType === 'pyme' && (inviteResolveState !== 'done' || isResolvingReferral))) {
       return
     }
     if (!validateProfile()) return
@@ -219,6 +211,7 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
         body: JSON.stringify({ milestone: 'onboarding_completed' }),
       }).catch(() => {})
     }
+    window.dispatchEvent(new CustomEvent('mercato:profile-updated'))
     setStep('done')
   }
 
@@ -227,302 +220,155 @@ export function SettingsOnboarding({ userId, email, initialFullName = '' }: Sett
     router.refresh()
   }
 
+  const currentRole = roles.find((role) => role.value === userType)
+  const resolving = userType === 'pyme' && (inviteResolveState !== 'done' || isResolvingReferral)
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-8">
-      <div className="relative overflow-hidden rounded-2xl border border-brand-light/30 bg-gradient-to-br from-brand-ultra via-background to-brand-pale/40 px-6 py-8 text-center shadow-sm dark:from-brand-dark/25 dark:via-background dark:to-transparent">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-          {t('settings.onboarding.eyebrow')}
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-normal tracking-tight md:text-4xl">
-          {t('settings.onboarding.title')}
-        </h1>
-        <p className="mx-auto mt-2 max-w-lg text-muted-foreground">{t('settings.onboarding.subtitle')}</p>
-        {shownEmail ? (
-          <p className="mx-auto mt-3 inline-flex max-w-full truncate rounded-full border border-border/70 bg-card/80 px-3 py-1 text-sm text-muted-foreground">
-            {shownEmail}
-          </p>
-        ) : null}
-      </div>
-
-      <ol className="flex items-center justify-center gap-2 sm:gap-4" aria-label={t('settings.onboarding.progressLabel')}>
-        {[
-          t('settings.onboarding.stepRole'),
-          t('settings.onboarding.stepProfile'),
-          t('settings.onboarding.stepDone'),
-        ].map((label, i) => {
-          const active = i === stepIndex
-          const done = i < stepIndex
-          return (
-            <li key={label} className="flex items-center gap-2">
-              <span
-                className={cn(
-                  'flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold',
-                  done && 'bg-primary text-primary-foreground',
-                  active && !done && 'bg-primary/15 text-primary ring-2 ring-primary/30',
-                  !active && !done && 'bg-muted text-muted-foreground',
+    <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-16 lg:pt-6">
+      <aside className="min-w-0">
+        <p className="text-xl font-semibold tracking-tight text-pine dark:text-foreground">{copy.title}</p>
+        <p className="mt-1.5 break-words text-sm text-muted-foreground">{shownEmail ?? messages.settings.embeddedSignIn}</p>
+        <ol aria-label={copy.progressLabel} className="mt-5 flex items-start gap-2 lg:mt-9 lg:flex-col lg:gap-0">
+          {[copy.stepRole, copy.stepProfile, copy.stepDone].map((label, index) => {
+            const active = stepIndex === index
+            const complete = index < stepIndex || step === 'done'
+            return (
+              <li key={label} aria-current={active ? 'step' : undefined}
+                className="relative flex flex-1 flex-col gap-2 lg:w-full lg:flex-row lg:items-start lg:gap-4 lg:pb-9">
+                {index < 2 && (
+                  <span aria-hidden className={cn('absolute left-10 right-0 top-4 h-px lg:bottom-2 lg:left-4 lg:top-10 lg:h-auto lg:w-px',
+                    complete ? 'bg-primary' : 'bg-border')} />
                 )}
-              >
-                {done ? <Check className="h-4 w-4" aria-hidden /> : i + 1}
-              </span>
-              <span className={cn('hidden text-sm sm:inline', active ? 'font-medium' : 'text-muted-foreground')}>
-                {label}
-              </span>
-              {i < 2 && <span className="hidden h-px w-6 bg-border sm:block" aria-hidden />}
-            </li>
-          )
-        })}
-      </ol>
+                <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-full border text-sm font-medium',
+                  active || complete ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground')}>
+                  {complete ? <Check size={16} /> : index + 1}
+                </span>
+                <span className={cn('text-xs sm:text-sm lg:pt-1.5', active ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+                  {label}
+                  {index === 0 && step !== 'role' && <span className="mt-1 hidden font-medium text-foreground lg:block">{currentRole?.label}</span>}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </aside>
 
-      {step === 'role' && (
-        <section className="rounded-2xl border border-border/70 bg-card p-6 shadow-sm">
-          <h2 className="text-lg font-semibold">{t('settings.onboarding.roleHeading')}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t('settings.onboarding.roleDescription')}</p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            {roles.map(({ value, label, hint, Icon }) => {
-              const selected = userType === value
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setUserType(value)}
-                  className={cn(
-                    'flex flex-col items-center gap-2 rounded-2xl border-2 px-3 py-5 text-center transition-colors',
-                    selected
-                      ? 'border-primary bg-primary/10'
-                      : 'border-border bg-muted/20 hover:border-primary/40 hover:bg-muted/40',
-                  )}
-                >
-                  <Icon className="h-7 w-7 shrink-0" aria-hidden />
-                  <span className="text-sm font-semibold">{label}</span>
-                  <span className="text-xs leading-snug text-muted-foreground text-balance">{hint}</span>
-                </button>
-              )
-            })}
+      <section className="min-w-0">
+        {step === 'done' && (
+          <div className="mb-6 grid size-14 place-items-center rounded-full bg-mist text-primary dark:bg-primary/10">
+            <Check size={28} aria-hidden />
           </div>
-          {!userType ? (
-            <p className="mt-4 text-center text-sm text-muted-foreground">
-              {t('settings.onboarding.roleRequired')}
-            </p>
-          ) : null}
-          <Button
-            className="mt-4 w-full rounded-full"
-            size="lg"
-            onClick={handleContinueFromRole}
-            disabled={!userType}
-          >
-            {t('settings.onboarding.continue')}
-          </Button>
-        </section>
-      )}
+        )}
+        <h1 ref={heading} tabIndex={-1} className="market-heading outline-none">
+          {step === 'role' ? copy.roleHeading : step === 'profile' ? copy.profileHeading : copy.doneTitle}
+        </h1>
+        <p className="mt-3 max-w-xl text-pretty leading-relaxed text-muted-foreground">
+          {step === 'role' ? copy.roleDescription : step === 'profile' && userType ? copy.profileHint[userType] : copy.doneDescription}
+        </p>
 
-      {step === 'profile' && userType && (
-        <section className="space-y-6">
-          <div className="rounded-2xl border border-border/70 bg-card p-6 shadow-sm">
-            <div className="mb-4 flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-muted-foreground" aria-hidden />
-              <div>
-                <h2 className="text-lg font-semibold">{t('settings.onboarding.profileHeading')}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {t(`settings.onboarding.profileHint.${userType}` as 'settings.onboarding.profileHint.pyme')}
-                </p>
-              </div>
+        {step === 'role' && (
+          <form className="mt-7" onSubmit={(event) => { event.preventDefault(); handleContinueFromRole() }}>
+            <fieldset className="space-y-3">
+              <legend className="sr-only">{copy.stepRole}</legend>
+              {roles.map(({ value, label, hint, Icon }) => (
+                <label key={value} className={cn(
+                  'flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 sm:gap-5 sm:p-5',
+                  userType === value ? 'border-primary bg-mist ring-1 ring-inset ring-primary dark:bg-primary/10' : 'hover:border-primary/60',
+                )}>
+                  <Icon size={24} className="shrink-0 text-primary" aria-hidden />
+                  <span className="flex-1">
+                    <span className="font-semibold tracking-tight">{label}</span>
+                    <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{hint}</span>
+                  </span>
+                  <input type="radio" name="role" value={value} checked={userType === value}
+                    onChange={() => setUserType(value)} className="size-5 shrink-0 accent-evergreen" />
+                </label>
+              ))}
+            </fieldset>
+            <div className="mt-7 flex justify-end">
+              <Button type="submit" size="lg" className="h-12 w-full sm:w-auto" disabled={!userType}>
+                {copy.continue}<ArrowRight aria-hidden />
+              </Button>
             </div>
+          </form>
+        )}
 
-            {userType === 'pyme' && (
-              <div className="mb-4 space-y-2">
-                {referral ? (
-                  <div className="flex items-center gap-2 rounded-lg border border-brand-light/40 bg-brand-ultra px-3 py-2 text-sm dark:bg-brand-dark/20">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-brand-mid" aria-hidden />
-                    <span className="font-medium text-brand-mid">{t('referral.onboarding.referredBy')}:</span>
-                    <span className="text-foreground">{referral.company_name}</span>
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="onb-referral" className="text-sm font-normal text-muted-foreground">
-                      {t('referral.onboarding.referralCode')}
-                    </Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="onb-referral"
-                        value={referralInput}
-                        onChange={(e) => { setReferralInput(e.target.value); setReferralInputError(false) }}
-                        onBlur={handleResolveReferralInput}
-                        placeholder={t('referral.onboarding.referralCodePlaceholder')}
-                        className={cn('h-9 text-sm', referralInputError && 'border-destructive')}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-9 shrink-0"
-                        disabled={!referralInput.trim() || isResolvingReferral}
-                        onClick={handleResolveReferralInput}
-                      >
-                        {isResolvingReferral ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t('common.continue')}
-                      </Button>
-                    </div>
-                    {referralInputError && (
-                      <p className="text-xs text-destructive">{t('referral.onboarding.referralCodeInvalid')}</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+        {step === 'profile' && userType && (
+          <>
+            <p className="mt-3 text-sm font-medium text-primary lg:hidden">{t('settings.onboarding.selectedRole', { role: currentRole?.label ?? '' })}</p>
+            <form id="onboarding-profile" noValidate className="mt-7 space-y-5"
+              onSubmit={(event) => { event.preventDefault(); void handleFinish() }}>
+              <ProfileFields userType={userType} value={form} onboarding errors={errors} onChange={(patch) => {
+                setForm((prev) => ({ ...prev, ...patch }))
+                setErrors((prev) => {
+                  const next = { ...prev }
+                  for (const key of Object.keys(patch) as (keyof ProfileDetails)[]) delete next[key]
+                  return next
+                })
+              }} />
 
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="onb-full-name">{t('settings.fullNameLabel')}</Label>
-                <Input
-                  id="onb-full-name"
-                  value={form.full_name}
-                  onChange={(e) => setForm((p) => ({ ...p, full_name: e.target.value }))}
-                  placeholder={t('settings.fullNamePlaceholder')}
-                  autoComplete="name"
-                />
-              </div>
-
-              {(userType === 'pyme' || userType === 'supplier' || userType === 'investor') && (
+              {userType === 'pyme' && (referral ? (
+                <div role="status" className="flex items-center gap-2 rounded-xl bg-mist p-4 text-sm font-medium text-primary dark:bg-primary/10">
+                  <Check size={16} className="shrink-0" aria-hidden />
+                  {t('referral.onboarding.referredByBanner', { company: referral.company_name ?? messages.auth.roleSupplier })}
+                </div>
+              ) : (
                 <div className="space-y-2">
-                  <Label htmlFor="onb-company">
-                    {t('settings.companyNameLabel')}
-                    {userType === 'investor' && (
-                      <span className="ml-1 font-normal text-muted-foreground">
-                        ({t('settings.onboarding.optional')})
-                      </span>
-                    )}
-                  </Label>
-                  <Input
-                    id="onb-company"
-                    value={form.company_name}
-                    onChange={(e) => setForm((p) => ({ ...p, company_name: e.target.value }))}
-                    placeholder={t('settings.companyNamePlaceholder')}
-                    autoComplete="organization"
-                  />
-                </div>
-              )}
-
-              {requiresGeo && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="onb-country">{t('settings.countryLabel')}</Label>
-                    <Select value={form.country || undefined} onValueChange={(v) => setForm((p) => ({ ...p, country: v }))}>
-                      <SelectTrigger id="onb-country">
-                        <SelectValue placeholder={t('settings.countryPlaceholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {LATAM_COUNTRIES.map((c) => {
-                          const label =
-                            messages.geo.countries[c.value as keyof typeof messages.geo.countries] ?? c.label
-                          return (
-                            <SelectItem key={c.value} value={c.value}>
-                              {label}
-                            </SelectItem>
-                          )
-                        })}
-                      </SelectContent>
-                    </Select>
+                  <Label htmlFor="onb-referral">{t('referral.onboarding.referralCode')}</Label>
+                  <div className="flex flex-wrap gap-2">
+                    <Input id="onb-referral" ref={referralField} value={referralInput}
+                      onChange={(event) => { setReferralInput(event.target.value); setReferralInputError(false) }}
+                      onBlur={handleResolveReferralInput} onKeyDown={(event) => {
+                        if (event.key === 'Enter') { event.preventDefault(); void handleResolveReferralInput() }
+                      }}
+                      placeholder={t('referral.onboarding.referralCodePlaceholder')}
+                      className="h-12 min-w-0 flex-[1_1_10rem] rounded-xl px-4 aria-invalid:border-red-600"
+                      aria-invalid={referralInputError} />
+                    <Button type="button" variant="outline" className="h-12 flex-auto sm:flex-none"
+                      disabled={!referralInput.trim() || isResolvingReferral} onClick={handleResolveReferralInput}>
+                      {isResolvingReferral && <Loader2 className="animate-spin" aria-hidden />}{copy.applyCode}
+                    </Button>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="onb-sector">{t('settings.sectorLabel')}</Label>
-                    <Select value={form.sector || undefined} onValueChange={(v) => setForm((p) => ({ ...p, sector: v }))}>
-                      <SelectTrigger id="onb-sector">
-                        <SelectValue placeholder={t('settings.sectorPlaceholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SECTORS.map((s) => {
-                          const label =
-                            messages.geo.sectors[s.value as keyof typeof messages.geo.sectors] ?? s.label
-                          return (
-                            <SelectItem key={s.value} value={s.value}>
-                              {label}
-                            </SelectItem>
-                          )
-                        })}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {referralInputError && <p role="alert" className="text-sm text-red-800 dark:text-red-200">{t('referral.onboarding.referralCodeInvalid')}</p>}
                 </div>
-              )}
-
-              <div className="space-y-2">
-                <Label htmlFor="onb-phone">
-                  {t('settings.phoneLabel')}
-                  <span className="ml-1 font-normal text-muted-foreground">({t('settings.onboarding.optional')})</span>
-                </Label>
-                <Input
-                  id="onb-phone"
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                  placeholder={t('settings.phonePlaceholder')}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="onb-bio">
-                  {t('settings.bioLabel')}
-                  <span className="ml-1 font-normal text-muted-foreground">({t('settings.onboarding.optional')})</span>
-                </Label>
-                <Textarea
-                  id="onb-bio"
-                  value={form.bio}
-                  onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
-                  placeholder={t('settings.bioPlaceholder')}
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
+              ))}
 
               {userType === 'supplier' && (
-                <p className="rounded-xl border border-amber-500/25 bg-amber-50/50 p-3 text-sm text-muted-foreground dark:bg-amber-950/20">
-                  {t('settings.onboarding.supplierCatalogHint')}
-                </p>
+                <p className="rounded-xl bg-mist p-4 text-sm text-muted-foreground dark:bg-muted">{copy.supplierProfileHint}</p>
               )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
+                <Button type="button" variant="ghost" className="h-12" disabled={isSaving}
+                  onClick={() => { setErrors({}); setStep('role') }}>
+                  <ArrowLeft aria-hidden />{copy.back}
+                </Button>
+                <Button type="submit" className="h-12 px-6" disabled={isSaving || resolving}>
+                  {(isSaving || resolving) && <Loader2 className="animate-spin" aria-hidden />}
+                  {isSaving ? t('common.saving') : copy.finish}
+                </Button>
+              </div>
+            </form>
+
+            <div className="mt-9">
+              <p className="mb-3 text-sm text-muted-foreground">{copy.walletLater}</p>
+              <WalletStatusCard compact />
             </div>
+          </>
+        )}
 
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-              <Button type="button" variant="ghost" className="rounded-full" onClick={() => setStep('role')}>
-                {t('settings.onboarding.back')}
-              </Button>
-              <Button className="rounded-full" size="lg" onClick={handleFinish} disabled={isSaving || (userType === 'pyme' && inviteResolveState === 'pending')}>
-                {isSaving ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                    {t('common.saving')}
-                  </>
-                ) : (
-                  t('settings.onboarding.finish')
-                )}
-              </Button>
-            </div>
-          </div>
-
-          <WalletStatusCard />
-        </section>
-      )}
-
-      {step === 'done' && userType && (
-        <section className="rounded-2xl border border-emerald-500/25 bg-emerald-50/40 p-8 text-center shadow-sm dark:bg-emerald-950/20">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15">
-            <Check className="h-7 w-7 text-emerald-700 dark:text-emerald-400" aria-hidden />
-          </div>
-          <h2 className="text-xl font-semibold">{t('settings.onboarding.doneTitle')}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{t('settings.onboarding.doneDescription')}</p>
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button className="rounded-full" size="lg" onClick={handleGoToDashboard}>
-              {userType === 'supplier'
-                ? t('settings.onboarding.goSupplierSetup')
-                : t('settings.onboarding.goDashboard')}
+        {step === 'done' && (
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button className="h-12 whitespace-normal px-6" onClick={handleGoToDashboard}>
+              {userType === 'supplier' ? copy.goSupplierSetup : copy.goDashboard}
+              <ArrowRight aria-hidden />
             </Button>
             {userType === 'supplier' && (
-              <Button variant="outline" className="rounded-full" asChild>
-                <Link href="/dashboard">{t('settings.onboarding.skipToDashboard')}</Link>
+              <Button variant="outline" className="h-12" asChild>
+                <Link href="/dashboard">{copy.skipToDashboard}</Link>
               </Button>
             )}
           </div>
-        </section>
-      )}
+        )}
+      </section>
     </div>
   )
 }

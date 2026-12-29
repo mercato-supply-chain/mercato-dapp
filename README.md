@@ -204,7 +204,7 @@ cargo test --workspace
 
 ## Main Features
 
-- **Role-based flows**: PyME (create deal, confirm delivery, micro-fund repayment), Investor (browse/fund deals, manage vault capital), Supplier (profile, catalog, deliveries), Admin (escrow queue, releases, vault monitor).
+- **Role-based flows**: PyME (create deal, confirm delivery, micro-fund repayment), Investor (browse/fund deals, manage vault capital), Supplier (company profiles, orders, deliveries), Admin (escrow queue, releases, vault monitor).
 - **Wallet architecture**: Stellar Wallets Kit (Freighter, Albedo) and Pollar today; Privy is planned as an additive provider after capability validation.
 - **Create deal (no escrow at create)**: Multi-step form; deal stored in Supabase seeking funding.
 - **Direct funding**: One investor pays a typed principal plus a 1% platform fee on that principal, in classic Stellar USDC. The deal closes on that payment.

@@ -2,23 +2,28 @@
 
 import { useState, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import Link from 'next/link'
+import { NetworkLabel } from '@/components/dashboard/treasury-ui'
+import { TokenAvatar } from '@/components/dashboard/vault-ui'
+import { stellarExpertExplorerBase } from '@/lib/stellar/explorer'
 import { Badge } from '@/components/ui/badge'
-import { Wallet, RefreshCw, ExternalLink, Copy, AlertCircle, CircleCheckBig, Loader2, CheckCircle2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ShieldCheck, Fingerprint, Wallet, RefreshCw, ExternalLink, Copy, AlertCircle, CircleCheckBig, Loader2, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useMercatoWallet } from '@/hooks/use-mercato-wallet'
+import type { Locale } from '@/lib/i18n/config'
+import { intlLocales } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
-import { PollarWalletKitLimitations } from '@/lib/mercato-wallet'
+import { getStellarNetwork } from '@/lib/mercato-wallet'
 
-function formatBalance(value: string | null): string {
+function formatBalance(value: string | null, locale: Locale): string {
   if (value == null) return '—'
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) return value
-  return parsed.toLocaleString(undefined, { maximumFractionDigits: 2 })
+  return parsed.toLocaleString(intlLocales[locale], { maximumFractionDigits: 7 })
 }
 
-export function WalletStatusCard() {
-  const { t } = useI18n()
+export function WalletStatusCard({ compact = false }: { compact?: boolean }) {
+  const { t, locale, messages: { treasury: m, walletStatus: labels } } = useI18n()
   const {
     provider,
     publicKey,
@@ -33,6 +38,7 @@ export function WalletStatusCard() {
     disconnect,
     refreshBalance,
   } = useMercatoWallet()
+  const [activatedKey, setActivatedKey] = useState<string | null>(null)
   const [activating, setActivating] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshDone, setRefreshDone] = useState(false)
@@ -44,15 +50,21 @@ export function WalletStatusCard() {
       await refreshBalance()
       setRefreshDone(true)
       setTimeout(() => setRefreshDone(false), 2000)
+    } catch {
+      toast.error(m.refreshError)
     } finally {
       setRefreshing(false)
     }
-  }, [refreshBalance])
+  }, [refreshBalance, m.refreshError])
 
   const copyAddress = async () => {
     if (!publicKey) return
-    await navigator.clipboard.writeText(publicKey)
-    toast.success(t('walletStatus.addressCopiedToast'))
+    try {
+      await navigator.clipboard.writeText(publicKey)
+      toast.success(labels.addressCopiedToast)
+    } catch {
+      toast.error(m.copyError)
+    }
   }
 
   const handleActivate = async () => {
@@ -70,7 +82,12 @@ export function WalletStatusCard() {
       })
       const data = (await response.json()) as { error?: string; status?: string }
       if (!response.ok) throw new Error(data.error || t('walletStatus.activateFailed'))
-      toast.success(data.status === 'active' ? t('walletStatus.walletActivated') : t('walletStatus.activateCompleted'))
+      if (data.status === 'active') {
+        setActivatedKey(publicKey)
+        toast.success(labels.walletActivated)
+      } else {
+        toast.info(m.requested)
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('walletStatus.activateFailed'))
     } finally {
@@ -78,153 +95,111 @@ export function WalletStatusCard() {
     }
   }
 
+  const [connecting, setConnecting] = useState<string | null>(null)
   if (!isConnected || !publicKey) {
+    const choices = [
+      { id: 'external', icon: Wallet, title: m.external, body: m.externalBody, action: t('wallet.connectStellarMenu'), connect: connectExternalWallet },
+      { id: 'embedded', icon: Fingerprint, title: m.embedded, body: m.embeddedBody, action: t('wallet.continuePollarEmbedded'), connect: connectPollarWallet },
+    ]
     return (
-      <Card className="border-border/60 bg-gradient-to-br from-background via-background to-muted/20">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Wallet className="h-4 w-4" aria-hidden />
-            {t('walletStatus.walletSetupTitle')}
-          </CardTitle>
-          <CardDescription>
-            {t('walletStatus.walletSetupDescription')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 sm:flex-row">
-          <Button onClick={connectExternalWallet} className="sm:flex-1">
-            {t('wallet.connectStellarMenu')}
-          </Button>
-          <Button onClick={connectPollarWallet} variant="secondary" className="sm:flex-1">
-            {t('wallet.continuePollarEmbedded')}
-          </Button>
-        </CardContent>
-      </Card>
+      <section className={compact ? 'space-y-3 rounded-2xl border bg-card p-5' : 'space-y-5'}>
+        {compact && <><h2 className="font-semibold">{labels.walletSetupTitle}</h2><p className="text-sm text-muted-foreground">{t('settings.sectionWalletDesc')}</p></>}
+        <div className={compact ? 'grid gap-3' : 'grid gap-5 lg:grid-cols-2'}>
+          {choices.map(({ id, icon: Icon, title, body, action, connect }) => (
+            <div key={id} className={compact ? '' : 'flex min-w-0 flex-col rounded-2xl border bg-card p-5 sm:p-7'}>
+              {!compact && <>
+                <span className="mb-5 grid size-12 place-items-center rounded-2xl bg-mist text-primary dark:bg-muted"><Icon className="size-6" /></span>
+                <h2 className="workspace-heading">{title}</h2>
+                <p className="mb-6 mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              </>}
+              <Button type="button" variant={id === 'external' ? 'default' : 'outline'}
+                className="h-auto min-h-12 w-full whitespace-normal rounded-full" disabled={connecting !== null}
+                onClick={async () => {
+                  setConnecting(id)
+                  try { await connect() } catch { toast.error(m.connectError) } finally { setConnecting(null) }
+                }}>
+                {connecting === id && <Loader2 className="animate-spin" />}{action}
+              </Button>
+            </div>
+          ))}
+        </div>
+        {!compact && <p className="flex items-start gap-3 rounded-2xl bg-mist p-5 text-sm leading-relaxed dark:bg-muted"><ShieldCheck className="size-5 shrink-0 text-primary" />{m.safety}</p>}
+      </section>
     )
   }
 
+  const explorer = `${stellarExpertExplorerBase(getStellarNetwork())}/account/${publicKey}`
+  const history = txHistory?.step === 'loaded' ? (txHistory.data?.records ?? []) : null
+  const currentStatus = provider === 'pollar' && activatedKey === publicKey ? 'active' : status
+  const pending = provider === 'pollar' && currentStatus !== 'active'
+  const RefreshIcon = refreshing ? Loader2 : refreshDone ? CheckCircle2 : RefreshCw
+
   return (
-    <Card className="border-border/60 bg-gradient-to-br from-emerald-500/5 via-background to-background">
-      <CardHeader className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Wallet className="h-4 w-4" aria-hidden />
-            {walletName || t('walletStatus.defaultWalletName')}
-          </CardTitle>
-          <Badge variant={status === 'active' ? 'secondary' : 'outline'} className="uppercase tracking-wide">
-            {provider === 'pollar' || isEmbedded ? t('walletStatus.embedded') : t('walletStatus.external')}
-          </Badge>
-          {status && (
-            <Badge variant={status === 'active' ? 'default' : 'outline'} className="uppercase tracking-wide">
-              {status === 'pending' ? t('wallet.statusPending') : status === 'active' ? t('wallet.statusActive') : status}
-            </Badge>
-          )}
-        </div>
-        <CardDescription className="break-all font-mono text-xs">
-          {publicKey}
-        </CardDescription>
-        {provider === 'pollar' && status !== 'active' && (
-          <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>
-              {t('walletStatus.pendingActivationHint')} {PollarWalletKitLimitations}
-            </span>
-          </div>
-        )}
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-border/60 bg-background/70 p-3">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">USDC</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">
-              {balances ? formatBalance(balances.usdc) : '—'}
-            </p>
-          </div>
-          <div className="rounded-lg border border-border/60 bg-background/70 p-3">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">XLM</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">
-              {balances ? formatBalance(balances.xlm) : '—'}
-            </p>
-          </div>
-        </div>
-
-        {(() => {
-          if (!txHistory || txHistory.step !== 'loaded') return null
-          const history = txHistory as { data?: { records?: unknown[] } }
-          const records = history.data?.records ?? []
-          return (
-            <div className="rounded-lg border border-border/60 bg-background/70 p-3">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                {t('walletStatus.txHistory')}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t('walletStatus.txHistoryCount', { count: records.length })}
-              </p>
+    <div className="min-w-0 space-y-6">
+      <section className="overflow-hidden rounded-2xl border bg-card">
+        <div className="space-y-6 bg-mist p-5 dark:bg-muted sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Wallet className="size-5 text-primary" />
+              <h2 className="text-lg font-semibold tracking-tight">{walletName || labels.defaultWalletName}</h2>
+              <Badge variant="outline">{isEmbedded || provider === 'pollar' ? labels.embedded : labels.external}</Badge>
+              {currentStatus && <Badge className="capitalize" variant={pending ? 'outline' : 'default'}>{t(currentStatus === 'pending' ? 'wallet.statusPending' : 'wallet.statusActive')}</Badge>}
             </div>
-          )
-        })()}
-
-        <div className="flex flex-wrap gap-2">
-          <Button
-            onClick={() => void handleRefreshBalance()}
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            disabled={refreshing}
-            aria-label={t('walletStatus.refreshBalance')}
-            aria-busy={refreshing}
-          >
-            {refreshing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-            ) : refreshDone ? (
-              <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden />
-            ) : (
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-            )}
-            {t('walletStatus.refreshBalance')}
-          </Button>
-          <Button
-            onClick={copyAddress}
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            aria-label={t('walletStatus.copyAddress')}
-          >
-            <Copy className="h-3.5 w-3.5" aria-hidden />
-            {t('walletStatus.copyAddress')}
-          </Button>
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="gap-2"
-          >
-            <a
-              href={`https://stellar.expert/explorer/${process.env.NEXT_PUBLIC_TRUSTLESS_NETWORK === 'mainnet' ? 'public' : 'testnet'}/account/${publicKey}`}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={t('walletStatus.viewExplorerAriaLabel')}
-            >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-              {t('walletStatus.viewExplorer')}
-            </a>
-          </Button>
-          <Button onClick={disconnect} variant="ghost" size="sm">
-            {t('walletStatus.disconnect')}
-          </Button>
+            <NetworkLabel network={getStellarNetwork()} />
+          </div>
+          <dl className={compact ? 'grid gap-5' : 'grid gap-6 sm:grid-cols-2'}>
+            {(['USDC', 'XLM'] as const).map(symbol => (
+              <div key={symbol} className="min-w-0">
+                <dt className="flex items-center gap-2 text-sm font-medium"><TokenAvatar symbol={symbol} size="sm" />{symbol}</dt>
+                <dd className={`mt-2 break-all font-semibold tracking-[-0.04em] text-pine tabular-nums dark:text-foreground ${compact ? 'text-2xl' : 'text-3xl sm:text-4xl'}`}>
+                  {balances ? formatBalance(symbol === 'USDC' ? balances.usdc : balances.xlm, locale) : '—'}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-wrap items-center gap-3">
+            {!compact && <>
+              <Button asChild><Link href="/dashboard/ramp"><ArrowDownLeft />{m.add}</Link></Button>
+              <Button variant="outline" asChild><Link href="/dashboard/ramp?direction=out"><ArrowUpRight />{m.cash}</Link></Button>
+            </>}
+            <Button onClick={handleRefreshBalance} variant="ghost" className="px-2 text-primary" disabled={refreshing} aria-busy={refreshing}>
+              <RefreshIcon className={refreshing ? 'animate-spin' : ''} />{labels.refreshBalance}
+            </Button>
+            <span role="status" className="sr-only">{refreshDone ? labels.balanceRefreshed : ''}</span>
+            {balances?.updatedAt && <time dateTime={balances.updatedAt} className="text-xs text-muted-foreground sm:ml-auto">{m.updated} {new Date(balances.updatedAt).toLocaleString(intlLocales[locale], { dateStyle: 'short', timeStyle: 'short' })}</time>}
+          </div>
         </div>
-        {/* Kept mounted so screen readers pick up the change when the refresh finishes. */}
-        <span role="status" aria-live="polite" className="sr-only">
-          {refreshDone ? t('walletStatus.balanceRefreshed') : ''}
-        </span>
-
-        {provider === 'pollar' && status !== 'active' && (
-          <Button onClick={handleActivate} disabled={activating || !publicKey} className="w-full gap-2">
-            {activating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <CircleCheckBig className="h-4 w-4" aria-hidden />}
-            {t('walletStatus.activateEmbedded')}
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+        <div className="space-y-4 p-5 sm:p-7">
+          <h3 className="text-sm font-semibold">{m.address}</h3>
+          <p className="select-all break-all font-mono text-sm text-muted-foreground">{publicKey}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={copyAddress} variant="outline"><Copy />{labels.copyAddress}</Button>
+            <Button asChild variant="outline">
+              <a href={explorer} target="_blank" rel="noreferrer" aria-label={labels.viewExplorerAriaLabel}><ExternalLink />{labels.viewExplorer}</a>
+            </Button>
+            <Button onClick={disconnect} variant="ghost" disabled={activating} className="text-muted-foreground">{labels.disconnect}</Button>
+          </div>
+          {pending && <>
+            <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />{m.activation}
+            </p>
+            <Button onClick={handleActivate} disabled={activating} className="h-auto min-h-11 w-full whitespace-normal">
+              {activating ? <Loader2 className="animate-spin" /> : <CircleCheckBig />}{labels.activateEmbedded}
+            </Button>
+          </>}
+        </div>
+      </section>
+      {(!compact || history) && (
+        <section className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">{labels.txHistory}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{history ? t('walletStatus.txHistoryCount', { count: history.length }) : m.activityHint}</p>
+          </div>
+          <a href={explorer} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+            Stellar Expert <ExternalLink className="size-4" />
+          </a>
+        </section>
+      )}
+    </div>
   )
 }

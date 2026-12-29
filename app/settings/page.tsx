@@ -73,12 +73,12 @@ export default async function SettingsPage({
   return (
     <div className="flex min-h-screen flex-col">
       <Navigation />
-      <main id="main" tabIndex={-1} className="container mx-auto min-w-0 px-4 py-8">
+      <main id="main" tabIndex={-1} className="market-wrap finance-workspace min-w-0 pb-16 pt-7 sm:pt-10">
         {showOnboarding ? (
           <SettingsOnboarding
             userId={user.id}
             email={user.email ?? ''}
-            initialFullName={initialForm.full_name}
+            initialForm={initialForm}
           />
         ) : (
           <SettingsPageContent

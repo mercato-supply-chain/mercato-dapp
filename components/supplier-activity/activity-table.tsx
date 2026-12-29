@@ -1,10 +1,12 @@
+import type { Locale } from '@/lib/i18n/config'
 import Link from 'next/link'
-import { formatUSDC } from '@/lib/format'
+import { formatLocalizedDate, formatMoney } from '@/lib/i18n/format'
 import type { SupplierCommercialActivityItem } from '@/lib/suppliers/get-supplier-commercial-activity'
 import type { SupplierCommercialState } from '@/lib/suppliers/commercial-states'
 import { CommercialStatusBadge } from './commercial-status-badge'
 
 type ActivityTableProps = {
+  locale: Locale
   items: SupplierCommercialActivityItem[]
   stateLabels: Record<SupplierCommercialState, string>
   labels: {
@@ -25,23 +27,14 @@ type ActivityTableProps = {
   }
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return '—'
-  const d = new Date(value)
-  if (!Number.isFinite(d.getTime())) return '—'
-  return d.toLocaleDateString()
-}
-
-export function SupplierActivityTable({ items, stateLabels, labels }: ActivityTableProps) {
+export function SupplierActivityTable({ locale, items, stateLabels, labels }: ActivityTableProps) {
   if (items.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">{labels.empty}</p>
-    )
+    return <p className="text-sm text-muted-foreground">{labels.empty}</p>
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="min-w-full text-sm">
+    <div className="record-list overflow-hidden rounded-2xl border">
+      <table className="workspace-records wide-records w-full text-left text-sm">
         <caption className="sr-only">{labels.title}</caption>
         <thead className="border-b bg-muted/40 text-left">
           <tr>
@@ -62,26 +55,44 @@ export function SupplierActivityTable({ items, stateLabels, labels }: ActivityTa
         <tbody>
           {items.map((item) => (
             <tr key={item.dealId} className="border-b last:border-0">
-              <td className="px-3 py-2">{item.productName}</td>
-              <td className="px-3 py-2">{item.pymeName}</td>
-              <td className="px-3 py-2">{item.supplierCompanyName}</td>
-              <td className="px-3 py-2 tabular-nums">{formatUSDC(item.amount)}</td>
-              <td className="px-3 py-2 tabular-nums">{item.productQuantity}</td>
-              <td className="px-3 py-2 tabular-nums">{formatUSDC(item.productUnitPrice)}</td>
-              <td className="px-3 py-2">
+              <td className="px-3 py-3">{item.productName}</td>
+              <td data-label={labels.customer} className="px-3 py-3">
+                {item.pymeName}
+              </td>
+              <td data-label={labels.company} className="px-3 py-3">
+                {item.supplierCompanyName}
+              </td>
+              <td data-label={labels.amount} className="px-3 py-3 tabular-nums">
+                {formatMoney(locale, item.amount)}
+              </td>
+              <td data-label={labels.quantity} className="px-3 py-3 tabular-nums">
+                {item.productQuantity}
+              </td>
+              <td data-label={labels.unitPrice} className="px-3 py-3 tabular-nums">
+                {formatMoney(locale, item.productUnitPrice)}
+              </td>
+              <td data-label={labels.status} className="px-3 py-3">
                 <CommercialStatusBadge
                   state={item.commercialState}
                   label={stateLabels[item.commercialState]}
                 />
               </td>
-              <td className="px-3 py-2">{item.investorName ?? '—'}</td>
-              <td className="px-3 py-2">{formatDate(item.createdAt)}</td>
-              <td className="px-3 py-2">{formatDate(item.fundedAt)}</td>
-              <td className="px-3 py-2">{formatDate(item.shippedAt)}</td>
-              <td className="px-3 py-2">
+              <td data-label={labels.investor} className="px-3 py-3">
+                {item.investorName ?? '—'}
+              </td>
+              <td data-label={labels.created} className="px-3 py-3">
+                {formatLocalizedDate(item.createdAt, locale)}
+              </td>
+              <td data-label={labels.funded} className="px-3 py-3">
+                {formatLocalizedDate(item.fundedAt, locale)}
+              </td>
+              <td data-label={labels.shipped} className="px-3 py-3">
+                {formatLocalizedDate(item.shippedAt, locale)}
+              </td>
+              <td className="px-3 py-3">
                 <Link
                   href={`/deals/${item.dealId}`}
-                  className="text-primary underline-offset-4 hover:underline"
+                  className="inline-flex min-h-10 items-center rounded-full bg-primary px-4 font-medium text-primary-foreground underline-offset-4 hover:underline"
                 >
                   {labels.viewDeal}
                 </Link>

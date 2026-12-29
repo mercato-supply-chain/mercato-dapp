@@ -49,7 +49,7 @@ export default async function AdminReopenDealPage({ params }: PageProps) {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">{tr(m, 'dealDetail.adminReopenTitle')}</h1>
+        <h1 className="market-heading">{tr(m, 'dealDetail.adminReopenTitle')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{tr(m, 'dealDetail.adminReopenDescription')}</p>
       </header>
 

@@ -651,7 +651,7 @@ Horizon remains appropriate for classic accounts, balances, trustlines, payments
 | `deals` | Commercial terms, parties, deal status, delivery, repayment escrow cache |
 | `milestones` | Fulfillment milestones; distinct from repayment milestones |
 | `supplier_companies` | Supplier organizations referenced by deals |
-| `supplier_products` | Catalog and inventory |
+| `supplier_products` | Legacy records for historical deal references |
 | `notifications` | In-app event notifications |
 | `reputations` | Stake, capital, repayment, and reputation signals |
 | `leads` | Event lead submissions |

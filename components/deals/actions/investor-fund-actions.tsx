@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { DealFundDialog } from '@/components/deals/deal-fund-dialog'
 import type { Deal } from '@/lib/types'
 import type { createClient } from '@/lib/supabase/client'
-import { formatCurrency } from '@/lib/format'
+import { formatAmount } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 import { MERCATO_FEE_ADDRESS } from '@/lib/trustless/config'
 import { investorFundingTotal } from '@/lib/deals/fees'
@@ -413,20 +413,20 @@ export function InvestorFundActions({
  * managed by `InvestorFundingProvider` without mounting a duplicate dialog portal.
  */
 export function InvestorMobileFundBar() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const controller = useContext(InvestorFundingContext)
   if (!controller || !controller.canOpenDialog) return null
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 shadow-lg backdrop-blur lg:hidden">
+    <div className="finance-workspace fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur lg:hidden">
       <Button
         type="button"
         size="lg"
-        className="w-full gap-2 shadow-sm"
+        className="h-auto min-h-12 w-full gap-2 whitespace-normal px-3 text-center shadow-sm"
         onClick={controller.openDialog}
       >
         <Wallet className="h-5 w-5" aria-hidden />
-        {t('deals.fundThisDeal')} · {formatCurrency(controller.fundingTotal)}
+        {t('deals.fundThisDeal')} · {formatAmount(locale, controller.fundingTotal)} USDC
       </Button>
     </div>
   )

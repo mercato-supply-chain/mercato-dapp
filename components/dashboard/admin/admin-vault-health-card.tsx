@@ -27,10 +27,10 @@ export function AdminVaultHealthCard({ vaultConfigured }: AdminVaultHealthCardPr
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
           <Landmark className="h-4 w-4" aria-hidden />
           {t('adminOverview.vaultHealth')}
-          {vaultConfigured && criticalAlerts.length === 0 && !isLoading && !error && (
+          {vaultConfigured && data && criticalAlerts.length === 0 && warningAlerts.length === 0 && !isLoading && !error && (
             <Badge
               variant="outline"
               className="gap-1 border-emerald-300/60 bg-emerald-500/10 text-[11px] text-emerald-800 dark:border-emerald-800/50 dark:text-emerald-300"
@@ -67,7 +67,7 @@ export function AdminVaultHealthCard({ vaultConfigured }: AdminVaultHealthCardPr
           </p>
         ) : (
           <>
-            <dl className="grid grid-cols-3 gap-3 text-sm">
+            <dl className="space-y-2 text-sm [&>div]:flex [&>div]:flex-wrap [&>div]:justify-between [&>div]:gap-2">
               <div>
                 <dt className="text-xs text-muted-foreground">
                   {t('adminOverview.vaultTvl')}

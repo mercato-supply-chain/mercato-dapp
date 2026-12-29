@@ -1,83 +1,59 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { MercatoLogo } from '@/components/mercato-logo'
+import { MercatoWordmark } from '@/components/mercato-logo'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { ThemeToggle } from '@/components/theme-toggle'
 
-export function AuthSplitShell({
-  asideTitle,
-  asideBody,
-  children,
-}: {
+export function AuthSplitShell({ asideTitle, asideBody, children }: {
   asideTitle: string
   asideBody: string
   children: ReactNode
 }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(28rem,1fr)]">
-      <aside className="relative hidden min-h-[16rem] overflow-hidden bg-[hsl(151_45%_12%)] lg:block">
-        <Image
-          src="/hero-photo.png"
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 1024px) 52vw, 100vw"
-          className="object-cover object-[58%_center]"
-          aria-hidden
-        />
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-[hsl(151_45%_8%)] via-[hsl(151_45%_10%/0.55)] to-[hsl(151_45%_12%/0.25)]"
-          aria-hidden
-        />
-        <div className="relative z-10 flex h-full min-h-screen flex-col justify-end px-10 pb-14 pt-10 xl:px-14">
-          <p className="max-w-[18ch] font-display text-[clamp(2.25rem,4.2vw,3.75rem)] font-normal leading-[1.06] tracking-tight text-white text-balance">
-            {asideTitle}
-          </p>
-          <p className="mt-5 max-w-sm text-base leading-relaxed text-white/75">{asideBody}</p>
+    <div className="finance-workspace grid min-h-svh lg:grid-cols-[48%_1fr]">
+      <aside className="sticky top-0 hidden h-dvh p-4 pr-0 lg:block" aria-hidden>
+        <div className="relative flex h-full items-end overflow-hidden rounded-3xl bg-pine">
+          <Image
+            src="/coffee-roastery.webp"
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1024px) 48vw, 0px"
+            className="object-cover object-[64%_center]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#032b22] via-[#052e2426] to-transparent" />
+          <div className="relative p-9 text-white xl:p-14">
+            <p className="max-w-[18ch] text-balance text-[clamp(2.25rem,3.7vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.05em]">
+              {asideTitle}
+            </p>
+            <p className="mt-4 max-w-md text-pretty leading-relaxed text-white/95">{asideBody}</p>
+          </div>
         </div>
       </aside>
-
-      <div className="relative flex min-h-screen flex-col overflow-y-auto bg-background">
-        <div className="flex items-center justify-between px-5 py-4 sm:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-lg tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-mid">
-              <MercatoLogo onBrand className="h-4" />
-            </span>
-            <span className="font-display text-xl">MERCATO</span>
+      <div className="flex min-w-0 flex-col">
+        <header className="flex items-center justify-between gap-2 px-5 py-5 sm:px-9 xl:px-12 xl:py-7">
+          <Link href="/" className="rounded-md focus-visible:outline-2 focus-visible:outline-ring">
+            <MercatoWordmark />
           </Link>
           <div className="flex items-center gap-1">
             <LanguageSwitcher />
             <ThemeToggle />
           </div>
-        </div>
-
-        <div className="relative isolate overflow-hidden px-5 py-6 lg:hidden">
-          <div className="absolute inset-0 bg-[hsl(151_45%_12%)]" aria-hidden />
-          <Image
-            src="/hero-photo.png"
-            alt=""
-            fill
-            sizes="100vw"
-            className="object-cover object-center opacity-50"
-            aria-hidden
-          />
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-background via-[hsl(151_45%_10%/0.45)] to-[hsl(151_45%_10%/0.2)]"
-            aria-hidden
-          />
-          <p className="relative z-10 max-w-[20ch] font-display text-3xl font-normal leading-[1.08] tracking-tight text-white">
-            {asideTitle}
-          </p>
-        </div>
-
-        <main id="main" tabIndex={-1} className="flex flex-1 flex-col justify-center px-5 pb-16 pt-4 sm:px-10 lg:px-16 xl:px-24">
-          <div className="mx-auto w-full max-w-[26rem]">{children}</div>
+        </header>
+        <main id="main" tabIndex={-1} className="flex flex-1 flex-col justify-center px-5 pb-12 pt-6 sm:px-10 lg:pb-16">
+          <div className="mx-auto w-full max-w-[27rem] [overflow-wrap:anywhere]">{children}</div>
         </main>
       </div>
+    </div>
+  )
+}
+
+export function AuthHeading({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mb-6">
+      <h1 className="text-balance text-[2.125rem] font-semibold leading-[1.1] tracking-[-0.05em] text-pine dark:text-foreground sm:text-[2.625rem]">{title}</h1>
+      <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">{children}</p>
     </div>
   )
 }

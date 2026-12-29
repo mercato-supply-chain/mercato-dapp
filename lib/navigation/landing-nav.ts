@@ -12,6 +12,7 @@ export type LandingSectionId =
   (typeof LANDING_SECTION_IDS)[keyof typeof LANDING_SECTION_IDS]
 
 export const PUBLIC_PAGE_LINKS = [
+  { href: '/deals', labelKey: 'nav.marketplace' },
   { href: '/blog', labelKey: 'nav.blog' },
 ] as const
 

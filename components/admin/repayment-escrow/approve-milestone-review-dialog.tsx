@@ -1,6 +1,7 @@
 'use client'
 
-import { formatAmount } from '@/lib/i18n/format'
+import { NetworkLabel } from '@/components/dashboard/treasury-ui'
+import { formatUsdcAmount } from '@/lib/i18n/format'
 import { useState } from 'react'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -49,6 +50,7 @@ export function ApproveMilestoneReviewDialog({
   const milestone = getMilestone(escrow, item.milestoneIndex) as unknown as { amount?: number; status?: string; receiver?: string } | undefined
   const alreadyApproved = isMilestoneApproved(escrow, item.milestoneIndex)
   const balance = Number(escrow?.balance ?? 0)
+  const receiver = milestone?.receiver || item.receiver
 
   const handleApprove = async () => {
     if (!item.escrowContractAddress) {
@@ -98,43 +100,50 @@ export function ApproveMilestoneReviewDialog({
           <CheckCircle2 className="mr-1 h-4 w-4" aria-hidden /> {t('repaymentEscrow.approve.trigger')}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+      <DialogContent className="finance-workspace admin-dialog sm:max-w-lg">
+        <DialogHeader className="pr-5 text-left">
+          <DialogTitle className="flex items-center gap-2 text-xl leading-tight">
             <AlertTriangle className="h-4 w-4 text-amber-500" aria-hidden /> {t('repaymentEscrow.approve.title')}
           </DialogTitle>
           <DialogDescription>{t('repaymentEscrow.approve.desc')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong>{item.dealProductName || item.dealTitle}</strong><NetworkLabel />
+          </div>
+          <p className="text-xs text-muted-foreground">{t('adminTools.escrow')}</p>
           <CopyableCodeLine value={item.escrowContractAddress} label={t('repaymentEscrow.approve.contractId')} />
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-4 rounded-xl bg-mist p-4 dark:bg-muted sm:grid-cols-2">
             <div className="space-y-0.5">
               <p className="text-xs text-muted-foreground">{t('repaymentEscrow.approve.milestone')}</p>
               <p className="font-medium">#{item.milestoneIndex + 1} · {item.milestoneTitle}</p>
-              {milestone?.receiver && <code className="block truncate font-mono text-xs" title={milestone.receiver}>{milestone.receiver}</code>}
             </div>
             <div className="space-y-0.5">
               <p className="text-xs text-muted-foreground">{t('repaymentEscrow.approve.amount')}</p>
-              <p className="font-medium tabular-nums">{formatAmount(locale, item.milestoneAmount)} USDC · {item.milestonePercentage}%</p>
+              <p className="font-semibold tabular-nums">{formatUsdcAmount(locale, item.milestoneAmount)} USDC · {item.milestonePercentage}%</p>
               <p className="text-xs text-muted-foreground">{t('repaymentEscrow.approve.status')}: {milestone?.status ?? '—'} {alreadyApproved && <Badge className="ml-1 text-[10px]">{t('repaymentEscrow.approve.alreadyApproved')}</Badge>}</p>
             </div>
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">{t('repaymentEscrow.confirmation.investorReceiver')}</p>
+            {receiver ? <CopyableCodeLine value={receiver} label={t('repaymentEscrow.confirmation.investorReceiver')} /> : '—'}
           </div>
           <Separator />
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-muted-foreground">{t('repaymentEscrow.approve.balance')}</span>
-            <span className="font-medium tabular-nums">{formatAmount(locale, balance)} USDC</span>
+            <span className="font-semibold tabular-nums">{escrow?.balance == null ? '—' : formatUsdcAmount(locale, balance) + ' USDC'}</span>
           </div>
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-muted-foreground">{t('repaymentEscrow.approve.requiredSigner')}</span>
-            <code className="max-w-[14rem] truncate font-mono text-xs" title={signerAddress}>{signerAddress}</code>
+            <code className="min-w-0 break-all font-mono text-xs" title={signerAddress}>{signerAddress}</code>
           </div>
           <p className="text-xs text-muted-foreground">{t('repaymentEscrow.approve.note')}</p>
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={submitting}>{t('repaymentEscrow.approve.cancel')}</Button>
-          <Button type="button" onClick={handleApprove} disabled={alreadyApproved || submitting}>
+          <Button type="button" onClick={handleApprove} disabled={triggerDisabled || alreadyApproved || submitting}>
             {submitting ? t('repaymentEscrow.approve.signing') : t('repaymentEscrow.approve.approve')}
           </Button>
         </DialogFooter>

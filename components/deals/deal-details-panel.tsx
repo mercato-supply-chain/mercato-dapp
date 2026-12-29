@@ -3,12 +3,12 @@
 import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DealFactRow } from '@/components/deals/deal-fact-row'
-import { formatDate } from '@/lib/date-utils'
 import type { Deal } from '@/lib/types'
+import { formatLocalizedDate } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 
 export function DealDetailsPanel({ deal }: { deal: Deal }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
 
   return (
     <Card>
@@ -34,13 +34,13 @@ export function DealDetailsPanel({ deal }: { deal: Deal }) {
             deal.supplier
           )}
         </DealFactRow>
-        <DealFactRow label={t('dealDetail.labelCreatedShort')}>{formatDate(deal.createdAt)}</DealFactRow>
+        <DealFactRow label={t('dealDetail.labelCreatedShort')}>{formatLocalizedDate(deal.createdAt, locale)}</DealFactRow>
         {deal.fundedAt && (
-          <DealFactRow label={t('dealDetail.labelFundedShort')}>{formatDate(deal.fundedAt)}</DealFactRow>
+          <DealFactRow label={t('dealDetail.labelFundedShort')}>{formatLocalizedDate(deal.fundedAt, locale)}</DealFactRow>
         )}
         {deal.fundingExpiresAt && (
           <DealFactRow label={t('dealDetail.fundingDeadlineLabel')}>
-            {formatDate(deal.fundingExpiresAt)}
+            {formatLocalizedDate(deal.fundingExpiresAt, locale)}
           </DealFactRow>
         )}
         <DealFactRow label={t('dealDetail.fundingWindowLabel')}>

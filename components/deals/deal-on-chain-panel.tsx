@@ -56,7 +56,7 @@ function OnChainIdentifier({
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+    <p className="mb-1.5 text-xs font-medium text-muted-foreground">
       {children}
     </p>
   )

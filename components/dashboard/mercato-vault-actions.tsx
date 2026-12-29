@@ -1,19 +1,19 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import Link from 'next/link'
+import { useCallback, useId, useState } from 'react'
+import { ArrowRight, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AlertCircle, Loader2 } from 'lucide-react'
-import { Row, StellarMark, TokenAvatar } from '@/components/dashboard/vault-ui'
-import { formatDecimal, formatPercent } from '@/lib/format'
+import { Row, TokenAvatar } from '@/components/dashboard/vault-ui'
+import { choiceStyle, NetworkLabel, switchStyle, TransferRoute, VaultTerms } from '@/components/dashboard/treasury-ui'
+import { intlLocales } from '@/lib/i18n/format'
+import { useI18n } from '@/lib/i18n/provider'
+import { stellarExpertTxUrl } from '@/lib/stellar/explorer'
 import { getPrimarySupplyAsset } from '@/lib/defindex/vault-display'
-import { displayToRawAmount } from '@/lib/defindex/amounts'
-import { getDefindexAssetDecimals, hasClientVaultConfigured } from '@/lib/defindex/client-config'
-import { parsePositiveAmount, projectedEarnings } from '@/lib/defindex/vault-math'
+import { displayToRawAmount, parseVaultInput, vaultInputFromRaw } from '@/lib/defindex/amounts'
+import { getDefindexAssetDecimals } from '@/lib/defindex/client-config'
+import { projectedEarnings } from '@/lib/defindex/vault-math'
 import { VaultAssetTrustlineCard } from '@/components/admin/vault-asset-trustline-card'
 import type { MercatoVaultMeta } from '@/hooks/useDefindex'
 import type { SendTransactionResponse } from '@defindex/sdk'
@@ -34,7 +34,18 @@ type Props = {
   variant?: 'panel' | 'card'
 }
 
-export function MercatoVaultActions({
+export function MercatoVaultActions(props: Props) {
+  const { messages: { treasury: m } } = useI18n()
+  if (!props.vaultMeta?.vaultAddress) {
+    return <p role="status" className="rounded-2xl border p-5 text-sm text-muted-foreground">{m.noVault}</p>
+  }
+
+  // A review belongs to one wallet, contract and entry point.
+  return <VaultForm key={[props.walletAddress, props.vaultMeta.vaultAddress, props.initialTab].join(':')}
+    {...props} vaultMeta={props.vaultMeta} />
+}
+
+function VaultForm({
   vaultMeta,
   walletBalance,
   walletRawBalance = 0,
@@ -47,329 +58,142 @@ export function MercatoVaultActions({
   withdrawFromVault,
   onRefreshBalances,
   initialTab = 'deposit',
-  variant = 'card',
-}: Props) {
-  const [activeTab, setActiveTab] = useState<'deposit' | 'withdraw'>(initialTab)
-  const [depositInput, setDepositInput] = useState('')
-  const [withdrawInput, setWithdrawInput] = useState('')
-  const [busy, setBusy] = useState<'deposit' | 'withdraw' | null>(null)
-
-  const handleTrustlineReady = useCallback(() => {
-    void onRefreshBalances?.()
-  }, [onRefreshBalances])
-
-  useEffect(() => {
-    setActiveTab(initialTab)
-  }, [initialTab])
-
-  const vaultConfigured = hasClientVaultConfigured()
-
-  const assetCount = vaultMeta?.assets?.length ?? 0
-  const singleAssetVault = assetCount <= 1
+  variant,
+}: Props & { vaultMeta: MercatoVaultMeta }) {
+  const { locale, t, messages: { treasury: m } } = useI18n()
+  const id = useId()
+  const [tab, setTab] = useState(initialTab)
+  const [inputs, setInputs] = useState({ deposit: '', withdraw: '' })
+  const [step, setStep] = useState<'edit' | 'review' | 'busy' | 'success'>('edit')
+  const [error, setError] = useState('')
+  const [hash, setHash] = useState('')
+  const refresh = useCallback(() => { void onRefreshBalances?.() }, [onRefreshBalances])
+  const deposit = tab === 'deposit'
+  const busy = step === 'busy'
+  const editing = step === 'edit'
   const supply = getPrimarySupplyAsset(vaultMeta)
-  const apy = vaultMeta?.apy ?? 0
-  const vaultAssetContract = vaultMeta?.assets?.[0]?.address
-  const showVaultAssetSetup =
-    Boolean(vaultAssetContract) && walletRawBalance <= 0 && !isLoadingBalances
+  const contract = vaultMeta.assets?.[0]?.address
+  const multi = (vaultMeta.assets?.length ?? vaultMeta.assetRows?.length ?? 0) > 1
+  const decimals = getDefindexAssetDecimals()
+  const available = deposit
+    ? walletRawBalance || displayToRawAmount(walletBalance)
+    : vaultRawBalance || displayToRawAmount(vaultBalance)
+  const value = inputs[tab].trim()
+  const raw = parseVaultInput(value, decimals)
+  const invalid = !raw
+  const problem = isLoadingBalances ? '' : available <= 0 ? m.emptyBalance
+    : !value ? '' : invalid ? t('treasury.invalid', { digits: decimals }) : raw > available ? m.over : ''
+  const allowed = Boolean(walletAddress && canSignTransactions && !multi && !isLoadingBalances && !invalid && raw <= available)
+  const format = (n: number, digits = decimals) => n.toLocaleString(intlLocales[locale], { maximumFractionDigits: digits })
+  const amount = invalid ? 0 : raw / 10 ** decimals
+  const apy = vaultMeta.apy
+  const earnings = projectedEarnings(amount, apy)
+  const review = deposit ? m.reviewIn : m.reviewOut
+  const setAmount = (next: string) => setInputs({ ...inputs, [tab]: next })
 
-  const depositAmount = useMemo(() => parsePositiveAmount(depositInput) ?? 0, [depositInput])
-  const depositProjections = useMemo(
-    () => projectedEarnings(depositAmount, apy),
-    [depositAmount, apy],
-  )
-
-  const onDeposit = useCallback(async () => {
-    const usd = parsePositiveAmount(depositInput)
-    if (!usd) {
-      toast.error('Enter a valid deposit amount.')
-      return
-    }
-    const raw = displayToRawAmount(usd)
-    if (raw <= 0) {
-      toast.error('Enter a valid deposit amount.')
-      return
-    }
-
-    const maxRaw =
-      walletRawBalance > 0 ? walletRawBalance : displayToRawAmount(walletBalance)
-    if (maxRaw <= 0) {
-      toast.error(
-        `No ${supply.symbol} available to deposit. Add a SAC trustline for the vault asset and fund your wallet with ${supply.symbol}.`,
-      )
-      return
-    }
-    if (raw > maxRaw) {
-      toast.error(`Amount exceeds your available ${supply.symbol} balance (${formatDecimal(walletBalance, { maxFractionDigits: 6 })}).`)
-      return
-    }
-
-    const amounts = [Math.min(raw, maxRaw)]
-
-    setBusy('deposit')
+  async function confirm() {
+    if (!allowed || step !== 'review') return
+    setStep('busy')
+    setError('')
     try {
-      const result = (await depositToVault(amounts)) as SendTransactionResponse
-      if (result?.success === false) {
-        toast.error('Deposit transaction was not successful.')
+      const send = deposit ? depositToVault : withdrawFromVault
+      const result = await send([raw]) as SendTransactionResponse | undefined
+      if (result?.success !== true) {
+        setError(result?.success === false ? m.failed : m.unknown)
+        setStep('review')
         return
       }
-      toast.success('Deposited to Mercato vault.', {
-        description: result?.txHash ? `Hash: ${result.txHash}` : undefined,
-      })
-      setDepositInput('')
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Deposit failed.')
-    } finally {
-      setBusy(null)
+      setHash(result.txHash)
+      setStep('success')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : m.unknown)
+      setStep('review')
     }
-  }, [depositInput, depositToVault, supply.symbol, walletBalance, walletRawBalance])
+  }
 
-  const onWithdraw = useCallback(async () => {
-    const usd = parsePositiveAmount(withdrawInput)
-    if (!usd) {
-      toast.error('Enter a valid withdrawal amount.')
-      return
-    }
-    const raw = displayToRawAmount(usd)
-    const maxRaw =
-      vaultRawBalance > 0
-        ? vaultRawBalance
-        : displayToRawAmount(vaultBalance)
-    const amounts = [Math.min(raw, maxRaw)]
-    if (amounts[0] <= 0) {
-      toast.error('Amount is too small or exceeds vault balance.')
-      return
-    }
-
-    setBusy('withdraw')
-    try {
-      const result = (await withdrawFromVault(amounts)) as SendTransactionResponse
-      if (result?.success === false) {
-        toast.error('Withdrawal transaction was not successful.')
-        return
-      }
-      toast.success('Withdrew from Mercato vault.', {
-        description: result?.txHash ? `Hash: ${result.txHash}` : undefined,
-      })
-      setWithdrawInput('')
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Withdrawal failed.')
-    } finally {
-      setBusy(null)
-    }
-  }, [withdrawFromVault, withdrawInput, vaultBalance, vaultRawBalance])
-
-  if (!vaultConfigured) {
+  if (step === 'success') {
     return (
-      <Card className="border-dashed">
-        <CardContent className="pt-6 text-sm text-muted-foreground">
-          Vault integration is not configured. Set{' '}
-          <code className="text-xs">NEXT_PUBLIC_DEFINDEX_VAULT_ADDRESS</code> after the admin
-          deploys the vault.
-        </CardContent>
-      </Card>
+      <div role="status" className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6">
+        <CheckCircle2 className="size-8 text-primary" />
+        <h3 className="workspace-heading">{deposit ? m.deposited : m.withdrawn}</h3>
+        <p className="break-all text-2xl font-semibold tabular-nums">{format(amount)} {supply.symbol}</p>
+        <NetworkLabel />
+        <TransferRoute toWallet={!deposit} wallet={walletAddress} vault={vaultMeta.vaultAddress} symbol={supply.symbol} />
+        {hash && <a className="flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+          href={stellarExpertTxUrl(hash)} target="_blank" rel="noreferrer">{m.tx}<ExternalLink className="size-4" /></a>}
+        <Button className="h-12 w-full" onClick={() => { setAmount(''); setStep('edit') }}>{m.done}</Button>
+      </div>
     )
   }
 
-  const shellClass =
-    variant === 'panel'
-      ? 'w-full min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-elevated'
-      : 'w-full min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card'
-
   return (
-    <div className={shellClass}>
-      <Tabs
-        value={activeTab}
-        onValueChange={(v) => setActiveTab(v as 'deposit' | 'withdraw')}
-        className="w-full"
-      >
-        <TabsList className="grid h-12 w-full grid-cols-2 rounded-none border-b border-border/60 bg-muted/30 p-1.5">
-          <TabsTrigger
-            value="deposit"
-            className="rounded-lg text-sm font-medium data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
-          >
-            Deposit
-          </TabsTrigger>
-          <TabsTrigger
-            value="withdraw"
-            className="rounded-lg text-sm font-medium data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-sm"
-          >
-            Withdraw
-          </TabsTrigger>
-        </TabsList>
-
-        <div className="p-4 sm:p-5">
-          {!canSignTransactions && walletAddress && (
-            <div className="mb-4 flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
-                Embedded Pollar wallets cannot sign Soroban vault transactions yet. Connect Freighter
-                or Albedo to deposit or withdraw.
-              </span>
-            </div>
-          )}
-
-          {!singleAssetVault && vaultMeta && (
-            <div className="mb-4 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
-                This vault has multiple assets ({assetCount}). These actions only support
-                single-asset vaults.
-              </span>
-            </div>
-          )}
-
-          <TabsContent value="deposit" className="mt-0 space-y-4">
-            {showVaultAssetSetup && vaultAssetContract && (
-              <VaultAssetTrustlineCard
-                assetContract={vaultAssetContract}
-                assetSymbol={supply.symbol}
-                assetName={supply.name}
-                onTrustlineReady={handleTrustlineReady}
-              />
+    <div className="min-w-0 space-y-5 rounded-2xl border bg-card p-4 sm:p-6">
+      {editing ? (
+        <Tabs value={tab} onValueChange={v => setTab(v as typeof tab)}>
+          <TabsList className={switchStyle} aria-label={m.vault}>
+            <TabsTrigger className={choiceStyle} value="deposit">{m.deposit}</TabsTrigger>
+            <TabsTrigger className={choiceStyle} value="withdraw">{m.withdraw}</TabsTrigger>
+          </TabsList>
+          <TabsContent value={tab} className="mt-5">
+            {deposit && walletAddress && contract && walletRawBalance <= 0 && !isLoadingBalances && (
+              <div className="mb-4"><VaultAssetTrustlineCard assetContract={contract} assetSymbol={supply.symbol}
+                assetName={supply.name} onTrustlineReady={refresh} /></div>
             )}
-
-            <div className="space-y-2.5">
-              <Label htmlFor="vault-deposit" className="flex items-center gap-2 text-sm font-medium">
+            <div className="space-y-3 rounded-2xl border border-transparent bg-mist p-4 focus-within:border-primary dark:bg-muted">
+              <label htmlFor={id} className="block text-sm font-medium">{m.amount}</label>
+              <div className="flex items-center gap-2">
+                <input id={id} inputMode="decimal" placeholder="0" autoComplete="off" value={inputs[tab]}
+                  onChange={e => setAmount(e.target.value)} disabled={!canSignTransactions || multi}
+                  aria-invalid={!!problem} aria-describedby={id + '-balance'}
+                  className="min-w-0 flex-1 bg-transparent text-3xl font-semibold tracking-tight tabular-nums outline-none placeholder:text-muted-foreground/60" />
                 <TokenAvatar symbol={supply.symbol} size="sm" />
-                <span className="truncate">Deposit {supply.symbol}</span>
-              </Label>
-              <div className="rounded-xl border border-border/70 bg-gradient-to-b from-muted/30 to-muted/10 p-3 sm:p-4">
-                <Input
-                  id="vault-deposit"
-                  inputMode="decimal"
-                  placeholder="0"
-                  value={depositInput}
-                  disabled={!canSignTransactions || !singleAssetVault || busy !== null}
-                  onChange={(e) => setDepositInput(e.target.value)}
-                  className="h-auto min-w-0 border-0 bg-transparent px-0 text-2xl font-semibold tabular-nums shadow-none focus-visible:ring-0 sm:text-3xl"
-                />
-                <p className="text-sm text-muted-foreground">
-                  ${formatDecimal(depositAmount, { maxFractionDigits: 2 })}
-                </p>
+                <span className="text-sm font-semibold">{supply.symbol}</span>
               </div>
-              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate">
-                  Available: {formatDecimal(walletBalance, { maxFractionDigits: 6 })} {supply.symbol}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 rounded-full px-3 text-xs"
-                  disabled={!canSignTransactions || !singleAssetVault || busy !== null}
-                  onClick={() =>
-                    setDepositInput(formatDecimal(Math.max(0, walletBalance), { maxFractionDigits: 6 }))
-                  }
-                >
-                  MAX
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>{deposit ? m.available : m.inVault} · {isLoadingBalances || !walletAddress ? '—' : format(available / 10 ** decimals)}</span>
+                <Button variant="outline" size="sm" className="h-8 rounded-full text-xs text-primary"
+                  disabled={!canSignTransactions || multi || isLoadingBalances || available <= 0 || !Number.isSafeInteger(available)}
+                  onClick={() => setAmount(vaultInputFromRaw(available, decimals).replace('.', locale === 'pt-BR' ? ',' : '.'))}>
+                  {m.max}
                 </Button>
               </div>
             </div>
-
-            <dl className="space-y-2 rounded-xl bg-muted/20 px-3 py-2.5 text-xs sm:px-4 sm:py-3 sm:text-sm">
-              <Row label="Network" value={<StellarMark className="shrink-0" />} />
-              <Row
-                label={`Deposit (${supply.symbol})`}
-                value={formatDecimal(depositAmount, { maxFractionDigits: 2 })}
-              />
-              <Row
-                label="APY"
-                value={
-                  Number.isFinite(apy) && apy > 0
-                    ? formatPercent(apy, { maxFractionDigits: 2 })
-                    : '—'
-                }
-              />
-              <Row
-                label="Est. monthly"
-                value={`$${formatDecimal(depositProjections.monthly, { maxFractionDigits: 2 })}`}
-              />
-              <Row
-                label="Est. yearly"
-                value={`$${formatDecimal(depositProjections.yearly, { maxFractionDigits: 2 })}`}
-              />
-            </dl>
-
-            <Button
-              className="h-11 w-full rounded-xl bg-emerald-600 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 sm:h-12 sm:text-base dark:bg-emerald-600 dark:hover:bg-emerald-500"
-              disabled={!canSignTransactions || !singleAssetVault || busy !== null}
-              onClick={() => void onDeposit()}
-            >
-              {busy === 'deposit' ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                `Deposit ${supply.symbol}`
-              )}
-            </Button>
           </TabsContent>
-
-          <TabsContent value="withdraw" className="mt-0 space-y-4">
-            <div className="space-y-2.5">
-              <Label htmlFor="vault-withdraw" className="flex items-center gap-2 text-sm font-medium">
-                <TokenAvatar symbol={supply.symbol} size="sm" />
-                <span className="truncate">Withdraw {supply.symbol}</span>
-              </Label>
-              <div className="rounded-xl border border-border/70 bg-gradient-to-b from-muted/30 to-muted/10 p-3 sm:p-4">
-                <Input
-                  id="vault-withdraw"
-                  inputMode="decimal"
-                  placeholder="0"
-                  value={withdrawInput}
-                  disabled={!canSignTransactions || !singleAssetVault || busy !== null}
-                  onChange={(e) => setWithdrawInput(e.target.value)}
-                  className="h-auto min-w-0 border-0 bg-transparent px-0 text-2xl font-semibold tabular-nums shadow-none focus-visible:ring-0 sm:text-3xl"
-                />
-              </div>
-              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate">
-                  In vault: {formatDecimal(vaultBalance, { maxFractionDigits: 2 })} {supply.symbol}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 rounded-full px-3 text-xs"
-                  disabled={!canSignTransactions || !singleAssetVault || busy !== null}
-                  onClick={() =>
-                    setWithdrawInput(formatDecimal(Math.max(0, vaultBalance), { maxFractionDigits: 6 }))
-                  }
-                >
-                  MAX
-                </Button>
-              </div>
-            </div>
-
-            <dl className="space-y-2 rounded-xl bg-muted/20 px-3 py-2.5 text-xs sm:px-4 sm:py-3 sm:text-sm">
-              <Row label="Network" value={<StellarMark className="shrink-0" />} />
-              <Row
-                label={`Withdraw (${supply.symbol})`}
-                value={formatDecimal(parsePositiveAmount(withdrawInput) ?? 0, { maxFractionDigits: 2 })}
-              />
-            </dl>
-
-            <Button
-              variant="outline"
-              className="h-11 w-full rounded-xl border-foreground/20 text-sm font-semibold hover:bg-muted/50 sm:h-12 sm:text-base"
-              disabled={!canSignTransactions || !singleAssetVault || busy !== null}
-              onClick={() => void onWithdraw()}
-            >
-              {busy === 'withdraw' ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                `Withdraw ${supply.symbol}`
-              )}
-            </Button>
-          </TabsContent>
-        </div>
-      </Tabs>
-
-      {variant === 'card' && (
-        <p className="border-t border-border/60 px-5 pb-4 text-[11px] text-muted-foreground">
-          Raw amounts use {getDefindexAssetDecimals()} decimals.
-        </p>
+        </Tabs>
+      ) : (
+        <>
+          <h3 className="workspace-heading" aria-live="polite">{review}</h3>
+          <p className="break-all text-3xl font-semibold tracking-tight tabular-nums">{format(amount)} {supply.symbol}</p>
+          <TransferRoute toWallet={!deposit} wallet={walletAddress} vault={vaultMeta.vaultAddress} symbol={supply.symbol} />
+        </>
       )}
+      <div id={id + '-balance'} aria-live="polite" className="text-sm text-destructive empty:hidden">
+        {!busy && (multi ? m.multi : !walletAddress || !canSignTransactions ? m.signer : problem)}
+      </div>
+      <dl className="space-y-3 text-sm">
+        <Row label={m.network} value={<NetworkLabel />} />
+        {editing && deposit && <>
+          <Row label={m.apy} value={apy > 0 ? format(apy, 2) + '%' : '—'} />
+          <Row label={m.monthly} value={apy > 0 && amount ? format(earnings.monthly, 4) + ' ' + supply.symbol : '—'} />
+          <Row label={m.yearly} value={apy > 0 && amount ? format(earnings.yearly, 4) + ' ' + supply.symbol : '—'} />
+        </>}
+        {!editing && <VaultTerms fees={vaultMeta.feesBps} />}
+      </dl>
+      {error && <p role="alert" className="break-words text-sm text-destructive">{error}</p>}
+      {!walletAddress || !canSignTransactions ? (
+        <Button asChild className="h-12 w-full"><Link href="/dashboard/wallets">{m.manage}<ArrowRight /></Link></Button>
+      ) : editing ? (
+        <Button disabled={!allowed} className="h-12 w-full" onClick={() => setStep('review')}>{review}<ArrowRight /></Button>
+      ) : (
+        <div className="space-y-2">
+          <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{m.signHint}</p>
+          <Button className="h-12 w-full" disabled={busy || !allowed} onClick={confirm}>
+            {busy ? <><Loader2 className="animate-spin" />{m.pending}</> : deposit ? m.confirmIn : m.confirmOut}
+          </Button>
+          <Button className="w-full" variant="ghost" disabled={busy} onClick={() => { setStep('edit'); setError('') }}>{m.edit}</Button>
+        </div>
+      )}
+      {editing && variant !== 'panel' && <p className="text-xs text-muted-foreground">{t('treasury.invalid', { digits: decimals })}</p>}
     </div>
   )
 }
-
-

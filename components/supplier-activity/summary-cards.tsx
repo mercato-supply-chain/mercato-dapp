@@ -1,8 +1,10 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { formatUSDC } from '@/lib/format'
+import type { Locale } from '@/lib/i18n/config'
+import { WorkspaceMetrics } from '@/components/dashboard/workspace-metrics'
+import { formatMoney } from '@/lib/i18n/format'
 import type { SupplierCommercialSummary } from '@/lib/suppliers/get-supplier-commercial-activity'
 
 type SummaryCardsProps = {
+  locale: Locale
   summary: SupplierCommercialSummary
   labels: {
     openRequests: string
@@ -13,29 +15,14 @@ type SummaryCardsProps = {
   }
 }
 
-export function SupplierActivitySummaryCards({ summary, labels }: SummaryCardsProps) {
+export function SupplierActivitySummaryCards({ locale, summary, labels }: SummaryCardsProps) {
   const items = [
     { label: labels.openRequests, value: String(summary.openFinancingRequests) },
     { label: labels.activeFinanced, value: String(summary.activeFinancedSales) },
     { label: labels.completedFinanced, value: String(summary.completedFinancedSales) },
     { label: labels.pendingShipments, value: String(summary.pendingShipments) },
-    { label: labels.totalVolume, value: formatUSDC(summary.totalFinancedVolume) },
+    { label: labels.totalVolume, value: formatMoney(locale, summary.totalFinancedVolume) },
   ]
 
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      {items.map((item) => (
-        <Card key={item.label}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {item.label}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-semibold tabular-nums">{item.value}</p>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  )
+  return <WorkspaceMetrics items={items} columns={5} />
 }

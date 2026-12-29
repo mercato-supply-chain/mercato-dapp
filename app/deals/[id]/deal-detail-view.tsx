@@ -80,13 +80,13 @@ export default function DealDetailPage({ initialDeal }: { initialDeal?: Deal } =
     if (action === 'repayment') {
       if (!deal.pymeId || deal.pymeId !== userId) return
       hasHandledAction.current = true
-      document.getElementById('repayment-panel')?.scrollIntoView({ behavior: 'smooth' })
+      document.getElementById('repayment-panel')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
       window.history.replaceState({}, '', window.location.pathname)
       return
     }
     if (action === 'ship' || action === 'delivery' || action === 'accept') {
       hasHandledAction.current = true
-      document.getElementById('delivery-panel')?.scrollIntoView({ behavior: 'smooth' })
+      document.getElementById('delivery-panel')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
       window.history.replaceState({}, '', window.location.pathname)
     }
   }, [deal, isLoading, userId, searchParams])
@@ -97,7 +97,7 @@ export default function DealDetailPage({ initialDeal }: { initialDeal?: Deal } =
     return (
       <div className="flex min-h-screen flex-col">
         <Navigation />
-        <main id="main" tabIndex={-1} className="container mx-auto flex flex-1 items-center justify-center px-4">
+        <main id="main" tabIndex={-1} className="market-wrap finance-workspace flex flex-1 items-center justify-center">
           <div className="text-center">
             <h1 className="mb-2 text-2xl font-bold">{t('dealDetail.loadError')}</h1>
             <p className="mb-4 text-muted-foreground">{t('dealDetail.loadErrorHelp')}</p>
@@ -119,7 +119,7 @@ export default function DealDetailPage({ initialDeal }: { initialDeal?: Deal } =
     return (
       <div className="flex min-h-screen flex-col">
         <Navigation />
-        <main id="main" tabIndex={-1} className="container mx-auto flex flex-1 items-center justify-center px-4">
+        <main id="main" tabIndex={-1} className="market-wrap finance-workspace flex flex-1 items-center justify-center">
           <div className="text-center">
             <h1 className="mb-2 text-2xl font-bold">{t('deals.noDeals')}</h1>
             <p className="mb-4 text-muted-foreground">{t('dealDetail.notFoundHelp')}</p>
@@ -336,11 +336,11 @@ export default function DealDetailPage({ initialDeal }: { initialDeal?: Deal } =
   const content = (
     <div className="flex min-h-screen flex-col">
       <Navigation />
-      <main id="main" tabIndex={-1} className={`container mx-auto px-4 py-10${showInvestorPitch && showMobileInvestorBar ? ' pb-24 lg:pb-10' : ''}`}>
+      <main id="main" tabIndex={-1} className={`market-wrap finance-workspace py-7 md:py-10${showInvestorPitch && showMobileInvestorBar ? ' pb-24 lg:pb-10' : ''}`}>
         <div className="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Link href="/deals" className="flex items-center gap-1 hover:text-foreground">
+          <Link href="/deals" className="flex shrink-0 items-center gap-1 hover:text-foreground">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            {t('deals.title')}
+            {t('nav.marketplace')}
           </Link>
           <ChevronRight className="h-3.5 w-3.5 opacity-40" aria-hidden />
           <span className="truncate text-foreground/70">
@@ -369,31 +369,31 @@ export default function DealDetailPage({ initialDeal }: { initialDeal?: Deal } =
           />
         )}
 
-        {deal.status !== 'awaiting_funding' ? (
-          <>
-            <div className="mb-8">
-              <DealDeliveryFlow
-                deal={deal}
-                actions={deliveryActions}
-                statusNotice={deliveryNotice}
-              />
-            </div>
+        <div className={`grid items-start gap-6 xl:gap-8 ${showInvestorPitch ? '' : 'lg:grid-cols-[minmax(0,1fr)_minmax(19rem,32%)]'}`}>
+          <div className="min-w-0 space-y-6">
+            {deal.status !== 'awaiting_funding' ? (
+              <>
+                <div className="min-w-0">
+                  <DealDeliveryFlow
+                    deal={deal}
+                    actions={deliveryActions}
+                    statusNotice={deliveryNotice}
+                  />
+                </div>
 
-            <div id="repayment-panel" className="mb-8">
-              <DealRepaymentPanel
-                deal={deal}
-                indexerEscrow={indexerEscrow}
-                fetchDeal={fetchDeal}
-                onDealUpdate={setDeal}
-                headerNotice={repaymentHeaderNotice}
-                actions={repaymentActions}
-              />
-            </div>
-          </>
-        ) : null}
+                <div id="repayment-panel" className="scroll-mt-20">
+                  <DealRepaymentPanel
+                    deal={deal}
+                    indexerEscrow={indexerEscrow}
+                    fetchDeal={fetchDeal}
+                    onDealUpdate={setDeal}
+                    headerNotice={repaymentHeaderNotice}
+                    actions={repaymentActions}
+                  />
+                </div>
+              </>
+            ) : null}
 
-        <div className={`grid gap-8 ${showInvestorPitch ? '' : 'lg:grid-cols-3'}`}>
-          <div className={`space-y-6 ${showInvestorPitch ? '' : 'lg:col-span-2'}`}>
             {showInvestorPitch ? (
               <DealInvestorDetails deal={deal} indexerEscrow={indexerEscrow} />
             ) : (

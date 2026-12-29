@@ -30,7 +30,7 @@ export function ReferralNetworkBreakdownTables({
 }: Props) {
   return (
     <section className="space-y-6">
-      <h2 className="text-lg font-semibold">{labels.title}</h2>
+      <h2 className="workspace-heading">{labels.title}</h2>
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <h3 className="mb-2 text-sm font-medium text-muted-foreground">{labels.country}</h3>

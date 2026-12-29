@@ -131,17 +131,17 @@ function KpiTile({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-shadow hover:shadow-md',
+        'rounded-2xl border border-border/70 bg-card p-5 min-w-0 [overflow-wrap:anywhere]',
         accent && 'border-emerald-500/25 bg-emerald-50/30 dark:border-emerald-800/30 dark:bg-emerald-950/15',
       )}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
-        <Icon className={cn('h-4 w-4 shrink-0 opacity-70', accent && 'text-emerald-600 dark:text-emerald-400')} aria-hidden />
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <Icon className={cn('h-4 w-4 shrink-0 opacity-70', accent && 'text-primary')} aria-hidden />
       </div>
       <p
         className={cn(
-          'font-display text-3xl font-normal tabular-nums tracking-tight',
+          'text-2xl font-semibold tabular-nums tracking-tight',
           accent ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground',
         )}
       >

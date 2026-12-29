@@ -1,121 +1,52 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowUpRight, FileText } from 'lucide-react'
+import { ChevronRight, PackageCheck, CalendarDays, CircleCheck } from 'lucide-react'
 import { formatDecimal } from '@/lib/format'
-import { formatAmount, intlLocales } from '@/lib/i18n/format'
+import { intlLocales } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 import type { LandingHeroDeal } from '@/lib/landing/hero-deal'
-import { cn } from '@/lib/utils'
+import { LANDING_SECTION_IDS } from '@/lib/navigation/landing-nav'
 
 export function HeroDealSheet({ deal }: { deal: LandingHeroDeal }) {
   const { locale, t } = useI18n()
   const isLive = deal.source === 'live'
-  const intlLocale = intlLocales[locale]
-  const numbers = new Intl.NumberFormat(intlLocale)
-
-  const product = isLive ? deal.productName : t('landing.hero.deal.sample.product')
-  const buyer = isLive ? deal.buyerName : t('landing.hero.deal.sample.buyer')
-  const supplier = isLive ? deal.supplierName : t('landing.hero.deal.sample.supplier')
-
-  const payments = [
-    {
-      label: t('landing.hero.deal.invoice'),
-      amount: formatDecimal(deal.invoiceAmount, undefined, intlLocale),
-      detail: t('landing.hero.deal.invoiceHint'),
-    },
-    {
-      label: t('landing.hero.deal.investorReceives'),
-      amount: formatAmount(locale, deal.investorReceives),
-      detail: t('landing.hero.deal.repaymentHint', { days: numbers.format(deal.termDays) }),
-    },
-  ]
 
   return (
-    <article
-      aria-labelledby="hero-order-title"
-      className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground"
+    <Link
+      href={isLive ? deal.href : `#${LANDING_SECTION_IDS.whyMercato}`}
+      className="group block w-[15.5rem] max-w-full rounded-2xl border border-black/5 bg-white p-4 text-pine shadow-[0_10px_36px_rgba(12,49,35,0.16)] outline-offset-4 xl:w-[17rem] xl:p-5"
     >
-      <header className="border-b border-border bg-brand-pale px-4 py-4 sm:px-6 sm:py-5 dark:bg-[#16231c]">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="flex items-center gap-2 text-sm font-medium text-brand-dark dark:text-[#bde8c8]">
-            <FileText className="size-4 shrink-0" aria-hidden />
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#dcf5e9] text-evergreen">
+          <PackageCheck size={22} strokeWidth={1.8} aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-[#577068]">
             {t(isLive ? 'landing.hero.deal.orderLabel' : 'landing.hero.deal.statusSample')}
           </p>
-          {isLive ? (
-            <p className="flex items-center gap-2 text-xs font-medium text-brand-dark dark:text-[#bde8c8]">
-              <span className="size-1.5 rounded-full bg-current" aria-hidden />
-              {t('landing.hero.deal.statusOpen')}
-            </p>
-          ) : null}
+          <p className="truncate font-semibold tracking-tight">
+            {isLive ? deal.productName : t('landing.hero.deal.sample.product')}
+          </p>
         </div>
-
-        <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2
-            id="hero-order-title"
-            className="font-display text-[clamp(1.55rem,3.5vw,2.25rem)] leading-tight tracking-tight [overflow-wrap:anywhere]"
-          >
-            {product || t('landing.hero.deal.orderLabel')}
-          </h2>
-          {deal.quantity > 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t('landing.hero.deal.units', { count: numbers.format(deal.quantity) })}
-            </p>
-          ) : null}
-        </div>
-      </header>
-
-      <div className="px-4 sm:px-6">
-        {buyer || supplier ? (
-          <dl className="grid grid-cols-2 gap-x-4 border-b border-border py-4 text-sm">
-            {buyer ? (
-              <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{t('landing.hero.deal.buyer')}</dt>
-                <dd className="mt-1 font-medium [overflow-wrap:anywhere]">{buyer}</dd>
-              </div>
-            ) : null}
-            {supplier ? (
-              <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{t('landing.hero.deal.supplier')}</dt>
-                <dd className="mt-1 font-medium [overflow-wrap:anywhere]">{supplier}</dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
-
-        <dl className="divide-y divide-border">
-          {payments.map(({ label, amount, detail }, index) => (
-            <div
-              key={label}
-              className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1 py-3.5 sm:gap-x-6 sm:py-4"
-            >
-              <dt className="col-start-1 row-start-1 text-sm font-medium">{label}</dt>
-              <dd
-                className={cn(
-                  'col-start-2 row-span-2 row-start-1 flex max-w-[42vw] flex-wrap items-baseline justify-end gap-x-1.5 gap-y-1 text-right font-sans text-lg font-semibold leading-none tracking-tight tabular-nums sm:max-w-48 sm:text-2xl',
-                  index === 1 && 'text-brand-dark dark:text-[#bde8c8]',
-                )}
-              >
-                <span className="[overflow-wrap:anywhere]">{amount}</span>
-                <span className="text-[0.65rem] font-medium tracking-normal text-muted-foreground sm:text-xs">USDC</span>
-              </dd>
-              <dd className="col-start-1 row-start-2 text-xs leading-relaxed text-muted-foreground">{detail}</dd>
-            </div>
-          ))}
-        </dl>
+        <ChevronRight className="size-4 shrink-0 text-evergreen group-hover:translate-x-0.5" aria-hidden />
       </div>
-
-      {isLive ? (
-        <footer className="border-t border-border px-4 py-1 sm:px-6">
-          <Link
-            href={deal.href}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t('landing.hero.deal.ctaLive')}
-            <ArrowUpRight className="size-4 shrink-0" aria-hidden />
-          </Link>
-        </footer>
-      ) : null}
-    </article>
+      <div className="mt-2 flex flex-wrap items-baseline xl:mt-3 gap-x-1.5 border-t border-[#e1e9e5] pt-2 xl:pt-3">
+        <span className="break-all text-2xl font-semibold leading-none tracking-[-0.04em]">
+          {formatDecimal(deal.invoiceAmount, undefined, intlLocales[locale])}
+        </span>
+        <span className="text-sm font-medium text-[#577068]">USDC</span>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
+        <span className="flex items-center gap-1.5 rounded-full bg-[#e2f7eb] px-2 py-1 text-evergreen">
+          {!isLive && <CircleCheck size={14} aria-hidden />}
+          {t(isLive ? 'landing.hero.deal.statusOpen' : 'landing.hero.deal.paid')}
+        </span>
+        <span className="flex items-center gap-1.5 text-[#52675f]">
+          <CalendarDays size={14} aria-hidden />
+          {deal.termDays} {t('common.days')}
+        </span>
+      </div>
+    </Link>
   )
 }

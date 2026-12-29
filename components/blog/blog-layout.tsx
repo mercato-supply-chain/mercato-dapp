@@ -19,16 +19,16 @@ export function BlogBreadcrumbs({
 }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-8 text-sm text-muted-foreground">
-      <ol className="flex flex-wrap items-center gap-1.5">
+      <ol className="flex items-center gap-1.5">
         {items.map((item, index) => (
-          <li key={item.label} className="flex items-center gap-1.5">
+          <li key={item.label} className="flex items-center gap-1.5 last:min-w-0">
             {index > 0 && <span aria-hidden>/</span>}
             {item.href ? (
               <Link href={item.href} className="transition-colors hover:text-foreground">
                 {item.label}
               </Link>
             ) : (
-              <span className="text-foreground">{item.label}</span>
+              <span aria-current="page" className="truncate text-foreground">{item.label}</span>
             )}
           </li>
         ))}

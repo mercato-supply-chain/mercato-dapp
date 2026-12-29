@@ -3,7 +3,6 @@ export type Supplier = {
   company_name: string
   bio: string | null
   categories: string[] | null
-  products: string[] | null
   verified: boolean
   country: string | null
   sector: string | null
@@ -33,7 +32,7 @@ export function filterSuppliers(
       q &&
       !s.company_name?.toLowerCase().includes(q) &&
       !s.bio?.toLowerCase().includes(q) &&
-      !s.products?.some((p) => p.toLowerCase().includes(q))
+      !s.categories?.some((p) => p.toLowerCase().includes(q))
     )
       return false
     if (filters.selectedCategory !== 'all' && !s.categories?.includes(filters.selectedCategory))

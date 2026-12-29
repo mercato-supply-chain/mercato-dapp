@@ -33,7 +33,7 @@ export function PortfolioAllocation({ slices, labels }: PortfolioAllocationProps
     <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
       <div className="mb-5 flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
-          <PieChart className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+          <PieChart className="h-5 w-5 text-primary" aria-hidden />
         </div>
         <div>
           <h2 className="text-base font-semibold">{labels.title}</h2>

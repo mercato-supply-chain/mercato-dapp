@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Wallet, ExternalLink, Building2 } from 'lucide-react'
+import { Wallet, ExternalLink } from 'lucide-react'
 import { useWallet } from '@/hooks/use-wallet'
 import { useRepaymentEscrow } from '@/hooks/use-repayment-escrow'
 import { useRepaymentCommandRefresh } from '@/hooks/use-repayment-command-refresh'
-import { toIntlLocale } from '@/lib/i18n/format'
+import { EscrowParties } from '@/components/dashboard/admin/admin-milestone'
+import { formatAmount } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 import type { CreateEscrowItem } from '@/lib/admin/types'
 import type { RepaymentEscrowDeploymentDraft } from '@/lib/trustless/repayment-deployment-draft'
@@ -24,16 +25,13 @@ interface CreateRepaymentEscrowsProps {
 
 export function CreateRepaymentEscrows({ items, onAfterCommand }: CreateRepaymentEscrowsProps) {
   const { t, locale } = useI18n()
-  const numLocale = toIntlLocale(locale)
   const { walletInfo, isConnected, handleConnect, provider } = useWallet()
   const { isWorking, deployRepaymentEscrow } = useRepaymentEscrow()
   const { refreshAfterCommand } = useRepaymentCommandRefresh()
   const completeCommand = onAfterCommand ?? refreshAfterCommand
 
   if (items.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">{t('adminCreateEscrow.empty')}</p>
-    )
+    return <p className="text-sm text-muted-foreground">{t('adminCreateEscrow.empty')}</p>
   }
 
   /**
@@ -73,47 +71,42 @@ export function CreateRepaymentEscrows({ items, onAfterCommand }: CreateRepaymen
       draft,
       termDays: item.termDays,
       payoutSchedule,
-      audit: audit ? { generatedDraft: audit.generated, reviewTimestamp: audit.reviewTimestamp } : undefined,
+      audit: audit
+        ? { generatedDraft: audit.generated, reviewTimestamp: audit.reviewTimestamp }
+        : undefined,
     })
     toast.success(t('adminCreateEscrow.deploySuccess'))
     await completeCommand()
   }
 
   return (
-    <div className="space-y-4">
+    <div className="admin-queue space-y-4">
       {items.map((item) => {
         return (
           <div
             key={item.dealId}
-            className="rounded-lg border border-border bg-card p-4 shadow-sm"
+            className="rounded-2xl border bg-card p-4 [overflow-wrap:anywhere] sm:p-6"
           >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/deals/${item.dealId}`}
-                    className="font-semibold hover:underline"
+                    className="text-lg font-semibold tracking-tight hover:underline"
                   >
                     {item.dealProductName || item.dealTitle}
                   </Link>
                   <Badge variant="secondary">{t('adminCreateEscrow.badge')}</Badge>
                 </div>
-                <div className="grid gap-2 text-sm sm:grid-cols-2">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Building2 className="h-4 w-4 shrink-0" aria-hidden />
-                    <span className="truncate">{item.pymeName}</span>
-                  </div>
-                  <div className="text-muted-foreground">
-                    {t('adminCreateEscrow.totalLine', {
-                      amount: `$${item.totalGrossed.toLocaleString(numLocale, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}`,
-                    })}
-                  </div>
-                </div>
+                <EscrowParties item={item} />
+                <p className="text-sm text-muted-foreground">
+                  {t('adminTools.total')}{' '}
+                  <strong className="ml-1 text-base font-semibold tabular-nums text-foreground">
+                    {formatAmount(locale, item.totalGrossed)} USDC
+                  </strong>
+                </p>
               </div>
-              <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+              <div className="flex shrink-0 flex-col items-stretch gap-2 lg:items-end">
                 {!isConnected ? (
                   <Button type="button" onClick={handleConnect} size="sm">
                     <Wallet className="mr-2 h-4 w-4" aria-hidden />
@@ -124,13 +117,11 @@ export function CreateRepaymentEscrows({ items, onAfterCommand }: CreateRepaymen
                     item={item}
                     signerAddress={walletInfo?.address ?? ''}
                     triggerDisabled={isWorking}
-                    onSubmitReviewed={(draft, audit) => handleDeployReviewed(item, draft, audit ?? undefined)}
+                    onSubmitReviewed={(draft, audit) =>
+                      handleDeployReviewed(item, draft, audit ?? undefined)
+                    }
                     onRevalidate={(draft) =>
-                      revalidateAuthoritativeState(
-                        draft,
-                        item.dealId,
-                        buildRepaymentConfigSnapshot(),
-                      )
+                      revalidateAuthoritativeState(draft, item.dealId, buildRepaymentConfigSnapshot())
                     }
                   />
                 )}

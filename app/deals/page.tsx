@@ -14,9 +14,10 @@ import {
 } from '@/lib/deals/browse'
 
 export async function generateMetadata() {
+  const messages = await getServerDictionary()
   return {
-    title: 'Browse Deals | Mercato Supply Chain Finance',
-    description: 'Explore live supply chain invoice financing deals in Latin America. Support PyMEs and earn short-term yield secured by smart contracts.',
+    title: messages.nav.marketplace,
+    description: messages.deals.description,
     alternates: {
       canonical: '/deals',
       languages: languageAlternates('/deals'),

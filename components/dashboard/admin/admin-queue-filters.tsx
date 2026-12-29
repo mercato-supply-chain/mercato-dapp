@@ -1,7 +1,8 @@
-import Link from 'next/link'
-import { FileCheck } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { getServerDictionary, tr } from '@/lib/i18n/server'
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { CheckCircle2 } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/provider'
 
 type AdminQueueFiltersProps = {
   basePath: string
@@ -12,15 +13,7 @@ type AdminQueueFiltersProps = {
   hasFilters: boolean
 }
 
-function buildHref(basePath: string, company: string | null, sort: string) {
-  const params = new URLSearchParams()
-  if (company) params.set('company', company)
-  params.set('sort', sort)
-  const q = params.toString()
-  return q ? `${basePath}?${q}` : basePath
-}
-
-export async function AdminQueueFilters({
+export function AdminQueueFilters({
   basePath,
   companyFilter,
   sortOrder,
@@ -28,81 +21,74 @@ export async function AdminQueueFilters({
   uniqueSuppliers,
   hasFilters,
 }: AdminQueueFiltersProps) {
-  const m = await getServerDictionary()
-
-  if (!hasFilters) return null
+  const {
+    messages: { adminPage: m, adminTools },
+  } = useI18n()
+  const router = useRouter()
+  function apply(company: string | null, sort: string) {
+    const params = new URLSearchParams({ sort })
+    if (company) params.set('company', company)
+    router.push(basePath + '?' + params.toString(), { scroll: false })
+  }
+  if (!hasFilters && !companyFilter) return null
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
-      <span className="text-xs font-medium text-muted-foreground">{tr(m, 'adminPage.filterCompany')}</span>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          asChild
-          variant={!companyFilter ? 'secondary' : 'ghost'}
-          size="sm"
-          className="h-7 text-xs"
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="min-w-0 flex-[1_1_14rem] space-y-1.5 text-sm font-medium">
+        <span>{m.filterCompany}</span>
+        <select
+          className="block h-11 w-full rounded-xl border bg-card px-3 font-normal"
+          value={companyFilter ?? ''}
+          onChange={(e) => apply(e.target.value, sortOrder)}
         >
-          <Link href={buildHref(basePath, null, sortOrder)}>{tr(m, 'adminPage.filterAll')}</Link>
-        </Button>
-        {uniquePymes.map((p) => (
-          <Button
-            key={`pyme-${p.id}`}
-            asChild
-            variant={companyFilter === `pyme:${p.id}` ? 'secondary' : 'ghost'}
-            size="sm"
-            className="h-7 text-xs"
-          >
-            <Link href={buildHref(basePath, `pyme:${p.id}`, sortOrder)}>
-              {tr(m, 'adminPage.filterPymePrefix')} {p.name}
-            </Link>
-          </Button>
-        ))}
-        {uniqueSuppliers.map((s) => (
-          <Button
-            key={`supplier-${s.id}`}
-            asChild
-            variant={companyFilter === `supplier:${s.id}` ? 'secondary' : 'ghost'}
-            size="sm"
-            className="h-7 text-xs"
-          >
-            <Link href={buildHref(basePath, `supplier:${s.id}`, sortOrder)}>
-              {tr(m, 'adminPage.filterSupplierPrefix')} {s.name}
-            </Link>
-          </Button>
-        ))}
-      </div>
-      <div className="ml-auto flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">{tr(m, 'adminPage.sortLabel')}</span>
-        <Button
-          asChild
-          variant={sortOrder === 'newest' ? 'secondary' : 'ghost'}
-          size="sm"
-          className="h-7 text-xs"
+          <option value="">{m.filterAll}</option>
+          {[
+            { key: 'pyme', label: adminTools.buyer, options: uniquePymes },
+            { key: 'supplier', label: adminTools.supplier, options: uniqueSuppliers },
+          ].map((group) => (
+            <optgroup key={group.key} label={group.label}>
+              {group.options.map((option) => (
+                <option key={option.id} value={group.key + ':' + option.id}>
+                  {group.label} · {option.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label className="min-w-0 flex-[1_1_10rem] space-y-1.5 text-sm font-medium sm:max-w-56">
+        <span>{m.sortLabel}</span>
+        <select
+          className="block h-11 w-full rounded-xl border bg-card px-3 font-normal"
+          value={sortOrder}
+          onChange={(e) => apply(companyFilter, e.target.value)}
         >
-          <Link href={buildHref(basePath, companyFilter, 'newest')}>{tr(m, 'adminPage.newestFirst')}</Link>
-        </Button>
-        <Button
-          asChild
-          variant={sortOrder === 'oldest' ? 'secondary' : 'ghost'}
-          size="sm"
-          className="h-7 text-xs"
+          <option value="newest">{m.newestFirst}</option>
+          <option value="oldest">{m.oldestFirst}</option>
+        </select>
+      </label>
+      {companyFilter && (
+        <button
+          className="h-11 text-sm font-medium text-primary hover:underline"
+          onClick={() => apply(null, sortOrder)}
         >
-          <Link href={buildHref(basePath, companyFilter, 'oldest')}>{tr(m, 'adminPage.oldestFirst')}</Link>
-        </Button>
-      </div>
+          {adminTools.clear}
+        </button>
+      )}
     </div>
   )
 }
 
-export async function AdminApprovalsEmpty({ emptyState }: { emptyState: boolean }) {
-  const m = await getServerDictionary()
+export function AdminApprovalsEmpty({ emptyState }: { emptyState: boolean }) {
+  const {
+    messages: { adminPage: m },
+  } = useI18n()
   if (!emptyState) return null
-
   return (
-    <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
-      <FileCheck className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" aria-hidden />
-      <p className="font-medium">{tr(m, 'adminPage.pendingTitle')}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{tr(m, 'adminPage.pendingEmptyDescription')}</p>
+    <div className="rounded-2xl bg-mist px-6 py-12 text-center dark:bg-muted">
+      <CheckCircle2 className="mx-auto mb-3 size-8 text-primary" />
+      <p className="font-semibold">{m.pendingTitle}</p>
+      <p className="mx-auto mt-1 max-w-xl text-sm text-muted-foreground">{m.pendingEmptyDescription}</p>
     </div>
   )
 }

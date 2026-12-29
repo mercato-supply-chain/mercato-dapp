@@ -1,7 +1,5 @@
 'use client'
 
-import { Mail } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { localizedUserType } from '@/components/navigation/user-avatar'
 import { visibleAccountEmail } from '@/lib/profile/account-email'
 import { useI18n } from '@/lib/i18n/provider'
@@ -9,38 +7,38 @@ import { useI18n } from '@/lib/i18n/provider'
 type SettingsAccountCardProps = {
   email: string
   userType: string
+  displayName: string
+  companyName: string
 }
 
-export function SettingsAccountCard({ email, userType }: SettingsAccountCardProps) {
-  const { t } = useI18n()
+export function SettingsAccountCard({ email, userType, displayName, companyName }: SettingsAccountCardProps) {
+  const { t, messages: { settings: s } } = useI18n()
   const shownEmail = visibleAccountEmail(email)
 
   return (
-    <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
-      <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-        {t('settings.sectionAccount')}
-      </h2>
-      <dl className="mt-4 space-y-4">
+    <section className="rounded-2xl bg-mist p-5 [overflow-wrap:anywhere] dark:bg-muted sm:p-6">
+      <div className="border-b pb-4">
+        <h2 className="text-xl font-semibold tracking-tight text-pine dark:text-foreground">{displayName}</h2>
+        {companyName && <p className="mt-1 text-sm text-muted-foreground">{companyName}</p>}
+      </div>
+      <dl className="mt-4 space-y-4 text-sm">
         <div>
-          <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Mail className="h-3.5 w-3.5" aria-hidden />
-            {shownEmail ? t('settings.accountEmail') : t('settings.embeddedSignInLabel')}
-          </dt>
-          <dd className="mt-1 truncate text-sm font-medium">
-            {shownEmail ?? t('settings.embeddedSignIn')}
+          <dt className="text-muted-foreground">{shownEmail ? s.accountEmail : s.embeddedSignInLabel}</dt>
+          <dd className="mt-1 font-medium">
+            {shownEmail ?? s.embeddedSignIn}
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+              {shownEmail ? s.emailLockedHint : s.embeddedSignInHint}
+            </span>
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {shownEmail ? t('settings.emailLockedHint') : t('settings.embeddedSignInHint')}
-          </p>
         </div>
         <div>
-          <dt className="text-xs font-medium text-muted-foreground">{t('settings.userTypeLabel')}</dt>
+          <dt className="text-muted-foreground">{s.userTypeLabel}</dt>
           <dd className="mt-1.5">
-            <Badge variant="secondary">{localizedUserType(userType, t)}</Badge>
+            <span className="inline-block rounded-full bg-background px-3 py-1 font-medium text-primary">{localizedUserType(userType, t)}</span>
+            <span className="mt-2 block text-xs text-muted-foreground">{s.userTypeLockedHint}</span>
           </dd>
-          <p className="mt-1 text-xs text-muted-foreground">{t('settings.userTypeLockedHint')}</p>
         </div>
       </dl>
-    </div>
+    </section>
   )
 }

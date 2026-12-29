@@ -20,8 +20,8 @@ export function OwnershipStat({
         accent === 'emerald' && 'border-emerald-500/20 bg-emerald-500/5',
       )}
     >
-      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-xl tabular-nums tracking-tight">{value}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{sublabel}</p>
     </div>
   )

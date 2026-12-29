@@ -5,14 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { BadgeCheck, ChevronLeft, ChevronRight, UserRound } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { AdminUserListItem } from '@/lib/admin/types'
 import { toIntlLocale } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
@@ -25,7 +18,7 @@ type AdminUsersTableProps = {
 }
 
 function displayName(row: AdminUserListItem): string {
-  return row.companyName || row.fullName || row.contactName || row.email
+  return row.companyName || row.fullName || row.contactName || row.email || '—'
 }
 
 function onboardingKey(row: AdminUserListItem): string {
@@ -54,7 +47,7 @@ export function AdminUsersTable({ rows, total, page, pageSize }: AdminUsersTable
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
+      <div className="rounded-2xl bg-mist dark:bg-muted px-6 py-12 text-center">
         <UserRound className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" aria-hidden />
         <p className="font-medium">{t('adminUsers.emptyTitle')}</p>
         <p className="mt-1 text-sm text-muted-foreground">{t('adminUsers.emptyHint')}</p>
@@ -64,13 +57,12 @@ export function AdminUsersTable({ rows, total, page, pageSize }: AdminUsersTable
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <Table>
+      <div className="overflow-hidden rounded-2xl border">
+        <Table className="workspace-records user-records" aria-label={t('adminUsers.title')}>
           <TableHeader>
             <TableRow>
               <TableHead>{t('adminUsers.columns.user')}</TableHead>
               <TableHead>{t('adminUsers.columns.role')}</TableHead>
-              <TableHead>{t('adminUsers.columns.country')}</TableHead>
               <TableHead>{t('adminUsers.columns.onboarding')}</TableHead>
               <TableHead>{t('adminUsers.columns.verification')}</TableHead>
               <TableHead>{t('adminUsers.columns.wallet')}</TableHead>
@@ -81,79 +73,108 @@ export function AdminUsersTable({ rows, total, page, pageSize }: AdminUsersTable
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell className="max-w-[220px]">
-                  <span className="block truncate font-medium">{displayName(row)}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {row.email}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  {row.userType ? (
-                    <Badge variant="secondary">
-                      {t(`adminUsers.roles.${row.userType}`)}
-                    </Badge>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-                <TableCell className="text-sm">{row.country ?? '—'}</TableCell>
-                <TableCell className="text-sm">{t(onboardingKey(row))}</TableCell>
-                <TableCell>
-                  {row.verified ? (
-                    <Badge
-                      variant="outline"
-                      className="gap-1 border-emerald-300/60 bg-emerald-500/10 text-emerald-800 dark:border-emerald-800/50 dark:text-emerald-300"
-                    >
-                      <BadgeCheck className="h-3 w-3" aria-hidden />
-                      {t('adminUsers.verification.verified')}
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-muted-foreground">
-                      {t('adminUsers.verification.unverified')}
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell className="text-sm">
-                  {row.walletProvider ? (
-                    <span>
-                      {t(
-                        row.walletProvider === 'pollar'
-                          ? 'adminUsers.wallet.pollar'
-                          : 'adminUsers.wallet.swk',
-                      )}
-                      {row.walletStatus ? (
-                        <span className="text-xs text-muted-foreground">
-                          {' '}
-                          · {row.walletStatus}
-                        </span>
-                      ) : null}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">
-                      {t('adminUsers.wallet.none')}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell className="text-sm tabular-nums">
-                  {dateFormat.format(new Date(row.createdAt))}
-                </TableCell>
-                <TableCell>
-                  <Button asChild variant="ghost" size="sm">
-                    <Link href={`/dashboard/admin/users/${row.id}`}>
-                      {t('adminUsers.viewDetail')}
+            {rows.map((row) => {
+              const name = displayName(row)
+              const href = {
+                pathname: '/dashboard/admin/users/' + row.id,
+                query: Object.fromEntries(searchParams),
+              }
+              return (
+                <TableRow key={row.id}>
+                  <TableCell className="xl:w-[26%]">
+                    <Link href={href} className="group flex min-w-0 items-center gap-3">
+                      <span
+                        className="grid size-10 shrink-0 place-items-center rounded-full bg-mist font-semibold text-primary dark:bg-muted"
+                        aria-hidden
+                      >
+                        {name
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((word) => word[0])
+                          .join('')
+                          .toUpperCase() || '—'}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-semibold group-hover:underline">{name}</p>
+                        {name !== row.email && (
+                          <p className="mt-0.5 text-xs text-muted-foreground">{row.email}</p>
+                        )}
+                      </div>
                     </Link>
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell data-label={t('adminUsers.columns.role')}>
+                    <div>
+                      {row.userType ? t(`adminUsers.roles.${row.userType}`) : '—'}
+                      {row.country && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          <span className="sr-only">{t('adminUsers.columns.country')} </span>
+                          {row.country}
+                        </p>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell data-label={t('adminUsers.columns.onboarding')}>
+                    <span
+                      className={
+                        !row.userType ? 'font-medium text-amber-800 dark:text-amber-200' : undefined
+                      }
+                    >
+                      {t(onboardingKey(row))}
+                    </span>
+                  </TableCell>
+                  <TableCell data-label={t('adminUsers.columns.verification')}>
+                    {row.verified ? (
+                      <Badge className="gap-1 bg-mist font-medium text-primary hover:bg-mist dark:bg-primary/10">
+                        <BadgeCheck className="size-3.5" />
+                        {t('adminUsers.verification.verified')}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="font-medium text-muted-foreground">
+                        {t('adminUsers.verification.unverified')}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell data-label={t('adminUsers.columns.wallet')}>
+                    {row.walletProvider ? (
+                      <div>
+                        {t(
+                          row.walletProvider === 'pollar'
+                            ? 'adminUsers.wallet.pollar'
+                            : 'adminUsers.wallet.swk',
+                        )}
+                        {row.walletStatus && (
+                          <p className="mt-0.5 text-xs capitalize text-muted-foreground">
+                            {row.walletStatus}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">{t('adminUsers.wallet.none')}</span>
+                    )}
+                  </TableCell>
+                  <TableCell data-label={t('adminUsers.columns.signup')} className="tabular-nums">
+                    <time dateTime={row.createdAt}>{dateFormat.format(new Date(row.createdAt))}</time>
+                  </TableCell>
+                  <TableCell className="xl:w-12">
+                    <Link
+                      href={href}
+                      className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-primary hover:underline"
+                    >
+                      <span className="xl:sr-only">{t('adminUsers.viewDetail')}</span>
+                      <span className="sr-only">{name}</span>
+                      <ChevronRight className="size-4" />
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
       </div>
 
       <nav
-        className="flex items-center justify-between gap-3"
+        className="flex flex-wrap items-center justify-between gap-3"
         aria-label={t('adminUsers.paginationLabel')}
       >
         <p className="text-xs text-muted-foreground">
@@ -164,9 +185,10 @@ export function AdminUsersTable({ rows, total, page, pageSize }: AdminUsersTable
           })}
         </p>
         <div className="flex items-center gap-2">
-          <Button asChild variant="outline" size="sm" disabled={page <= 1}>
+          <Button asChild variant="outline" size="sm" className="rounded-full">
             <Link
               href={pageHref(page - 1)}
+              tabIndex={page <= 1 ? -1 : undefined}
               aria-disabled={page <= 1}
               className={page <= 1 ? 'pointer-events-none opacity-50' : undefined}
             >
@@ -177,9 +199,10 @@ export function AdminUsersTable({ rows, total, page, pageSize }: AdminUsersTable
           <span className="text-xs tabular-nums text-muted-foreground">
             {page} / {totalPages}
           </span>
-          <Button asChild variant="outline" size="sm" disabled={page >= totalPages}>
+          <Button asChild variant="outline" size="sm" className="rounded-full">
             <Link
               href={pageHref(page + 1)}
+              tabIndex={page >= totalPages ? -1 : undefined}
               aria-disabled={page >= totalPages}
               className={page >= totalPages ? 'pointer-events-none opacity-50' : undefined}
             >

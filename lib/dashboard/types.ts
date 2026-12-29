@@ -36,9 +36,9 @@ export type AdminStats = {
   completedDeals: number
   /** All milestones in_progress (platform-wide) */
   pendingApprovals: number
-  /** in_progress milestones on deals with escrow — operational queue */
+  /** Repayment escrow setups and milestone reviews */
   pendingEscrowApprovals: number
-  /** completed milestones on escrow deals awaiting on-chain release */
+  /** Repayment milestones in the release queue */
   releaseQueue: number
   escrowDeals: number
   totalVolume: number
@@ -60,20 +60,6 @@ export type AdminApprovalPreview = {
   amount: number
 }
 
-export type SupplierProductPreview = {
-  id: string
-  name: string
-  image_url: string | null
-}
-
-export type SupplierProductsCard = {
-  categories: string[]
-  /** Product names for compact badge lists */
-  products: string[]
-  /** Rich previews with images for dashboard catalog card */
-  items: SupplierProductPreview[]
-}
-
 export type DashboardProfile = {
   fullName: string
   companyName?: string | null
@@ -85,7 +71,6 @@ export type DashboardPayload = {
   deals: DashboardDealRow[]
   companyFilterId: string | null
   supplierCompanies: { id: string; company_name: string | null; logo_url: string | null }[]
-  supplierProductsForCard: SupplierProductsCard | null
   roleStats: RoleStats | null
   adminStats: AdminStats | null
   adminApprovalPreview: AdminApprovalPreview[]

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isMilestoneDisputed } from "@/lib/admin/milestone-flags";
 import type { AdminOverviewEscrowRef } from "@/lib/admin/types";
+import { useAdminRefresh } from "./admin-subnav";
 import { useI18n } from "@/lib/i18n/provider";
 
 type AdminTaskInboxDisputesProps = {
@@ -23,6 +24,7 @@ type ResolvedEscrows = {
 export function AdminTaskInboxDisputes({
   escrows,
 }: AdminTaskInboxDisputesProps) {
+  const refreshEpoch = useAdminRefresh();
   const { t } = useI18n();
   const { getEscrowByContractIds } = useGetEscrowFromIndexerByContractIds();
   const getEscrowRef = useRef(getEscrowByContractIds);
@@ -65,7 +67,7 @@ export function AdminTaskInboxDisputes({
     return () => {
       cancelled = true;
     };
-  }, [contractIdsKey]);
+  }, [contractIdsKey, refreshEpoch]);
 
   const loading = Boolean(contractIdsKey) && resolved?.key !== contractIdsKey;
 
@@ -138,11 +140,11 @@ export function AdminTaskInboxDisputes({
                 <AlertTriangle className="h-3 w-3" aria-hidden />
                 {t("adminOverview.priority.critical")}
               </Badge>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
+              <span className="min-w-0 flex-[1_1_14rem]">
+                <span className="block break-words text-sm font-medium">
                   {t("adminOverview.disputedTitle", { deal: ref.dealTitle })}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span className="block break-words text-xs text-muted-foreground">
                   {ref.dealTitle}
                   {" · "}
                   {t("adminOverview.states.disputed")}

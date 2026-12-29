@@ -28,7 +28,7 @@ export function PortfolioMaturities({ events, labels }: PortfolioMaturitiesProps
     <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
       <div className="mb-5 flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10">
-          <CalendarClock className="h-5 w-5 text-amber-700 dark:text-amber-400" aria-hidden />
+          <CalendarClock className="h-5 w-5 text-primary" aria-hidden />
         </div>
         <div>
           <h2 className="text-base font-semibold">{labels.title}</h2>
@@ -85,7 +85,7 @@ export function PortfolioMaturities({ events, labels }: PortfolioMaturitiesProps
                       </span>
                       <span>
                         {labels.yield}:{' '}
-                        <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                        <span className="font-medium text-primary">
                           {formatInvestUsd(event.expectedYield, 2)}
                         </span>
                       </span>

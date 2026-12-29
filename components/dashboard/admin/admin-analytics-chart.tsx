@@ -30,11 +30,11 @@ export function AdminAnalyticsChart({ rows, ariaLabelKey }: AdminAnalyticsChartP
   const config = {
     current: {
       label: t('adminAnalytics.currentPeriod'),
-      color: 'hsl(24 95% 53%)',
+      color: 'hsl(var(--primary))',
     },
     previous: {
       label: t('adminAnalytics.previousPeriod'),
-      color: 'hsl(24 30% 70%)',
+      color: 'hsl(158 23% 66%)',
     },
   } satisfies ChartConfig
 
@@ -43,18 +43,18 @@ export function AdminAnalyticsChart({ rows, ariaLabelKey }: AdminAnalyticsChartP
   return (
     <ChartContainer
       config={config}
-      className="h-48 w-full"
+      className="aspect-auto h-60 w-full"
       role="img"
       aria-label={t(ariaLabelKey)}
     >
-      <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
+      <BarChart data={rows} barCategoryGap="24%" margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} strokeDasharray="3 3" />
         <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={11} />
-        <YAxis tickLine={false} axisLine={false} width={40} fontSize={11} />
+        <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} fontSize={11} />
         <ChartTooltip content={<ChartTooltipContent />} />
         <ChartLegend content={<ChartLegendContent />} />
-        <Bar dataKey="previous" fill="var(--color-previous)" radius={4} />
-        <Bar dataKey="current" fill="var(--color-current)" radius={4} />
+        <Bar dataKey="previous" fill="var(--color-previous)" maxBarSize={42} radius={[5, 5, 0, 0]} />
+        <Bar dataKey="current" fill="var(--color-current)" maxBarSize={42} radius={[5, 5, 0, 0]} />
       </BarChart>
     </ChartContainer>
   )

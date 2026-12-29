@@ -1,7 +1,8 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
-export async function requireAdminProfile() {
+export const requireAdminProfile = cache(async function requireAdminProfile() {
   const supabase = await createClient()
   const {
     data: { user },
@@ -20,7 +21,7 @@ export async function requireAdminProfile() {
   }
 
   return { supabase, user }
-}
+})
 
 export function getConfiguredVaultAddress(): string {
   return (

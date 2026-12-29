@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { MercatoLogo } from '@/components/mercato-logo'
+import { MercatoWordmark } from '@/components/mercato-logo'
 import { useI18n } from '@/lib/i18n/provider'
 import {
   landingSectionHref,
@@ -40,25 +40,24 @@ export function LandingFooter() {
   }
 
   return (
-    <footer className="border-t border-border/60 bg-gradient-to-b from-brand-ultra/40 to-background dark:from-background">
-      <div className="container mx-auto px-4 py-12 md:py-14">
+    <footer className="border-t bg-background">
+      <div className="market-wrap py-12 md:py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4 md:gap-8">
           <div>
             <Link href="/" className="mb-4 inline-flex items-center gap-2.5">
-              <MercatoLogo className="h-6" />
-              <span className="font-display text-xl tracking-tight text-foreground">MERCATO</span>
+              <MercatoWordmark />
             </Link>
             <p className="mb-5 max-w-xs text-sm leading-relaxed text-muted-foreground">
               {t('landing.footer.tagline')}
             </p>
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-brand-mid/80">
+            <p className="text-sm font-medium text-muted-foreground">
               {t('landing.footer.builtOn')}
             </p>
           </div>
 
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title}>
-              <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-foreground">
+              <p className="mb-4 text-sm font-semibold text-foreground">
                 {title}
               </p>
               <ul className="space-y-2.5">

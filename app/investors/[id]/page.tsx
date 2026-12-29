@@ -1,59 +1,18 @@
-import { createClient } from '@/lib/supabase/server'
-import { getPublicInvestorProfile } from '@/lib/investors/directory'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import { Navigation } from '@/components/navigation'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import {
-  TrendingUp,
-  ArrowLeft,
-  DollarSign,
-  Globe,
-  Briefcase,
-  Phone,
-  Mail,
-  CheckCircle2,
-  Activity,
-  BarChart3,
-  ExternalLink,
-  ShieldCheck,
-} from 'lucide-react'
-import { getCountryLabel, getSectorLabel } from '@/lib/constants'
-import { getDictionary } from '@/lib/i18n/dictionaries'
-import {
-  dealStatusLabel,
-  getServerLocale,
-  getServerDictionary,
-  tr,
-  formatMoneyServer,
-} from '@/lib/i18n/server'
+import { getServerDictionary, getServerLocale, tr } from '@/lib/i18n/server'
+import { ProfilePage, ProfileDeals } from '@/components/directory/profile-page'
+import { createClient } from '@/lib/supabase/server'
 import { getReputation } from '@/lib/reputation'
+import { formatMoney } from '@/lib/i18n/format'
+import { Mail, Phone } from 'lucide-react'
+import { getDictionary } from '@/lib/i18n/dictionaries'
+import { getPublicInvestorProfile } from '@/lib/investors/directory'
 import { InvestorReputationCard } from '@/components/investor-reputation-card'
 import {
   fetchRecentProfileDeals,
   getInvestorDealAggregates,
-  PROFILE_DEAL_LIST_LIMIT,
+  investorTotalsFromHistory,
 } from '@/lib/profiles/deal-aggregates'
-
-const STATUS_BADGE_VARIANT: Record<string, 'default' | 'secondary' | 'outline' | 'destructive'> = {
-  completed: 'default',
-  funded: 'secondary',
-  in_progress: 'secondary',
-  seeking_funding: 'outline',
-  cancelled: 'destructive',
-}
-
-function getInitials(name: string): string {
-  return (
-    name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? '')
-      .join('') || '?'
-  )
-}
 
 export async function generateMetadata({
   params,
@@ -90,7 +49,7 @@ export default async function InvestorDetailPage({
 
   // Headline stats come from a single-row aggregate query over the account's full
   // history; only the capped recent list transfers deal rows.
-  const [profile, dealsList, aggregates, reputation] = await Promise.all([
+  const [profile, history, aggregates, reputation] = await Promise.all([
     getPublicInvestorProfile(id),
     fetchRecentProfileDeals(supabase, 'investor_id', id),
     getInvestorDealAggregates(supabase, id),
@@ -101,235 +60,51 @@ export default async function InvestorDetailPage({
     notFound()
   }
 
-  const { totalDeals, totalDeployed, activeDeals, activeVolume, completedDeals } = aggregates
+  const totals = aggregates ?? investorTotalsFromHistory(history)
+  const total = totals?.totalDeals ?? history.count
   const stakeAmount = Number(profile.stake_amount ?? 0)
-
   const displayName =
-    profile.company_name || profile.full_name || profile.contact_name || tr(m, 'investorDetail.fallbackName')
-  const initials = getInitials(displayName)
-
-  const formatPrice = (value: number) => formatMoneyServer(locale, value)
+    profile.company_name || profile.full_name || profile.contact_name || m.investorDetail.fallbackName
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navigation />
-      <main id="main" tabIndex={-1} className="container mx-auto max-w-5xl px-4 py-8">
-
-        {/* Back */}
-        <div className="mb-6">
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/investors">
-              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden />
-              {tr(m, 'investorDetail.backToDirectory')}
-            </Link>
-          </Button>
-        </div>
-
-        {/* Header banner */}
-        <div className="mb-8 rounded-xl border border-border/50 bg-gradient-to-r from-emerald-500/5 to-transparent px-6 py-6">
-          <div className="flex flex-wrap items-start gap-5">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-xl select-none">
-              {initials}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-3 mb-1">
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{displayName}</h1>
-                <Badge variant="secondary" className="text-xs">{tr(m, 'investorDetail.badgeInvestor')}</Badge>
-                {profile.verified && (
-                  <Badge variant="secondary" className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 gap-1 text-xs">
-                    <CheckCircle2 className="h-3 w-3" />
-                    {tr(m, 'investorDetail.verified')}
-                  </Badge>
-                )}
-              </div>
-
-              {(profile.country || profile.sector) && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  {profile.sector && (
-                    <span className="flex items-center gap-1.5">
-                      <Briefcase className="h-4 w-4 shrink-0" aria-hidden />
-                      {getSectorLabel(profile.sector)}
-                    </span>
-                  )}
-                  {profile.country && (
-                    <span className="flex items-center gap-1.5">
-                      <Globe className="h-4 w-4 shrink-0" aria-hidden />
-                      {getCountryLabel(profile.country)}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {profile.bio && (
-                <p className="mt-3 max-w-2xl text-sm text-muted-foreground leading-relaxed">
-                  {profile.bio}
-                </p>
-              )}
-            </div>
-
-            {reputation?.trustLabel && (
-              <div className="shrink-0 rounded-lg border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50 dark:bg-emerald-950/30 px-3 py-2 text-center">
-                <p className="mb-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 opacity-80">
-                  {tr(m, 'investorDetail.reputationLabel')}
-                </p>
-                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 capitalize flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-                  {reputation.trustLabel.replaceAll('_', ' ')}
-                </p>
-              </div>
+    <ProfilePage
+      kind="investors" row={profile} name={displayName} messages={m}
+      metrics={[
+        [m.investorDetail.statTotalDeployed, totals && formatMoney(locale, totals.totalDeployed)],
+        [m.investorDetail.activeCapital, totals && formatMoney(locale, totals.activeVolume)],
+        [m.investorDetail.statTotalDeals, total],
+        [m.investorDetail.statActiveDeals, totals?.activeDeals],
+        [m.investorDetail.statCompleted, totals?.completedDeals],
+        [m.investorDetail.trustStake, stakeAmount > 0 ? formatMoney(locale, stakeAmount) : '—'],
+      ]}
+    >
+      <div className="min-w-0">
+        {!totals && <p role="status" className="mb-4 text-sm text-muted-foreground">{m.directory.unavailable}</p>}
+        <ProfileDeals
+          messages={m} locale={locale} deals={history.deals} count={total}
+          title={m.investorDetail.fundedDealsTitle} description={m.investorDetail.fundedDealsDescription}
+          empty={m.investorDetail.noDeals}
+        />
+      </div>
+      <aside className="min-w-0 space-y-5">
+        <InvestorReputationCard reputation={reputation} className="border-border bg-card" />
+        <section className="rounded-2xl border p-5 sm:p-6">
+          <h2 className="mb-4 text-lg font-semibold tracking-tight">{m.investorDetail.contactTitle}</h2>
+          <div className="space-y-3 text-sm">
+            {profile.email && (
+              <a href={`mailto:${profile.email}`} className="flex items-center gap-3 text-primary hover:underline">
+                <Mail size={16} className="shrink-0" aria-hidden />{profile.email}
+              </a>
             )}
-
-            {/* Active volume pill */}
-            {activeVolume > 0 && (
-              <div className="shrink-0 rounded-lg border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-3 text-center">
-                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 opacity-80 mb-0.5">
-                  {tr(m, 'investorDetail.activeCapital')}
-                </p>
-                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                  {formatPrice(activeVolume)}
-                </p>
-              </div>
+            {profile.phone && (
+              <a href={`tel:${profile.phone}`} className="flex items-center gap-3 text-primary hover:underline">
+                <Phone size={16} className="shrink-0" aria-hidden />{profile.phone}
+              </a>
             )}
+            {!profile.email && !profile.phone && <p className="text-muted-foreground">{m.investorDetail.noContact}</p>}
           </div>
-        </div>
-
-        {/* Stats grid */}
-        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <BarChart3 className="h-3.5 w-3.5" />
-                {tr(m, 'investorDetail.statTotalDeals')}
-              </CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{totalDeals}</CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <DollarSign className="h-3.5 w-3.5" />
-                {tr(m, 'investorDetail.statTotalDeployed')}
-              </CardDescription>
-              <CardTitle className="text-2xl tabular-nums text-emerald-600 dark:text-emerald-400">
-                {formatPrice(totalDeployed)}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <Activity className="h-3.5 w-3.5" />
-                {tr(m, 'investorDetail.statActiveDeals')}
-              </CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{activeDeals}</CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {tr(m, 'investorDetail.statCompleted')}
-              </CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{completedDeals}</CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription className="flex items-center gap-1.5">
-                <DollarSign className="h-3.5 w-3.5" />
-                {tr(m, 'investorDetail.trustStake')}
-              </CardDescription>
-              <CardTitle className="text-2xl tabular-nums text-emerald-600 dark:text-emerald-400">
-                {stakeAmount > 0 ? formatPrice(stakeAmount) : '—'}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-        </div>
-
-        {/* Reputation card */}
-        <InvestorReputationCard reputation={reputation} className="mb-8" />
-
-        <div className="grid gap-6 lg:grid-cols-5">
-          {/* Contact */}
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-base">{tr(m, 'investorDetail.contactTitle')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {profile.email && (
-                <div className="flex items-center gap-2.5 text-sm">
-                  <Mail className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <a href={`mailto:${profile.email}`} className="truncate text-primary hover:underline">
-                    {profile.email}
-                  </a>
-                </div>
-              )}
-              {profile.phone && (
-                <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                  <Phone className="h-4 w-4 shrink-0" aria-hidden />
-                  <a href={`tel:${profile.phone}`} className="hover:underline">
-                    {profile.phone}
-                  </a>
-                </div>
-              )}
-              {!profile.email && !profile.phone && (
-                <p className="text-sm text-muted-foreground">{tr(m, 'investorDetail.noContact')}</p>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Funded deals */}
-          <Card className="lg:col-span-3">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <TrendingUp className="h-4 w-4" aria-hidden />
-                {tr(m, 'investorDetail.fundedDealsTitle')}
-              </CardTitle>
-              <CardDescription>{tr(m, 'investorDetail.fundedDealsDescription')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {dealsList.length === 0 ? (
-                <div className="py-10 text-center">
-                  <p className="text-sm text-muted-foreground">{tr(m, 'investorDetail.noDeals')}</p>
-                </div>
-              ) : (
-                <ul className="space-y-2">
-                  {dealsList.map((d) => (
-                    <li key={d.id}>
-                      <Link
-                        href={`/deals/${d.id}`}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm transition-colors hover:bg-muted/50"
-                      >
-                        <span className="font-medium">
-                          {d.product_name || d.title || tr(m, 'adminPage.fallbackDeal')}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span className="tabular-nums text-muted-foreground">
-                            {formatPrice(d.amount)}
-                          </span>
-                          <Badge variant={STATUS_BADGE_VARIANT[d.status] ?? 'outline'} className="text-xs">
-                            {dealStatusLabel(m, d.status)}
-                          </Badge>
-                          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {totalDeals > PROFILE_DEAL_LIST_LIMIT && (
-                <p className="mt-4 text-center text-xs text-muted-foreground">
-                  {tr(m, 'investorDetail.showingLatest', {
-                    shown: PROFILE_DEAL_LIST_LIMIT,
-                    total: totalDeals,
-                  })}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-      </main>
-    </div>
+        </section>
+      </aside>
+    </ProfilePage>
   )
 }

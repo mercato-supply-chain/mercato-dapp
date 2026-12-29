@@ -31,7 +31,7 @@ export default function EditDealContent() {
     isAdmin,
   } = useDealDetail(dealId)
 
-  const { suppliers, isReady: isSuppliersReady } = useCreateDealInit({
+  const { suppliers, isReady: isSuppliersReady, supplierError } = useCreateDealInit({
     redirectIfUnauthenticated: true,
   })
   const { submit, isSubmitting } = useEditDealSubmit()
@@ -50,7 +50,7 @@ export default function EditDealContent() {
     return dealToFormData(deal)
   }, [allowed, deal, isSuppliersReady])
 
-  const form = useCreateDealForm(suppliers, initialFormData)
+  const form = useCreateDealForm(suppliers, initialFormData, deal?.yieldBonusApr)
 
   const handleSubmit = async () => {
     if (!deal || !userId) return
@@ -96,9 +96,9 @@ export default function EditDealContent() {
     return (
       <div className="flex min-h-screen flex-col">
         <Navigation />
-        <main id="main" tabIndex={-1} className="container mx-auto flex flex-1 items-center justify-center px-4">
+        <main id="main" tabIndex={-1} className="market-wrap finance-workspace flex flex-1 items-center justify-center py-16">
           <div className="text-center">
-            <h1 className="mb-2 text-2xl font-bold">{t('dealDetail.loadError')}</h1>
+            <h1 className="workspace-heading mb-2">{t('dealDetail.loadError')}</h1>
             <p className="mb-4 text-muted-foreground">{t('dealDetail.loadErrorHelp')}</p>
             <div className="flex justify-center gap-2">
               <Button onClick={retry}>{t('dealDetail.retry')}</Button>
@@ -116,9 +116,9 @@ export default function EditDealContent() {
     return (
       <div className="flex min-h-screen flex-col">
         <Navigation />
-        <main id="main" tabIndex={-1} className="container mx-auto flex flex-1 items-center justify-center px-4">
+        <main id="main" tabIndex={-1} className="market-wrap finance-workspace flex flex-1 items-center justify-center py-16">
           <div className="text-center">
-            <h1 className="mb-2 text-2xl font-bold">{t('deals.noDeals')}</h1>
+            <h1 className="workspace-heading mb-2">{t('deals.noDeals')}</h1>
             <p className="mb-4 text-muted-foreground">{t('dealDetail.notFoundHelp')}</p>
             <Button asChild>
               <Link href="/deals">{t('common.back')}</Link>
@@ -133,9 +133,9 @@ export default function EditDealContent() {
     return (
       <div className="flex min-h-screen flex-col">
         <Navigation />
-        <main id="main" tabIndex={-1} className="container mx-auto flex flex-1 items-center justify-center px-4">
+        <main id="main" tabIndex={-1} className="market-wrap finance-workspace flex flex-1 items-center justify-center py-16">
           <div className="max-w-md text-center">
-            <h1 className="mb-2 text-2xl font-bold">{t('editDeal.notAllowedTitle')}</h1>
+            <h1 className="workspace-heading mb-2">{t('editDeal.notAllowedTitle')}</h1>
             <p className="mb-4 text-muted-foreground">
               {isDealUnfundedMessage(deal, t)}
             </p>
@@ -151,38 +151,15 @@ export default function EditDealContent() {
   return (
     <div className="flex min-h-screen flex-col">
       <Navigation />
-      <main id="main" tabIndex={-1} className="container mx-auto px-4 py-8 pb-16">
-        <div className="mb-6">
-          <Button asChild variant="ghost" size="sm">
-            <Link href={`/deals/${deal.id}`}>{t('editDeal.backToDeal')}</Link>
-          </Button>
-        </div>
+      <main id="main" tabIndex={-1} className="market-wrap finance-workspace py-7 pb-16 sm:pt-10">
         <CreateDealFormBody
-          formData={form.formData}
+          mode="edit"
+          dealId={deal.id}
+          form={form}
           suppliers={suppliers}
-          totalAmount={form.totalAmount}
-          fundingTotal={form.fundingTotal}
-          feeAmount={form.feeAmount}
-          platformFeePercent={form.platformFeePercent}
-          yieldAPR={form.yieldAPR}
-          estimatedEarnings={form.estimatedEarnings}
-          canSubmit={form.canSubmit}
-          supplierLogoUrl={form.selectedSupplier?.logo_url}
-          isConnected
+          supplierError={supplierError}
           isSubmitting={isSubmitting}
           handleSubmit={handleSubmit}
-          handleConnect={() => undefined}
-          updateFormData={form.updateFormData}
-          handleSupplierSelect={form.handleSupplierSelect}
-          requireWallet={false}
-          showHowItWorks={false}
-          copy={{
-            badge: t('editDeal.badge'),
-            title: t('editDeal.title'),
-            description: t('editDeal.description'),
-            submit: t('editDeal.save'),
-            submitting: t('editDeal.saving'),
-          }}
         />
       </main>
     </div>

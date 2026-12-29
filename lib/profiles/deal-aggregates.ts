@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { PymeReputationStats } from '@/lib/pyme-reputation'
+import { aggregateDealsToStats, type PymeReputationStats } from '@/lib/pyme-reputation'
 
 /**
  * Deal data for the public investor / PyME profile pages.
@@ -47,36 +47,34 @@ export type PymeDealAggregates = {
   reputationStats: PymeReputationStats
 }
 
-// Factories rather than shared constants, so a caller can never mutate the
-// fallback object another call receives.
-function emptyReputationStats(): PymeReputationStats {
+// A missing aggregate must not turn into a misleading zero. Only derive totals
+// from the bounded list when the database confirms it contains the entire history.
+type RecentHistory = { deals: ProfileDealRow[]; count: number | null }
+
+export function investorTotalsFromHistory({ deals, count }: RecentHistory): InvestorDealAggregates | null {
+  if (count !== deals.length) return null
+  const active = deals.filter((row) => row.status === 'funded' || row.status === 'in_progress')
+  const volume = (rows: ProfileDealRow[]) => rows.reduce((sum, row) => sum + toNumber(row.amount), 0)
   return {
-    totalRepaid: 0,
-    currentDebt: 0,
-    dealsCompleted: 0,
-    dealsFunded: 0,
-    dealsCancelled: 0,
+    totalDeals: count,
+    totalDeployed: volume(deals),
+    activeDeals: active.length,
+    activeVolume: volume(active),
+    completedDeals: deals.filter((row) => row.status === 'completed').length,
   }
 }
 
-function emptyInvestorAggregates(): InvestorDealAggregates {
+export function pymeTotalsFromHistory({ deals, count }: RecentHistory): PymeDealAggregates | null {
+  if (count !== deals.length) return null
+  const reputationStats = aggregateDealsToStats(deals)
+  const activeDeals = deals.filter((row) => ['funded', 'in_progress', 'milestone_pending'].includes(row.status)).length
   return {
-    totalDeals: 0,
-    totalDeployed: 0,
-    activeDeals: 0,
-    activeVolume: 0,
-    completedDeals: 0,
-  }
-}
-
-function emptyPymeAggregates(): PymeDealAggregates {
-  return {
-    totalDeals: 0,
-    activeDeals: 0,
-    completedDeals: 0,
-    totalRepaid: 0,
-    fundedDeals: 0,
-    reputationStats: emptyReputationStats(),
+    totalDeals: count,
+    activeDeals,
+    completedDeals: reputationStats.dealsCompleted,
+    totalRepaid: reputationStats.totalRepaid,
+    fundedDeals: activeDeals + reputationStats.dealsCompleted,
+    reputationStats,
   }
 }
 
@@ -96,18 +94,19 @@ function firstRow(data: unknown): Record<string, unknown> | null {
  */
 export async function fetchRecentProfileDeals(
   supabase: SupabaseClient,
-  column: 'investor_id' | 'pyme_id',
+  column: 'investor_id' | 'pyme_id' | 'supplier_id',
   profileId: string,
   limit: number = PROFILE_DEAL_LIST_LIMIT,
-): Promise<ProfileDealRow[]> {
-  const { data } = await supabase
+): Promise<RecentHistory> {
+  const { data, error, count } = await supabase
     .from('deals')
-    .select(RECENT_DEAL_COLUMNS)
+    .select(RECENT_DEAL_COLUMNS, { count: 'exact' })
     .eq(column, profileId)
     .order('created_at', { ascending: false })
     .limit(limit)
 
-  return (data ?? []) as ProfileDealRow[]
+  if (error) throw error
+  return { deals: (data ?? []) as ProfileDealRow[], count }
 }
 
 /**
@@ -116,12 +115,12 @@ export async function fetchRecentProfileDeals(
 export async function getInvestorDealAggregates(
   supabase: SupabaseClient,
   investorId: string,
-): Promise<InvestorDealAggregates> {
+): Promise<InvestorDealAggregates | null> {
   const { data } = await supabase.rpc('investor_profile_deal_summary', {
     p_investor_id: investorId,
   })
   const row = firstRow(data)
-  if (!row) return emptyInvestorAggregates()
+  if (!row) return null
 
   return {
     totalDeals: toNumber(row.total_deals),
@@ -141,12 +140,12 @@ export async function getInvestorDealAggregates(
 export async function getPymeDealAggregates(
   supabase: SupabaseClient,
   pymeId: string,
-): Promise<PymeDealAggregates> {
+): Promise<PymeDealAggregates | null> {
   const { data } = await supabase.rpc('pyme_profile_deal_summary', {
     p_pyme_id: pymeId,
   })
   const row = firstRow(data)
-  if (!row) return emptyPymeAggregates()
+  if (!row) return null
 
   const totalRepaid = toNumber(row.total_repaid)
   const completedDeals = toNumber(row.completed_deals)

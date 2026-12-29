@@ -7,8 +7,6 @@ import {
   ShieldCheck,
   TrendingUp,
   Truck,
-  UserPlus,
-  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import type { Messages } from '@/lib/i18n/dictionaries'
@@ -63,7 +61,7 @@ export function buildDashboardViewModel(
   t: Messages,
   data: DashboardPayload,
 ): DashboardViewModel {
-  const { profile, deals, companyFilterId, supplierCompanies, roleStats, adminStats } = data
+  const { profile, deals, supplierCompanies, roleStats, adminStats } = data
   const userType = profile.userType
   const firstName = profile.fullName?.split(' ')[0] || t.dashboard.there
 
@@ -138,6 +136,9 @@ export function buildDashboardViewModel(
       emptyCtaHref = '/deals'
       break
     case 'supplier':
+      primaryAction = supplierCompanies.length
+        ? { label: t.dashboard.actions.confirmDeliveries, href: '/dashboard/deliveries', icon: Truck }
+        : { label: t.dashboard.addCompany, href: '/dashboard/supplier-profile', icon: Building2 }
       actions = [
         {
           label: t.dashboard.actions.confirmDeliveries,
@@ -171,7 +172,7 @@ export function buildDashboardViewModel(
           ? t.dashboard.noDealsSupplierOnboard
           : t.dashboard.noDealsSupplier
       emptyCta =
-        supplierCompanies.length === 0 ? t.dashboard.addCompanyProducts : undefined
+        supplierCompanies.length === 0 ? t.dashboard.addCompany : undefined
       emptyCtaHref = supplierCompanies.length === 0 ? '/dashboard/supplier-profile' : undefined
       break
     case 'admin':

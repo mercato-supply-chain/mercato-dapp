@@ -24,19 +24,19 @@ export function SupplierReferralCard({ companyId }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-border/70 bg-muted/30 p-4 space-y-3">
+    <div className="rounded-2xl bg-mist dark:bg-muted p-5 space-y-3">
       <div className="flex items-center gap-2">
         <Users className="h-4 w-4 text-muted-foreground" aria-hidden />
         <p className="text-sm font-semibold">{t('supplierReferral.title')}</p>
       </div>
-      <p className="text-xs text-muted-foreground">{t('supplierReferral.description')}</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">{t('supplierReferral.description')}</p>
       <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-background px-3 py-2">
         <span className="flex-1 truncate text-xs text-muted-foreground">{inviteLink}</span>
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          className="h-7 shrink-0 gap-1.5 px-2 text-xs"
+          className="min-h-10 shrink-0 gap-1.5 px-2 text-xs"
           onClick={handleCopy}
         >
           {copied ? (

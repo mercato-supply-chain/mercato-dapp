@@ -44,7 +44,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'Transparency — balances and rules live on a public ledger anyone can audit.',
             'Non-custodial — Mercato never holds your private keys; you sign deposits and withdrawals from your own wallet.',
             'Programmable — the vault only moves funds according to its coded rules and approved strategies.',
-            'Composable — yield earned in the vault can later flow into Mercato deal escrows when you invest.',
+            'To fund an order, use available USDC in your wallet after withdrawing from the vault.',
           ],
         },
         {
@@ -54,7 +54,7 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'Investors on Mercato often have USDC sitting between deals — capital that is not yet allocated to a PyME purchase order. Instead of leaving that cash idle, the Mercato vault puts it to work in low-risk, on-chain lending markets while preserving quick access when a new deal appears.',
+          text: 'Between orders, investors can deposit USDC in the vault and track the value of their shares. To use those funds for a purchase order, they first request a withdrawal. The amount available depends on liquidity.',
         },
         {
           type: 'heading',
@@ -81,7 +81,7 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: 'Is this the same as investing in a deal?',
               answer:
-                'No. The vault is for idle USDC earning baseline yield. Deal investing funds a specific PyME escrow with its own term and return. Many investors use both: vault for parking cash, deals for targeted returns.',
+                'The vault pools deposits across strategies. A deal funds one purchase order with its own repayment term and expected return.',
             },
           ],
         },
@@ -123,7 +123,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'Transparencia — saldos y reglas en un libro público auditable.',
             'No custodial — Mercato no guarda tus claves; tú firmas depósitos y retiros.',
             'Programable — el vault solo mueve fondos según reglas y estrategias aprobadas.',
-            'Integrable — el rendimiento del vault puede pasar después a escrows de Mercato.',
+            'Para financiar una orden, usa los USDC disponibles en tu billetera después de retirar del vault.',
           ],
         },
         {
@@ -133,7 +133,7 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'Los inversionistas suelen tener USDC entre órdenes — capital aún no asignado. En lugar de dejarlo quieto, el vault de Mercato lo coloca en mercados de préstamo on-chain de bajo riesgo, con acceso rápido cuando aparece una nueva oportunidad.',
+          text: 'Entre órdenes, los inversionistas pueden depositar USDC en el vault y consultar el valor de sus participaciones. Para usar esos fondos en una orden, primero solicitan un retiro. El monto disponible depende de la liquidez.',
         },
         {
           type: 'faq',
@@ -202,7 +202,7 @@ export const BLOG_POSTS: BlogPost[] = [
         {
           type: 'callout',
           title: 'Yield vs. deal returns',
-          text: 'Vault yield is steady, pool-based income on idle cash. Deal investing targets higher, deal-specific returns but ties your capital to one PyME transaction for a defined term. They solve different jobs in your portfolio.',
+          text: 'Vault returns depend on the underlying strategies. In a deal, repayment is tied to a specific purchase order and the buyer’s ability to repay.',
         },
         {
           type: 'heading',
@@ -287,7 +287,7 @@ export const BLOG_POSTS: BlogPost[] = [
     en: {
       title: 'How the Mercato Vault Fits Your Investing Workflow',
       description:
-        'A practical guide for investors: park USDC in the vault between deals, track your share, and move capital into escrows when you are ready.',
+        'Track your share of the vault, understand the available balance and follow a purchase order through repayment.',
       excerpt:
         'Use the vault as your liquid staging area — earn on idle USDC, then deploy into deals without leaving Mercato.',
       sections: [
@@ -307,7 +307,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'On-ramp or transfer USDC to your Mercato-linked Stellar wallet.',
             'Deposit a portion into the Mercato vault to earn baseline yield.',
             'Monitor My Positions — see your vault value, share of the pool, and deposit history.',
-            'When a deal matches your criteria, withdraw from the vault (or use wallet USDC) and fund the escrow.',
+            'When you choose an order, use available wallet USDC or withdraw from the vault before funding the deal.',
             'At repayment, principal and yield return to your wallet — optionally redeposit to the vault.',
           ],
         },
@@ -332,18 +332,18 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'Vault yield is designed for liquidity and steady incremental return. If you want higher, deal-specific returns tied to a PyME repayment, fund escrows on the marketplace. Mercato is built so both products coexist — vault for waiting, deals for deploying.',
+          text: 'The marketplace lists individual orders, each with its own buyer, supplier and repayment terms. On a direct deal, the investor pays the supplier. The buyer repays the investor through escrow after delivery.',
         },
         {
           type: 'paragraph',
-          text: 'Ready to try it? Connect your wallet, open Vaults in the dashboard, and start with a small deposit. You can always withdraw and compare your experience against traditional idle cash.',
+          text: 'Open the vault in your dashboard to check your balance and the amount available to withdraw.',
         },
       ],
     },
     es: {
       title: 'Cómo encaja el vault de Mercato en tu forma de invertir',
       description:
-        'Guía práctica: guarda USDC en el vault entre órdenes, sigue tu participación y mueve capital al escrow cuando estés listo.',
+        'Consulta tu participación en el vault, revisa el saldo disponible y sigue una orden hasta su devolución.',
       excerpt:
         'Usa el vault como área de espera líquida — gana con USDC ocioso y luego despliega en órdenes sin salir de Mercato.',
       sections: [
@@ -363,7 +363,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'Recibe USDC en tu billetera Stellar vinculada a Mercato.',
             'Deposita una parte en el vault de Mercato para rendimiento base.',
             'Revisa My Positions — valor, participación en el fondo e historial.',
-            'Cuando una orden encaje, retira del vault y financia el escrow.',
+            'Al elegir una orden, usa los USDC disponibles en tu billetera o retira del vault antes de financiarla.',
             'Al reembolso, vuelve capital a tu billetera — opcionalmente redeposita.',
           ],
         },
@@ -384,59 +384,59 @@ export const BLOG_POSTS: BlogPost[] = [
     en: {
       title: 'How to Create Your First Deal on Mercato',
       description:
-        'A step-by-step walkthrough for PyMEs: from opening the deal form to confirming your escrow on Stellar — no crypto background required.',
+        'Choose a supplier, enter your order, review the repayment terms and publish a deal on Mercato.',
       excerpt:
-        'Creating a deal is how you turn a supplier purchase order into investor-funded working capital. Here is the full flow, screen by screen.',
+        'Start with a supplier quote. In four steps, turn the products, quantities and prices into a request for funding.',
       sections: [
         {
           type: 'paragraph',
-          text: 'A “deal” on Mercato is simply a structured request for working capital: you describe what you need to buy, who your supplier is, and how you will repay. Investors fund it, the money sits in escrow, and your supplier gets paid as delivery milestones are approved. This guide walks you through creating your first one.',
+          text: 'Imagine you run a café and need 20 bags of coffee. Your supplier has quoted a price per bag. A Mercato deal tells investors exactly what you want to buy, what it costs and when you plan to repay.',
         },
         {
           type: 'callout',
           title: 'Before you start',
-          text: 'Have your supplier details, the purchase amount, your repayment term, and a connected Stellar wallet ready. You will sign the escrow deployment with your wallet at the end, so the deal is explicit and on-chain.',
+          text: 'Have the quote, the supplier’s company name and your target repayment date handy. Connect your wallet before submitting the order.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Step 1 — Open the deal form',
+          text: 'Step 1. Choose the supplier',
         },
         {
           type: 'paragraph',
-          text: 'From your dashboard, go to Create Deal (or open /create-deal directly). The form is split into clear stages so you never face a wall of fields: deal basics, supplier and terms, milestones, then review and deploy.',
+          text: 'Open Create a deal from your dashboard. Search for the company named on the quote and select it. You can also start from the supplier’s public profile. The supplier must be set up to receive payments.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Step 2 — Deal basics and supplier terms',
+          text: 'Step 2. Describe the order',
         },
         {
           type: 'list',
           ordered: true,
           items: [
-            'Describe the product or inventory you are financing and the total purchase price.',
-            'Add your supplier’s name and their Stellar address so milestone payments reach them directly.',
-            'Set the repayment term (for example 30, 60, or 90 days) and the return you are offering investors.',
+            'Enter the product name and the unit you’re buying, such as a bag of roasted coffee.',
+            'Enter the quantity and the price per unit. For 20 bags at 15 USDC each, the order total is 300 USDC.',
+            'Add any details that explain the purchase, such as bag size or delivery arrangements.',
           ],
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Step 3 — Split payment into milestones',
+          text: 'Step 3. Set the timing',
         },
         {
           type: 'paragraph',
-          text: 'Milestones protect everyone. Instead of paying the supplier 100% upfront, you split payment into stages tied to proof of progress — for example 50% on shipment and 50% on delivery. Funds for each milestone only release once the milestone is approved.',
+          text: 'The funding window is how long the order stays open to investors. The repayment term is how long you have to pay back the financing. Check both numbers and the estimated repayment total.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Step 4 — Review, sign, and deploy escrow',
+          text: 'Step 4. Review and publish',
         },
         {
           type: 'paragraph',
-          text: 'Review the summary, then connect and sign with your wallet. Signing deploys a Trustless Work escrow contract on Stellar. From that moment your deal is live: investors can fund it, and capital stays locked in the contract until milestones justify release.',
+          text: 'Compare the supplier, order total and terms with your quote. Go back to correct any field, then submit. The deal appears in the marketplace awaiting funding. For a direct deal, the investor pays the supplier when they fund it. Repayment escrow comes later, after you confirm delivery.',
         },
         {
           type: 'faq',
@@ -444,17 +444,17 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: 'Do I pay anything to create a deal?',
               answer:
-                'Creating a deal does not move your own capital — investors fund the escrow. You will sign a wallet transaction to deploy the contract, which carries only the small Stellar network fee.',
+                'Publishing the order only saves the request. It doesn’t transfer funds or deploy an escrow contract.',
             },
             {
               question: 'What if no investor funds my deal?',
               answer:
-                'The escrow simply stays unfunded and no money moves. You can adjust your terms (amount, return, or milestones) to make the deal more attractive and try again.',
+                'The order stays unfunded. Check its status and funding window on the deal page.',
             },
             {
-              question: 'Can I edit a deal after deploying it?',
+              question: 'Can I edit a published deal?',
               answer:
-                'Core terms are locked on-chain once deployed, which is what makes them trustworthy to investors. If terms need to change materially, create a new deal with the updated structure.',
+                'Open the order and choose Edit while it is still eligible for changes. Editing closes once the order is funded.',
             },
           ],
         },
@@ -463,59 +463,59 @@ export const BLOG_POSTS: BlogPost[] = [
     es: {
       title: 'Cómo crear tu primera orden en Mercato',
       description:
-        'Guía paso a paso para PyMEs: desde abrir el formulario hasta confirmar tu escrow en Stellar — sin necesidad de experiencia crypto.',
+        'Elige un proveedor, carga el pedido, revisa las condiciones de pago y publica una orden en Mercato.',
       excerpt:
-        'Crear una orden es cómo conviertes una compra a tu proveedor en capital de trabajo financiado por inversionistas. Aquí está el flujo completo, pantalla por pantalla.',
+        'Con la cotización de tu proveedor, convierte los productos, las cantidades y los precios en una solicitud de financiamiento en cuatro pasos.',
       sections: [
         {
           type: 'paragraph',
-          text: 'Una “orden” en Mercato es una solicitud estructurada de capital de trabajo: describes qué necesitas comprar, quién es tu proveedor y cómo vas a pagar. Los inversionistas la financian, el dinero queda en escrow y tu proveedor cobra a medida que se aprueban los hitos de entrega. Esta guía te lleva a crear la primera.',
+          text: 'Imagina que tienes una cafetería y necesitas 20 bolsas de café. Tu proveedor ya te cotizó el precio por bolsa. Una orden en Mercato les muestra a los inversionistas qué quieres comprar, cuánto cuesta y cuándo planeas devolver el dinero.',
         },
         {
           type: 'callout',
           title: 'Antes de empezar',
-          text: 'Ten a mano los datos de tu proveedor, el monto de compra, tu plazo de pago y una billetera Stellar conectada. Al final firmarás el despliegue del escrow con tu billetera, para que la orden quede explícita y on-chain.',
+          text: 'Ten a mano la cotización, el nombre de la empresa proveedora y la fecha en que planeas pagar. Conecta tu billetera antes de enviar la orden.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 1 — Abre el formulario de orden',
+          text: 'Paso 1. Elige el proveedor',
         },
         {
           type: 'paragraph',
-          text: 'Desde tu panel, entra a Crear Orden (o abre /create-deal directamente). El formulario está dividido en etapas claras para que nunca enfrentes un muro de campos: datos de la orden, proveedor y términos, hitos, y luego revisión y despliegue.',
+          text: 'Abre Crear orden desde tu panel. Busca la empresa que figura en la cotización y selecciónala. También puedes empezar desde el perfil público del proveedor. El proveedor debe estar habilitado para recibir pagos.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 2 — Datos de la orden y términos del proveedor',
+          text: 'Paso 2. Describe el pedido',
         },
         {
           type: 'list',
           ordered: true,
           items: [
-            'Describe el producto o inventario que financias y el precio total de compra.',
-            'Agrega el nombre de tu proveedor y su dirección Stellar para que los pagos por hito le lleguen directamente.',
-            'Define el plazo de pago (por ejemplo 30, 60 o 90 días) y el rendimiento que ofreces a los inversionistas.',
+            'Indica el producto y la unidad de compra, por ejemplo una bolsa de café tostado.',
+            'Ingresa la cantidad y el precio por unidad. Para 20 bolsas de 15 USDC cada una, el total es de 300 USDC.',
+            'Agrega detalles sobre la compra, como el peso de las bolsas o las condiciones de entrega.',
           ],
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 3 — Divide el pago en hitos',
+          text: 'Paso 3. Define los plazos',
         },
         {
           type: 'paragraph',
-          text: 'Los hitos protegen a todos. En vez de pagar al proveedor el 100% por adelantado, divides el pago en etapas ligadas a prueba de avance — por ejemplo 50% al envío y 50% a la entrega. Los fondos de cada hito solo se liberan cuando ese hito se aprueba.',
+          text: 'El plazo de financiamiento indica cuánto tiempo estará disponible la orden para los inversionistas. El plazo de devolución indica cuánto tiempo tendrás para pagar. Revisa ambos plazos y el total estimado que devolverás.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 4 — Revisa, firma y despliega el escrow',
+          text: 'Paso 4. Revisa y publica',
         },
         {
           type: 'paragraph',
-          text: 'Revisa el resumen, luego conecta y firma con tu billetera. Firmar despliega un contrato de escrow de Trustless Work en Stellar. Desde ese momento tu orden está activa: los inversionistas pueden financiarla y el capital queda bloqueado en el contrato hasta que los hitos justifiquen su liberación.',
+          text: 'Compara los datos del proveedor, el total y las condiciones con la cotización. Vuelve atrás para corregir cualquier campo y envía la orden. Aparecerá en el mercado a la espera de financiamiento. En una orden directa, el inversionista paga al proveedor al financiarla. El contrato de devolución se crea después de que confirmas la entrega.',
         },
         {
           type: 'faq',
@@ -523,17 +523,17 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: '¿Pago algo por crear una orden?',
               answer:
-                'Crear una orden no mueve tu propio capital — los inversionistas financian el escrow. Firmarás una transacción de billetera para desplegar el contrato, que solo implica la pequeña comisión de la red Stellar.',
+                'Al publicar la orden solo se guarda la solicitud. No se transfieren fondos ni se crea un contrato de garantía.',
             },
             {
               question: '¿Qué pasa si ningún inversionista financia mi orden?',
               answer:
-                'El escrow simplemente queda sin financiar y no se mueve dinero. Puedes ajustar tus términos (monto, rendimiento o hitos) para hacerla más atractiva e intentarlo de nuevo.',
+                'La orden queda sin financiar. Revisa su estado y el plazo de financiamiento en la página de la orden.',
             },
             {
-              question: '¿Puedo editar una orden después de desplegarla?',
+              question: '¿Puedo editar una orden publicada?',
               answer:
-                'Los términos centrales quedan bloqueados on-chain al desplegarse, y eso es lo que los hace confiables para los inversionistas. Si los términos deben cambiar de forma importante, crea una nueva orden con la estructura actualizada.',
+                'Abre la orden y elige Editar mientras admita cambios. Cuando se financia, ya no puedes editarla.',
             },
           ],
         },
@@ -588,12 +588,12 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'On Mercato, the financing for your purchase order comes from investors who fund a specific, disclosed deal — not from an opaque lender. The capital sits in an on-chain escrow and is released to your supplier in milestones as delivery is proven. You get transparency on where the money is, and your supplier gets the confidence of contract-enforced payment.',
+          text: 'In a direct deal, an investor pays the supplier for the order. After you confirm receipt, an administrator sets up a repayment escrow. You fund it in USDC, and the investor receives payments as milestones are released.',
         },
         {
           type: 'callout',
-          title: 'Not a traditional loan',
-          text: 'There is no balance-sheet lending or hidden fees. Each deal stands on its own terms, the rules are visible on a public ledger, and funds only move according to the contract.',
+          title: 'Check the two totals',
+          text: 'The order total is what your supplier receives. The repayment total also accounts for the investor’s return and applicable fees.',
         },
         {
           type: 'faq',
@@ -611,7 +611,7 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: 'What does it cost me?',
               answer:
-                'You agree a return for investors up front as part of the deal terms. Because each deal is disclosed and milestone-based, you know the full cost before you deploy the escrow.',
+                'The review step shows the repayment estimate before you publish the deal. Check the term, return and fees in the breakdown.',
             },
           ],
         },
@@ -658,12 +658,12 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'En Mercato, el financiamiento de tu orden de compra proviene de inversionistas que financian una orden específica y transparente — no de un prestamista opaco. El capital queda en un escrow on-chain y se libera a tu proveedor por hitos a medida que se prueba la entrega. Tú obtienes transparencia sobre dónde está el dinero y tu proveedor la confianza de un pago respaldado por contrato.',
+          text: 'En una orden directa, el inversionista paga al proveedor. Cuando confirmas la recepción, un administrador crea el contrato de devolución. Depositas USDC en él y el inversionista cobra al liberarse los hitos.',
         },
         {
           type: 'callout',
-          title: 'No es un préstamo tradicional',
-          text: 'No hay préstamo contra balance ni comisiones ocultas. Cada orden se sostiene en sus propios términos, las reglas son visibles en un libro público y los fondos solo se mueven según el contrato.',
+          title: 'Compara los dos totales',
+          text: 'El total de la orden es lo que recibe tu proveedor. El total a devolver también incluye el rendimiento del inversionista y las comisiones aplicables.',
         },
         {
           type: 'faq',
@@ -681,7 +681,7 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: '¿Cuánto me cuesta?',
               answer:
-                'Acuerdas un rendimiento para los inversionistas por adelantado como parte de los términos. Como cada orden es transparente y por hitos, conoces el costo total antes de desplegar el escrow.',
+                'En la revisión verás la devolución estimada antes de publicar la orden. Consulta el plazo, el rendimiento y las comisiones en el desglose.',
             },
           ],
         },
@@ -700,7 +700,7 @@ export const BLOG_POSTS: BlogPost[] = [
       description:
         'Why Mercato uses a smart-contract escrow instead of a traditional bank transfer — and what that means for a PyME in practical terms.',
       excerpt:
-        'Blockchain escrow is just a neutral, rule-based holding account that no single party can raid. Here is why that protects your business.',
+        'Follow a buyer’s repayment from the first deposit to the last release. See what you can check on Stellar along the way.',
       sections: [
         {
           type: 'paragraph',
@@ -713,26 +713,26 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'When investors fund your deal, their USDC does not land in Mercato’s bank account or yours. It goes into a Trustless Work escrow contract on Stellar. The contract holds the funds and only releases them to your supplier when a delivery milestone is approved.',
+          text: 'For a direct Mercato deal, the supplier receives payment at funding. After the buyer confirms delivery, an administrator creates a Trustless Work contract on Stellar to manage repayment to the investor.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Why this protects everyone',
+          text: 'Who does what?',
         },
         {
           type: 'list',
           items: [
-            'Non-custodial — Mercato never holds or can divert the deal funds; only the contract rules move money.',
-            'Transparent — anyone can verify the balance and the release history on-chain.',
-            'Milestone-based — your supplier is paid in stages as work is proven, reducing the risk of paying for undelivered goods.',
-            'Predictable — the release conditions are fixed when the escrow is deployed, so no one can quietly change the terms.',
+            'The buyer deposits USDC into the repayment escrow.',
+            'The contract records the balance and the amount assigned to each milestone.',
+            'An administrator approves and releases funded milestones.',
+            'The investor receives each payment at the wallet address associated with the deal.',
           ],
         },
         {
           type: 'callout',
-          title: 'Trust without a middleman taking your money',
-          text: 'A traditional transfer asks you to trust whoever holds the cash. An on-chain escrow replaces that trust with verifiable rules — the money is visible and only moves the way the contract says.',
+          title: 'Deposits and releases',
+          text: 'A deposit increases the escrow balance. A release sends funds to the investor. The deal page tracks these events separately.',
         },
         {
           type: 'heading',
@@ -741,7 +741,7 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'In practice, you connect a wallet, sign once to deploy the escrow when you create the deal, and later approve milestones as your supplier delivers. You do not need to understand the cryptography — just that the money is held under clear, unchangeable rules until delivery is proven.',
+          text: 'Open the deal after the goods arrive. Confirm delivery, then look for the repayment schedule once the escrow is ready. Connect a compatible wallet to fund the escrow and check the remaining amount after each deposit.',
         },
         {
           type: 'faq',
@@ -765,7 +765,7 @@ export const BLOG_POSTS: BlogPost[] = [
       description:
         'Por qué Mercato usa un escrow con contrato inteligente en vez de una transferencia bancaria tradicional — y qué significa para una PyME en términos prácticos.',
       excerpt:
-        'El escrow en blockchain es solo una cuenta neutral basada en reglas que ninguna parte puede vaciar. Aquí está por qué eso protege a tu negocio.',
+        'Sigue la devolución desde el primer depósito hasta la última liberación y descubre qué puedes verificar en Stellar.',
       sections: [
         {
           type: 'paragraph',
@@ -778,26 +778,26 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'Cuando los inversionistas financian tu orden, su USDC no llega a la cuenta bancaria de Mercato ni a la tuya. Entra a un contrato de escrow de Trustless Work en Stellar. El contrato retiene los fondos y solo los libera a tu proveedor cuando se aprueba un hito de entrega.',
+          text: 'En una orden directa de Mercato, el proveedor cobra al financiarse la compra. Cuando la PyME confirma la entrega, un administrador crea un contrato de Trustless Work en Stellar para gestionar la devolución al inversionista.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Por qué esto protege a todos',
+          text: '¿Quién hace qué?',
         },
         {
           type: 'list',
           items: [
-            'No custodial — Mercato nunca retiene ni puede desviar los fondos de la orden; solo las reglas del contrato mueven el dinero.',
-            'Transparente — cualquiera puede verificar el saldo y el historial de liberaciones on-chain.',
-            'Por hitos — tu proveedor cobra en etapas a medida que se prueba el trabajo, reduciendo el riesgo de pagar por bienes no entregados.',
-            'Predecible — las condiciones de liberación quedan fijas al desplegar el escrow, así nadie puede cambiar los términos en silencio.',
+            'La PyME deposita USDC en el contrato de devolución.',
+            'El contrato registra el saldo y el monto de cada hito.',
+            'Un administrador aprueba y libera los hitos con fondos suficientes.',
+            'El inversionista recibe cada pago en la dirección de billetera asociada a la orden.',
           ],
         },
         {
           type: 'callout',
-          title: 'Confianza sin que un intermediario tome tu dinero',
-          text: 'Una transferencia tradicional te pide confiar en quien guarda el efectivo. Un escrow on-chain reemplaza esa confianza con reglas verificables — el dinero es visible y solo se mueve como dice el contrato.',
+          title: 'Depósitos y liberaciones',
+          text: 'Un depósito aumenta el saldo del contrato. Una liberación envía fondos al inversionista. La página de la orden muestra estos eventos por separado.',
         },
         {
           type: 'heading',
@@ -806,7 +806,7 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'En la práctica, conectas una billetera, firmas una vez para desplegar el escrow al crear la orden, y luego apruebas los hitos a medida que tu proveedor entrega. No necesitas entender la criptografía — solo que el dinero queda retenido bajo reglas claras e inmutables hasta que se prueba la entrega.',
+          text: 'Abre la orden cuando llegue la mercadería. Confirma la entrega y consulta el cronograma cuando el contrato esté listo. Conecta una billetera compatible para depositar y revisa el saldo pendiente después de cada pago.',
         },
         {
           type: 'faq',
@@ -829,20 +829,20 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'how-to-set-up-your-supplier-profile-on-mercato',
     publishedAt: '2026-06-15',
-    readingTimeMinutes: 6,
+    readingTimeMinutes: 2,
     category: 'platform',
     audience: 'supplier',
-    tags: ['supplier', 'proveedor', 'profile', 'catalog', 'verification'],
+    tags: ['supplier', 'proveedor', 'profile', 'categories', 'verification'],
     en: {
       title: 'How to Set Up Your Supplier Profile on Mercato',
       description:
-        'A walkthrough for suppliers: complete your public profile, build a product catalog, upload your logo, and get verified so PyMEs can find and trust you.',
+        'Set up your company profile, choose business categories and check how buyers see you in the supplier directory.',
       excerpt:
-        'Your supplier profile is your storefront on Mercato. A complete, verified profile is what turns a browsing PyME into a purchase order.',
+        'A buyer with your quote should be able to find the right company in a few seconds. Start with your business name and logo.',
       sections: [
         {
           type: 'paragraph',
-          text: 'Suppliers (proveedores) on Mercato are discovered by PyMEs looking for someone to fulfill an order. Your profile is the first thing they see — and a complete, credible one is what earns their trust before a single message is exchanged.',
+          text: 'A coffee roaster has a quote for 50 bags of beans and needs to finance the order. If two suppliers have similar names, how will the buyer know which one to choose? Your public profile can help.',
         },
         {
           type: 'heading',
@@ -865,31 +865,31 @@ export const BLOG_POSTS: BlogPost[] = [
         {
           type: 'heading',
           level: 2,
-          text: 'Step 3 — Build your product catalog',
+          text: 'Step 3 — Choose your business categories',
         },
         {
           type: 'list',
           ordered: true,
           items: [
-            'Add each product with a clear name and a short, specific description.',
-            'Include pricing or pricing ranges so buyers can gauge fit quickly.',
-            'Upload product images — clear photos dramatically increase buyer confidence.',
-            'Keep the catalog current; remove items you can no longer supply.',
+            'Open the company that issued the quote.',
+            'Select the categories that best describe what this company supplies.',
+            'Use the bio to explain where you deliver and the kinds of orders you handle.',
+            'Save your changes. If you operate several companies, review each profile separately.',
           ],
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Step 4 — Get verified',
+          text: 'Step 4 — Review your public listing',
         },
         {
           type: 'paragraph',
-          text: 'Complete the verification step so your profile carries a trust signal. Verified suppliers stand out to PyMEs and to investors evaluating the deals you are part of, because verification reduces the perceived risk of the transaction.',
+          text: 'Find your company by name in the supplier directory. Check your logo, country and description. Try a category filter to see whether buyers can find you that way too.',
         },
         {
           type: 'callout',
-          title: 'Completeness is credibility',
-          text: 'A half-filled profile reads as a half-serious business. Logo, full description, priced catalog with images, and verification together make you the obvious choice.',
+          title: 'Before the buyer submits an order',
+          text: 'Give the buyer the exact company name shown in the directory. The buyer enters the item, quantity and unit price from your quote when creating the deal.',
         },
         {
           type: 'faq',
@@ -902,7 +902,7 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: 'How often should I update it?',
               answer:
-                'Review your catalog and pricing whenever they change. An up-to-date profile avoids wasted conversations about products you no longer offer.',
+                'Update your profile when you change your business name, service area or the types of goods you supply.',
             },
           ],
         },
@@ -911,13 +911,13 @@ export const BLOG_POSTS: BlogPost[] = [
     es: {
       title: 'Cómo configurar tu perfil de proveedor en Mercato',
       description:
-        'Guía para proveedores: completa tu perfil público, arma tu catálogo de productos, sube tu logo y verifícate para que las PyMEs te encuentren y confíen en ti.',
+        'Configura tu empresa, elige categorías y revisa cómo te ven los compradores en el directorio de proveedores.',
       excerpt:
-        'Tu perfil de proveedor es tu escaparate en Mercato. Un perfil completo y verificado es lo que convierte a una PyME que navega en una orden de compra.',
+        'Ayuda a quien ya tiene tu cotización a encontrar la empresa correcta. Empieza por el nombre comercial y el logo.',
       sections: [
         {
           type: 'paragraph',
-          text: 'A los proveedores en Mercato los descubren PyMEs que buscan a alguien para surtir una orden. Tu perfil es lo primero que ven — y uno completo y creíble es lo que gana su confianza antes de intercambiar un solo mensaje.',
+          text: 'Una tostadora tiene una cotización por 50 sacos de café y busca financiar el pedido. Si dos proveedores tienen nombres parecidos, ¿cómo sabrá a cuál elegir? Tu perfil público puede ayudar.',
         },
         {
           type: 'heading',
@@ -940,31 +940,31 @@ export const BLOG_POSTS: BlogPost[] = [
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 3 — Arma tu catálogo de productos',
+          text: 'Paso 3 — Elige las categorías de tu empresa',
         },
         {
           type: 'list',
           ordered: true,
           items: [
-            'Agrega cada producto con un nombre claro y una descripción breve y específica.',
-            'Incluye precios o rangos de precio para que los compradores evalúen rápido si encajas.',
-            'Sube imágenes de producto — las fotos claras aumentan mucho la confianza del comprador.',
-            'Mantén el catálogo al día; quita los productos que ya no puedas surtir.',
+            'Abre el perfil de la empresa que emitió la cotización.',
+            'Selecciona las categorías que mejor describen lo que ofrece esa empresa.',
+            'Explica en la descripción dónde entregas y qué tipo de pedidos atiendes.',
+            'Guarda los cambios. Si manejas varias empresas, revisa cada perfil por separado.',
           ],
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 4 — Verifícate',
+          text: 'Paso 4 — Revisa tu perfil público',
         },
         {
           type: 'paragraph',
-          text: 'Completa el paso de verificación para que tu perfil lleve una señal de confianza. Los proveedores verificados destacan ante las PyMEs y ante los inversionistas que evalúan las órdenes en las que participas, porque la verificación reduce el riesgo percibido de la transacción.',
+          text: 'Busca tu empresa por nombre en el directorio de proveedores. Revisa el logo, el país y la descripción. Prueba el filtro de categoría para comprobar que los compradores puedan encontrarte.',
         },
         {
           type: 'callout',
-          title: 'Lo completo es credibilidad',
-          text: 'Un perfil a medio llenar se lee como un negocio a medias. Logo, descripción completa, catálogo con precios e imágenes, y verificación: juntos te vuelven la opción obvia.',
+          title: 'Antes de que la PyME publique la orden',
+          text: 'Comparte el nombre exacto que aparece en el directorio. Al crear la orden, la PyME ingresa el producto, la cantidad y el precio unitario de tu cotización.',
         },
         {
           type: 'faq',
@@ -977,7 +977,7 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: '¿Cada cuánto debo actualizarlo?',
               answer:
-                'Revisa tu catálogo y precios cada vez que cambien. Un perfil al día evita conversaciones perdidas sobre productos que ya no ofreces.',
+                'Actualiza tu perfil cuando cambien el nombre de tu empresa, la zona de entrega o los tipos de productos que ofreces.',
             },
           ],
         },
@@ -987,20 +987,20 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'how-to-showcase-your-products-to-attract-pyme-buyers',
     publishedAt: '2026-06-14',
-    readingTimeMinutes: 5,
+    readingTimeMinutes: 2,
     category: 'platform',
     audience: 'supplier',
-    tags: ['supplier', 'proveedor', 'products', 'catalog', 'best-practices'],
+    tags: ['supplier', 'proveedor', 'products', 'quotes', 'best-practices'],
     en: {
-      title: 'How to Showcase Your Products to Attract PyME Buyers',
+      title: 'How to Prepare a Quote for a PyME Purchase Order',
       description:
-        'Best practices for product descriptions, images, and pricing that help suppliers win purchase order deals on Mercato.',
+        'Describe the goods, units, prices and delivery terms a PyME needs to create a deal on Mercato.',
       excerpt:
-        'PyMEs choose suppliers they can evaluate quickly and trust. Clear descriptions, honest pricing, and good photos do most of the selling for you.',
+        'Does “50 coffee” mean 50 bags or 50 kilos? A precise quote helps your buyer enter the right quantity and price.',
       sections: [
         {
           type: 'paragraph',
-          text: 'On Mercato, a PyME deciding who to source from is often comparing several suppliers at once. The ones who present their products clearly win the deal — not necessarily the cheapest. Here is how to make your catalog do the work.',
+          text: 'The buyer uses your quote to create a purchase order on Mercato. Include the same company name you use in the supplier directory and give the buyer a clear description of each item.',
         },
         {
           type: 'heading',
@@ -1019,11 +1019,11 @@ export const BLOG_POSTS: BlogPost[] = [
         {
           type: 'heading',
           level: 2,
-          text: 'Use images that build confidence',
+          text: 'Specify the unit',
         },
         {
           type: 'paragraph',
-          text: 'Photos are the fastest trust signal you have. Use well-lit images on a clean background, show the product from more than one angle, and include something for scale where size matters. Real photos of your actual product beat stock imagery every time.',
+          text: 'For a coffee order, write “50 bags of green coffee, 60 kg per bag”. If you quote a price per bag, the quantity on the order should be 50. A price per kilogram would require a quantity of 3,000.',
         },
         {
           type: 'heading',
@@ -1032,40 +1032,40 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'Show pricing or a clear range. Buyers planning a purchase order need to estimate their total cost up front. Transparent pricing filters in serious buyers and filters out time-wasting back-and-forth.',
+          text: 'At 200 USDC per bag, 50 bags cost 10,000 USDC. State whether freight is included and when the quote expires.',
         },
         {
           type: 'callout',
-          title: 'You are also pitching investors',
-          text: 'When a PyME builds a deal around your products, investors evaluate it too. A clear, credible catalog makes the whole deal easier to fund — which means you get paid faster.',
+          title: 'Check the order together',
+          text: 'Ask the buyer to compare the supplier name, goods, quantity, unit price and total with your quote before publishing the deal.',
         },
         {
           type: 'faq',
           items: [
             {
-              question: 'How many products should I list?',
+              question: 'Where should I send the quote?',
               answer:
-                'List the products you can reliably supply, presented well. A focused, accurate catalog beats a long list of items you cannot consistently deliver.',
+                'Share it directly with the buyer through your usual business channel. The buyer enters the agreed details on Mercato.',
             },
             {
               question: 'Should I show my lowest price?',
               answer:
-                'Show honest, sustainable pricing. Winning a deal you cannot fulfill profitably hurts your reputation and the milestone-based payments tied to delivery.',
+                'Quote the price you can honor for the agreed quantity. Explain any volume discounts separately.',
             },
           ],
         },
       ],
     },
     es: {
-      title: 'Cómo mostrar tus productos para atraer compradores PyME',
+      title: 'Cómo preparar una cotización para la orden de compra de una PyME',
       description:
-        'Buenas prácticas de descripciones, imágenes y precios que ayudan a los proveedores a ganar órdenes de compra en Mercato.',
+        'Detalla la mercadería, las unidades, los precios y los plazos de entrega que necesita una PyME para crear una orden en Mercato.',
       excerpt:
-        'Las PyMEs eligen proveedores que pueden evaluar rápido y en quienes pueden confiar. Descripciones claras, precios honestos y buenas fotos venden por ti.',
+        '¿“50 de café” significa 50 sacos o 50 kilos? Una cotización precisa ayuda a tu comprador a ingresar la cantidad y el precio correctos.',
       sections: [
         {
           type: 'paragraph',
-          text: 'En Mercato, una PyME que decide a quién comprarle suele comparar varios proveedores a la vez. Los que presentan sus productos con claridad ganan la orden — no necesariamente el más barato. Así haces que tu catálogo trabaje por ti.',
+          text: 'La PyME usa tu cotización para crear una orden de compra en Mercato. Incluye el mismo nombre de empresa que usas en el directorio y describe cada producto con claridad.',
         },
         {
           type: 'heading',
@@ -1084,11 +1084,11 @@ export const BLOG_POSTS: BlogPost[] = [
         {
           type: 'heading',
           level: 2,
-          text: 'Usa imágenes que generen confianza',
+          text: 'Especifica la unidad',
         },
         {
           type: 'paragraph',
-          text: 'Las fotos son la señal de confianza más rápida que tienes. Usa imágenes bien iluminadas con fondo limpio, muestra el producto desde más de un ángulo e incluye una referencia de escala cuando el tamaño importe. Las fotos reales de tu producto siempre superan a las imágenes de banco.',
+          text: 'Para un pedido de café, escribe “50 sacos de café verde de 60 kg cada uno”. Si cotizas por saco, la cantidad de la orden será 50. Si cotizas por kilo, será 3.000.',
         },
         {
           type: 'heading',
@@ -1097,25 +1097,25 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           type: 'paragraph',
-          text: 'Muestra el precio o un rango claro. Quien planea una orden de compra necesita estimar su costo total por adelantado. Un precio transparente atrae a los compradores serios y evita el ida y vuelta que hace perder tiempo.',
+          text: 'A 200 USDC por saco, 50 sacos cuestan 10.000 USDC. Aclara si el envío está incluido y hasta cuándo es válida la cotización.',
         },
         {
           type: 'callout',
-          title: 'También le presentas a los inversionistas',
-          text: 'Cuando una PyME arma una orden con tus productos, los inversionistas también la evalúan. Un catálogo claro y creíble hace más fácil financiar toda la orden — lo que significa que cobras más rápido.',
+          title: 'Revisen juntos la orden',
+          text: 'Antes de publicar, pide a la PyME que compare el nombre del proveedor, la mercadería, la cantidad, el precio unitario y el total con tu cotización.',
         },
         {
           type: 'faq',
           items: [
             {
-              question: '¿Cuántos productos debo listar?',
+              question: '¿Dónde envío la cotización?',
               answer:
-                'Lista los productos que puedes surtir de forma confiable, bien presentados. Un catálogo enfocado y preciso supera a una lista larga de artículos que no puedes entregar siempre.',
+                'Compártela directamente con la PyME por el canal comercial habitual. El comprador ingresa los datos acordados en Mercato.',
             },
             {
               question: '¿Debo mostrar mi precio más bajo?',
               answer:
-                'Muestra precios honestos y sostenibles. Ganar una orden que no puedes cumplir con rentabilidad daña tu reputación y los pagos por hito ligados a la entrega.',
+                'Cotiza el precio que puedes mantener para la cantidad acordada. Explica por separado los descuentos por volumen.',
             },
           ],
         },
@@ -1132,60 +1132,60 @@ export const BLOG_POSTS: BlogPost[] = [
     en: {
       title: 'How Purchase Order Deals Work — A Supplier’s Perspective',
       description:
-        'Follow a Mercato deal from the supplier’s point of view: from the PyME creating it to milestone-based payment release via escrow.',
+        'A supplier’s guide to payment, shipment tracking and delivery confirmation for direct deals on Mercato.',
       excerpt:
-        'As a supplier, you get partial payment up front and the rest as you deliver — with funds secured in escrow before you ship a thing.',
+        'Learn when you receive the invoice amount, where to add tracking and what happens after your buyer confirms delivery.',
       sections: [
         {
           type: 'paragraph',
-          text: 'The biggest risk for a supplier is financing the buyer’s payment delay — shipping goods and then waiting weeks to get paid. Mercato’s milestone deals are designed to remove that risk. Here is what the flow looks like from your side.',
+          text: 'You have an order ready to pack. The buyer is waiting for financing. What tells you it’s time to ship? Here’s how a direct deal moves from a request to a paid invoice.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Step 1 — A PyME creates the deal',
+          text: 'Step 1. The buyer places an order',
         },
         {
           type: 'paragraph',
-          text: 'A PyME builds a deal around a purchase from you: the products, the amount, your Stellar address for payment, and the milestone split (for example 50% on shipment, 50% on delivery). They sign with their wallet to deploy an escrow contract on Stellar.',
+          text: 'The buyer selects your company, lists the goods and sets repayment terms. Check the product, quantity and total against your quote. An order awaiting funding is still a request.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Step 2 — Investors fund the escrow',
+          text: 'Step 2. The investor pays your invoice',
         },
         {
           type: 'paragraph',
-          text: 'Investors commit USDC into the deal’s escrow. This is the key protection for you: the money that will pay you is locked in the contract before you ship, not sitting in the buyer’s account hoping they pay later.',
+          text: 'On a direct deal, the investor transfers the invoice amount to your Stellar address in USDC. The investor pays the platform fee separately. Check the deal status and the payment in your wallet.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Step 3 — You deliver against milestones',
+          text: 'Step 3. Track the shipment',
         },
         {
           type: 'list',
           ordered: true,
           items: [
-            'Fulfill the first milestone (for example, ship the goods) and provide proof.',
-            'Once it is approved, the contract releases that milestone’s payment to your Stellar address.',
-            'Complete the next milestone (for example, confirmed delivery) and provide proof.',
-            'On approval, the remaining payment is released to you.',
+            'Open the funded order in your supplier dashboard.',
+            'Check that the shipment matches the order.',
+            'Ship the goods and add the tracking details.',
+            'Keep your shipping receipt until the buyer confirms delivery.',
           ],
         },
         {
           type: 'callout',
-          title: 'Partial pay up front, secured rest',
-          text: 'You are not stuck financing the entire delay. You get paid in stages as you prove progress, and the funds were secured in escrow before you committed inventory.',
+          title: 'If the order uses a funding pool',
+          text: 'Individual contributions can arrive over time. Your payment is made when the pool reaches its target and the order settles.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Why approvals exist',
+          text: 'What happens after delivery?',
         },
         {
           type: 'paragraph',
-          text: 'Milestone approvals (by the PyME, and where enabled an admin for oversight or disputes) are what make investors comfortable funding the deal. They confirm that delivery actually happened before money moves — which is the same proof that protects you from disputes about whether you performed.',
+          text: 'The buyer confirms that the goods arrived. The repayment milestones that follow concern the buyer and investor. Your invoice has already been paid.',
         },
         {
           type: 'faq',
@@ -1193,17 +1193,17 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: 'When do I actually get paid?',
               answer:
-                'As each milestone is approved. The escrow releases that portion to your Stellar address automatically under the contract rules — no manual transfer from the buyer.',
+                'When a direct deal is funded, you receive the full invoice amount in USDC.',
             },
             {
               question: 'What if there is a dispute?',
               answer:
-                'Because funds sit in a neutral escrow with milestone proof, disputes are resolved against evidence of delivery rather than against an empty bank account. Where enabled, an admin can help with oversight.',
+                'Keep the purchase order, shipping receipt and tracking details together. They help you and the buyer check what was sent and when it arrived.',
             },
             {
               question: 'Do I need crypto experience?',
               answer:
-                'You need a Stellar address to receive USDC. Beyond that, the escrow and releases are handled by the contract — you focus on delivering and providing proof.',
+                'You need a Stellar address that can receive USDC. You can manage shipments from your supplier dashboard.',
             },
           ],
         },
@@ -1212,60 +1212,60 @@ export const BLOG_POSTS: BlogPost[] = [
     es: {
       title: 'Cómo funcionan las órdenes de compra — la perspectiva del proveedor',
       description:
-        'Sigue una orden de Mercato desde el punto de vista del proveedor: desde que la PyME la crea hasta la liberación de pago por hitos vía escrow.',
+        'Guía para proveedores sobre el cobro, el seguimiento del envío y la confirmación de entrega en órdenes directas de Mercato.',
       excerpt:
-        'Como proveedor, recibes pago parcial por adelantado y el resto a medida que entregas — con los fondos asegurados en escrow antes de enviar nada.',
+        'Descubre cuándo cobras la factura, dónde agregar el seguimiento y qué ocurre cuando el comprador confirma la entrega.',
       sections: [
         {
           type: 'paragraph',
-          text: 'El mayor riesgo para un proveedor es financiar el retraso de pago del comprador — enviar la mercancía y luego esperar semanas para cobrar. Las órdenes por hitos de Mercato están diseñadas para quitar ese riesgo. Así se ve el flujo desde tu lado.',
+          text: 'Tienes un pedido listo para preparar y el comprador espera el financiamiento. ¿Cómo sabes que llegó el momento de enviarlo? Así pasa una orden directa de solicitud a factura pagada.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 1 — Una PyME crea la orden',
+          text: 'Paso 1. La PyME crea la orden',
         },
         {
           type: 'paragraph',
-          text: 'Una PyME arma una orden en torno a una compra contigo: los productos, el monto, tu dirección Stellar para el pago y la división por hitos (por ejemplo 50% al envío, 50% a la entrega). Firma con su billetera para desplegar un contrato de escrow en Stellar.',
+          text: 'La PyME selecciona tu empresa, indica la mercadería y define las condiciones de devolución. Compara el producto, la cantidad y el total con tu cotización. Una orden a la espera de financiamiento sigue siendo una solicitud.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 2 — Los inversionistas financian el escrow',
+          text: 'Paso 2. El inversionista paga tu factura',
         },
         {
           type: 'paragraph',
-          text: 'Los inversionistas aportan USDC al escrow de la orden. Esta es tu protección clave: el dinero que te pagará queda bloqueado en el contrato antes de que envíes, no en la cuenta del comprador esperando que pague después.',
+          text: 'En una orden directa, el inversionista transfiere el importe de la factura en USDC a tu dirección de Stellar. Paga la comisión de la plataforma por separado. Revisa el estado de la orden y el pago en tu billetera.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Paso 3 — Entregas contra hitos',
+          text: 'Paso 3. Registra el envío',
         },
         {
           type: 'list',
           ordered: true,
           items: [
-            'Cumple el primer hito (por ejemplo, envía la mercancía) y aporta la prueba.',
-            'Una vez aprobado, el contrato libera el pago de ese hito a tu dirección Stellar.',
-            'Completa el siguiente hito (por ejemplo, entrega confirmada) y aporta la prueba.',
-            'Al aprobarse, se te libera el pago restante.',
+            'Abre la orden financiada en tu panel de proveedor.',
+            'Comprueba que el envío coincida con el pedido.',
+            'Despacha la mercadería y agrega los datos de seguimiento.',
+            'Conserva el comprobante hasta que la PyME confirme la entrega.',
           ],
         },
         {
           type: 'callout',
-          title: 'Pago parcial por adelantado, resto asegurado',
-          text: 'No te quedas financiando todo el retraso. Cobras por etapas a medida que pruebas avance, y los fondos quedaron asegurados en escrow antes de que comprometieras inventario.',
+          title: 'Si la orden usa un fondo colectivo',
+          text: 'Los aportes pueden llegar en distintos momentos. Recibes el pago cuando se alcanza la meta y se liquida la orden.',
         },
         {
           type: 'heading',
           level: 2,
-          text: 'Por qué existen las aprobaciones',
+          text: '¿Qué sucede después de la entrega?',
         },
         {
           type: 'paragraph',
-          text: 'Las aprobaciones de hitos (por la PyME, y donde se habilita un admin para supervisión o disputas) son lo que hace que los inversionistas se sientan cómodos financiando la orden. Confirman que la entrega realmente ocurrió antes de mover dinero — la misma prueba que te protege de disputas sobre si cumpliste.',
+          text: 'La PyME confirma que recibió la mercadería. Los hitos de devolución corresponden a la PyME y al inversionista. Tu factura ya está pagada.',
         },
         {
           type: 'faq',
@@ -1273,17 +1273,17 @@ export const BLOG_POSTS: BlogPost[] = [
             {
               question: '¿Cuándo cobro realmente?',
               answer:
-                'A medida que se aprueba cada hito. El escrow libera esa porción a tu dirección Stellar automáticamente bajo las reglas del contrato — sin transferencia manual del comprador.',
+                'Al financiarse una orden directa, recibes el total de la factura en USDC.',
             },
             {
               question: '¿Qué pasa si hay una disputa?',
               answer:
-                'Como los fondos están en un escrow neutral con prueba de hitos, las disputas se resuelven contra la evidencia de entrega y no contra una cuenta bancaria vacía. Donde se habilita, un admin puede ayudar con la supervisión.',
+                'Guarda la orden, el comprobante y los datos de seguimiento. Sirven para revisar con el comprador qué se envió y cuándo llegó.',
             },
             {
               question: '¿Necesito experiencia en crypto?',
               answer:
-                'Necesitas una dirección Stellar para recibir USDC. Más allá de eso, el escrow y las liberaciones los maneja el contrato — tú te enfocas en entregar y aportar pruebas.',
+                'Necesitas una dirección de Stellar que pueda recibir USDC. Puedes gestionar los envíos desde tu panel de proveedor.',
             },
           ],
         },

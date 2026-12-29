@@ -80,7 +80,7 @@ export function InvestorCapitalOverview({ viewerRole = 'investor' }: { viewerRol
 
   return (
     <div className="mb-8">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold">
             {viewerRole === 'pyme' ? 'Treasury & yield' : 'Capital overview'}
@@ -191,8 +191,8 @@ interface BalanceCardProps {
 
 const TONES: Record<BalanceCardProps['tone'], { icon: string; bg: string }> = {
   blue: {
-    icon: 'text-blue-600 dark:text-blue-400',
-    bg: 'bg-blue-50 dark:bg-blue-950/30',
+    icon: 'text-primary',
+    bg: 'bg-mist dark:bg-muted',
   },
   emerald: {
     icon: 'text-emerald-600 dark:text-emerald-400',
@@ -224,7 +224,7 @@ function BalanceCard({
             <Icon className={`h-4 w-4 ${palette.icon}`} />
           </div>
         </div>
-        <CardTitle className="text-3xl tabular-nums">
+        <CardTitle className="text-3xl tabular-nums [overflow-wrap:anywhere]">
           {isLoading ? (
             <Skeleton className="h-8 w-28" />
           ) : (

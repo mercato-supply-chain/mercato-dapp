@@ -6,7 +6,7 @@ export default async function DashboardWalletsPage() {
   const t = await getServerDictionary()
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-8">
+    <div className="workspace-page max-w-4xl">
       <DashboardPageHeader
         title={t.dashboardNav.wallets}
         description={t.dashboardNav.walletsDescription}

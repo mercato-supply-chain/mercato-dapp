@@ -1,14 +1,9 @@
 import { Suspense } from 'react'
-import { UserCog } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { AdminUsersFilters } from '@/components/dashboard/admin/admin-users-filters'
 import { AdminUsersTable } from '@/components/dashboard/admin/admin-users-table'
-import {
-  getAdminUsers,
-  parseAdminUsersSearchParams,
-} from '@/lib/admin/get-admin-users'
+import { getAdminUsers, parseAdminUsersSearchParams } from '@/lib/admin/get-admin-users'
 import { requireAdminProfile } from '@/lib/admin/require-admin'
-import { getServerDictionary, tr } from '@/lib/i18n/server'
+import { getServerDictionary } from '@/lib/i18n/server'
 
 type SearchParams =
   | Promise<Record<string, string | string[] | undefined>>
@@ -22,11 +17,7 @@ async function resolveSearchParams(searchParams?: SearchParams) {
   return searchParams as Record<string, string | string[] | undefined>
 }
 
-export default async function AdminUsersPage({
-  searchParams,
-}: {
-  searchParams?: SearchParams
-}) {
+export default async function AdminUsersPage({ searchParams }: { searchParams?: SearchParams }) {
   const { supabase } = await requireAdminProfile()
   const m = await getServerDictionary()
   const params = await resolveSearchParams(searchParams)
@@ -36,16 +27,13 @@ export default async function AdminUsersPage({
   return (
     <div className="space-y-6">
       <header>
-        <div className="mb-1 flex flex-wrap items-center gap-2">
-          <UserCog className="h-5 w-5 text-primary" aria-hidden />
-          <h1 className="text-2xl font-bold tracking-tight">
-            {tr(m, 'adminUsers.title')}
-          </h1>
-          <Badge variant="secondary" className="text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="market-heading">{m.adminUsers.title}</h1>
+          <span className="rounded-full bg-mist px-3 py-1 text-sm font-semibold tabular-nums text-primary dark:bg-muted">
             {result.total}
-          </Badge>
+          </span>
         </div>
-        <p className="text-sm text-muted-foreground">{tr(m, 'adminUsers.subtitle')}</p>
+        <p className="mt-2 max-w-3xl leading-relaxed text-muted-foreground">{m.adminUsers.subtitle}</p>
       </header>
 
       <Suspense fallback={null}>

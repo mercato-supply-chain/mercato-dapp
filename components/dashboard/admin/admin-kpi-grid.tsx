@@ -57,7 +57,7 @@ export function AdminKpiGrid({ stats, t }: AdminKpiGridProps) {
   return (
     <div className="min-w-0 space-y-6">
       <div>
-        <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+        <h2 className="mb-3 workspace-heading">
           {m.sectionPlatform}
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
@@ -73,7 +73,7 @@ export function AdminKpiGrid({ stats, t }: AdminKpiGridProps) {
         </div>
       </div>
       <div>
-        <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+        <h2 className="mb-3 workspace-heading">
           {m.sectionOperations}
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">

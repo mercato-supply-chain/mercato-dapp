@@ -115,7 +115,7 @@ export function ReputationTooltip({
         )}
       </HoverCardTrigger>
 
-      <HoverCardContent side={side} align={align} className="w-80 p-0">
+      <HoverCardContent side={side} align={align} collisionPadding={12} className="max-h-[var(--radix-hover-card-content-available-height)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-0">
         <div className="space-y-3 p-4">
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
@@ -179,7 +179,7 @@ export function ReputationTooltip({
           </ul>
 
           <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
               {t('reputationTooltip.howTiersTitle')}
             </p>
             <ul className="space-y-1 text-[11px] text-muted-foreground">

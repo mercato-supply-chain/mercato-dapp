@@ -6,9 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DealFactRow } from '@/components/deals/deal-fact-row'
 import { DealOnChainPanel } from '@/components/deals/deal-on-chain-panel'
 import { getLocalizedCategoryLabel } from '@/lib/categories'
-import { formatCurrency } from '@/lib/format'
-import { formatDate } from '@/lib/date-utils'
 import type { Deal } from '@/lib/types'
+import { formatAmount, formatLocalizedDate, intlLocales } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 
 type DealInvestorDetailsProps = {
@@ -17,7 +16,7 @@ type DealInvestorDetailsProps = {
 }
 
 export function DealInvestorDetails({ deal, indexerEscrow }: DealInvestorDetailsProps) {
-  const { t, messages } = useI18n()
+  const { t, messages, locale } = useI18n()
   const categoryLabel = deal.category
     ? getLocalizedCategoryLabel(deal.category, messages)
     : null
@@ -29,7 +28,7 @@ export function DealInvestorDetails({ deal, indexerEscrow }: DealInvestorDetails
       </CardHeader>
       <CardContent className="pt-0">
         <DealFactRow label={t('dealDetail.dealAmount')}>
-          <span className="tabular-nums">{formatCurrency(deal.priceUSDC)} USDC</span>
+          <span className="tabular-nums">{formatAmount(locale, deal.priceUSDC)} USDC</span>
         </DealFactRow>
         <DealFactRow label={t('common.term')}>
           <span className="tabular-nums">
@@ -37,25 +36,25 @@ export function DealInvestorDetails({ deal, indexerEscrow }: DealInvestorDetails
             {deal.yieldAPR != null && (
               <span className="text-muted-foreground">
                 {' '}
-                · {deal.yieldAPR.toFixed(1)}% {t('deals.apr')}
+                · {deal.yieldAPR.toLocaleString(intlLocales[locale])}% {t('deals.apr')}
               </span>
             )}
           </span>
         </DealFactRow>
         <DealFactRow label={t('common.quantity')}>
           <span className="tabular-nums">
-            {deal.quantity.toLocaleString()} {t('dealDetail.units')}
+            {deal.quantity.toLocaleString(intlLocales[locale])} {t('dealDetail.units')}
           </span>
         </DealFactRow>
         {categoryLabel && (
           <DealFactRow label={t('dealDetail.categoryLabel')}>{categoryLabel}</DealFactRow>
         )}
         <DealFactRow label={t('dealDetail.labelCreatedShort')}>
-          {formatDate(deal.createdAt)}
+          {formatLocalizedDate(deal.createdAt, locale)}
         </DealFactRow>
         {deal.fundingExpiresAt && (
           <DealFactRow label={t('dealDetail.fundingDeadlineLabel')}>
-            {formatDate(deal.fundingExpiresAt)}
+            {formatLocalizedDate(deal.fundingExpiresAt, locale)}
           </DealFactRow>
         )}
 

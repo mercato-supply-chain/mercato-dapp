@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { BlogPostView } from '@/components/blog/blog-views'
+import { BlogPostView, type BlogQuery } from '@/components/blog/blog-views'
 import { JsonLd } from '@/components/seo/json-ld'
 import { getBlogPost, getBlogPostSlugs } from '@/lib/blog/posts'
 import { getBlogLocaleContent } from '@/lib/blog/content'
@@ -7,6 +7,7 @@ import { languageAlternates } from '@/lib/i18n/config'
 import { getServerLocale } from '@/lib/i18n/server'
 
 type PageProps = {
+  searchParams: Promise<BlogQuery>
   params: Promise<{ slug: string }>
 }
 
@@ -41,7 +42,7 @@ export async function generateMetadata({ params }: PageProps) {
   }
 }
 
-export default async function BlogPostPage({ params }: PageProps) {
+export default async function BlogPostPage({ params, searchParams }: PageProps) {
   const { slug } = await params
   const post = getBlogPost(slug)
   if (!post) notFound()
@@ -96,7 +97,7 @@ export default async function BlogPostPage({ params }: PageProps) {
       <JsonLd data={articleSchema} />
       <JsonLd data={breadcrumbSchema} />
       {faqSchema && <JsonLd data={faqSchema} />}
-      <BlogPostView slug={slug} />
+      <BlogPostView slug={slug} query={await searchParams} />
     </>
   )
 }

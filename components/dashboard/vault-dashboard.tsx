@@ -1,6 +1,10 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { useI18n } from '@/lib/i18n/provider'
+import { rawToDisplayAmount } from '@/lib/defindex/amounts'
+import { hasClientVaultConfigured } from '@/lib/defindex/client-config'
+import { choiceStyle, switchStyle } from '@/components/dashboard/treasury-ui'
 import { VaultHero } from '@/components/dashboard/vault-hero'
 import { VaultListingCard } from '@/components/dashboard/vault-listing-card'
 import { VaultDetailView } from '@/components/dashboard/vault-detail-view'
@@ -21,6 +25,7 @@ type VaultDashboardProps = {
 }
 
 export function VaultDashboard({ viewerRole = 'investor' }: VaultDashboardProps) {
+  const { t, messages: { treasury: m } } = useI18n()
   const [pageTab, setPageTab] = useState<'vaults' | 'positions'>('vaults')
   const [view, setView] = useState<'list' | 'detail'>('list')
   const [actionTab, setActionTab] = useState<'deposit' | 'withdraw'>('deposit')
@@ -43,22 +48,23 @@ export function VaultDashboard({ viewerRole = 'investor' }: VaultDashboardProps)
   } = useDefindex()
 
   const handleDepositToVault = useCallback(async (...args: Parameters<typeof depositToVault>) => {
-    const res = await depositToVault(...args) as any
-    if (res && res.success !== false) {
+    const res = await depositToVault(...args)
+    if (res && typeof res === 'object' && 'success' in res && res.success) {
       setHistoryRefreshNonce((n) => n + 1)
     }
     return res
   }, [depositToVault])
 
   const handleWithdrawFromVault = useCallback(async (...args: Parameters<typeof withdrawFromVault>) => {
-    const res = await withdrawFromVault(...args) as any
-    if (res && res.success !== false) {
+    const res = await withdrawFromVault(...args)
+    if (res && typeof res === 'object' && 'success' in res && res.success) {
       setHistoryRefreshNonce((n) => n + 1)
     }
     return res
   }, [withdrawFromVault])
 
-  const isLoadingVault = vaultMeta == null && !vaultInfoError
+  const showBalance = isConnected && !isLoadingBalances && !balanceError
+  const isLoadingVault = hasClientVaultConfigured() && vaultMeta == null && !vaultInfoError
   const supply = getPrimarySupplyAsset(vaultMeta)
 
   const openDetail = (tab: 'deposit' | 'withdraw' = 'deposit') => {
@@ -80,19 +86,9 @@ export function VaultDashboard({ viewerRole = 'investor' }: VaultDashboardProps)
 
       <Tabs value={pageTab} onValueChange={(v) => setPageTab(v as 'vaults' | 'positions')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <TabsList className="h-11 rounded-full border border-border/60 bg-card p-1 shadow-sm">
-            <TabsTrigger
-              value="vaults"
-              className="rounded-full px-5 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
-            >
-              Vaults
-            </TabsTrigger>
-            <TabsTrigger
-              value="positions"
-              className="rounded-full px-5 data-[state=active]:bg-foreground data-[state=active]:text-background"
-            >
-              My Positions
-            </TabsTrigger>
+          <TabsList className={switchStyle + ' max-w-xs flex-1'} aria-label={m.vault}>
+            <TabsTrigger value="vaults" className={choiceStyle}>{m.vaults}</TabsTrigger>
+            <TabsTrigger value="positions" className={choiceStyle}>{m.positions}</TabsTrigger>
           </TabsList>
 
           <Button
@@ -103,26 +99,34 @@ export function VaultDashboard({ viewerRole = 'investor' }: VaultDashboardProps)
             onClick={() => {
               void refreshBalances()
             }}
-            className="gap-1.5 rounded-full"
+            aria-label={m.refresh} className="gap-1.5 rounded-full"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', isLoadingBalances && 'animate-spin')} />
-            Refresh
+            <span className="hidden sm:inline">{m.refresh}</span>
           </Button>
         </div>
 
-        <TabsContent value="vaults" className="mt-8">
+        <TabsContent value="vaults" className="mt-5">
           {view === 'list' ? (
-            <VaultListingCard
-              vaultMeta={vaultMeta}
-              isLoading={isLoadingVault}
-              onOpen={() => openDetail('deposit')}
-              onDeposit={() => openDetail('deposit')}
-            />
+            <>
+              {(vaultInfoError || balanceError) && (
+                <p role="alert" className="mb-4 break-words text-sm text-destructive">{vaultInfoError ?? balanceError}</p>
+              )}
+              <VaultListingCard
+                vaultMeta={vaultMeta}
+                isLoading={isLoadingVault}
+                onOpen={() => openDetail('deposit')}
+                onDeposit={() => openDetail('deposit')}
+                onWithdraw={() => openDetail('withdraw')}
+                walletBalance={showBalance ? rawToDisplayAmount(walletRawBalance) || walletBalance : undefined}
+                vaultBalance={showBalance ? rawToDisplayAmount(vaultRawBalance) || vaultBalance : undefined}
+              />
+            </>
           ) : (
             <VaultDetailView
               vaultMeta={vaultMeta}
               isLoadingVault={isLoadingVault}
-              vaultInfoError={vaultInfoError}
+              vaultInfoError={vaultInfoError ?? balanceError}
               walletBalance={walletBalance}
               walletRawBalance={walletRawBalance}
               vaultBalance={vaultBalance}
@@ -139,25 +143,23 @@ export function VaultDashboard({ viewerRole = 'investor' }: VaultDashboardProps)
           )}
         </TabsContent>
 
-        <TabsContent value="positions" className="mt-8 space-y-6">
+        <TabsContent value="positions" className="mt-5 space-y-6">
           {!isConnected ? (
-            <Card className="overflow-hidden border-emerald-500/20 bg-gradient-to-br from-emerald-50/50 to-background dark:from-emerald-950/20">
+            <Card className="overflow-hidden">
               <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
                     <Wallet className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="font-medium">Connect your wallet to view positions</p>
+                    <p className="font-medium">{m.connectPosition}</p>
                     <p className="text-sm text-muted-foreground">
-                      {viewerRole === 'pyme'
-                        ? 'See wallet balance, vault yield, and funds ready for deals.'
-                        : 'Track your vault share, ownership vs other depositors, and deposit history.'}
+                      {m[viewerRole]}
                     </p>
                   </div>
                 </div>
-                <Button onClick={handleConnect} className="rounded-full bg-emerald-600 hover:bg-emerald-700">
-                  Connect wallet
+                <Button onClick={handleConnect} className="rounded-full">
+                  {t('wallet.connectWallet')}
                 </Button>
               </CardContent>
             </Card>

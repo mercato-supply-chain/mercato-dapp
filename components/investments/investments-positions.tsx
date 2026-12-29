@@ -14,6 +14,10 @@ type InvestmentsPositionsProps = {
   tab: PositionsTab
   statusLabel: (status: string) => string
   labels: {
+    creditPositions: string
+    creditPrincipal: string
+    creditShare: string
+    creditSettled: string
     tabAll: string
     tabActive: string
     tabCompleted: string
@@ -76,15 +80,15 @@ export function InvestmentsPositions({
   return (
     <section className="space-y-6">
       {creditPositions.length > 0 ? (
-        <div className="rounded-xl border border-border bg-card p-4">
-          <h2 className="text-sm font-semibold">Credit positions</h2>
+        <div className="rounded-2xl bg-mist p-5 dark:bg-muted [overflow-wrap:anywhere]">
+          <h2 className="workspace-heading">{labels.creditPositions}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {creditPositions.map((position) => (
               <li key={position.id} className="flex flex-wrap justify-between gap-2">
                 <span className="font-mono text-xs">{position.id.slice(0, 8)}</span>
-                <span>Principal {position.principalAtomic}</span>
-                <span>Share {position.unitsAtomic}</span>
-                <span>Settled {position.settledAtomic}</span>
+                <span>{labels.creditPrincipal} {position.principalAtomic}</span>
+                <span>{labels.creditShare} {position.unitsAtomic}</span>
+                <span>{labels.creditSettled} {position.settledAtomic}</span>
                 <span className="capitalize">{position.state}</span>
               </li>
             ))}
@@ -95,11 +99,12 @@ export function InvestmentsPositions({
         {TABS.map((t) => (
           <Link
             key={t}
+            aria-current={tab === t ? 'page' : undefined}
             href={t === 'all' ? '/dashboard/investments' : `/dashboard/investments?tab=${t}`}
             className={cn(
               'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
               tab === t
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border/70 bg-card text-muted-foreground hover:border-border hover:text-foreground',
             )}
           >
@@ -107,7 +112,7 @@ export function InvestmentsPositions({
             <span
               className={cn(
                 'rounded-full px-1.5 py-0.5 text-[11px] tabular-nums',
-                tab === t ? 'bg-emerald-600/15' : 'bg-muted',
+                tab === t ? 'bg-background/20' : 'bg-muted',
               )}
             >
               {counts[t]}
@@ -155,7 +160,7 @@ export function InvestmentsPositions({
       )}
 
       {showHistoryPagination && (
-        <div className="flex items-center justify-between gap-4 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
           <Link
             href={`/dashboard/investments?tab=${tab}&page=${portfolio.history.page - 1}`}
             aria-disabled={portfolio.history.page <= 1}
@@ -219,7 +224,7 @@ function CompletedList({
   labels: InvestmentsPositionsProps['labels']
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <ul className="divide-y divide-border">
         {deals.map((deal) => (
           <li key={deal.id}>
@@ -228,7 +233,7 @@ function CompletedList({
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm transition-colors hover:bg-muted/30"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0">
                   <p className="truncate font-medium">{deal.displayTitle}</p>
                   <p className="text-xs text-muted-foreground">
@@ -240,7 +245,7 @@ function CompletedList({
               <div className="flex shrink-0 items-center gap-4 text-right">
                 <div>
                   <p className="font-semibold tabular-nums">{formatInvestUsd(deal.amountNum)}</p>
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                  <p className="text-xs text-primary">
                     {tr(labels.yieldEarned, { amount: formatInvestUsd(deal.expectedYield, 2) })}
                   </p>
                 </div>
@@ -265,7 +270,7 @@ function OtherList({
   statusLabel: (status: string) => string
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
       <ul className="divide-y divide-border">
         {deals.map((deal) => (
           <li key={deal.id}>

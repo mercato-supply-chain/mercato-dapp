@@ -44,10 +44,10 @@ export function PublicNavLinks({ variant, onNavigate }: PublicNavLinksProps) {
     cn(
       variant === 'desktop'
         ? 'text-sm font-medium transition-colors'
-        : 'flex items-center text-sm font-medium py-0.5',
+        : 'flex items-center text-sm font-medium py-2',
       onHome && activeSection === sectionId
         ? 'text-foreground'
-        : 'text-muted-foreground hover:text-foreground',
+        : 'text-foreground/80 hover:text-evergreen dark:hover:text-white',
     )
 
   const handleSectionClick = (sectionId: string) => {
@@ -57,7 +57,9 @@ export function PublicNavLinks({ variant, onNavigate }: PublicNavLinksProps) {
     onNavigate?.()
   }
 
-  const sectionItems = PUBLIC_NAV_LINKS.map(({ sectionId, labelKey }) => (
+  const sectionItems = PUBLIC_NAV_LINKS.filter(({ sectionId }) =>
+    variant === 'mobile' || ['how-it-works', 'roles', 'why-mercato'].includes(sectionId),
+  ).map(({ sectionId, labelKey }) => (
     <Link
       key={sectionId}
       href={landingSectionHref(sectionId, onHome)}
@@ -75,10 +77,10 @@ export function PublicNavLinks({ variant, onNavigate }: PublicNavLinksProps) {
       className={cn(
         variant === 'desktop'
           ? 'text-sm font-medium transition-colors'
-          : 'flex items-center text-sm font-medium py-0.5',
+          : 'flex items-center text-sm font-medium py-2',
         pathname.startsWith(href)
           ? 'text-foreground'
-          : 'text-muted-foreground hover:text-foreground',
+          : 'text-foreground/80 hover:text-evergreen dark:hover:text-white',
       )}
       onClick={onNavigate}
     >
@@ -90,7 +92,7 @@ export function PublicNavLinks({ variant, onNavigate }: PublicNavLinksProps) {
 
   if (variant === 'desktop') {
     return (
-      <nav className="hidden items-center gap-5 xl:flex 2xl:gap-6" aria-label={t('nav.marketing')}>
+      <nav className="hidden items-center gap-4 lg:flex xl:gap-6 2xl:gap-8" aria-label={t('nav.marketing')}>
         {items}
       </nav>
     )

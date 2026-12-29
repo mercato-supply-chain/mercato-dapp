@@ -27,7 +27,7 @@ export function DashboardDealsView({ data, t }: DashboardDealsViewProps) {
         : t.dashboard.recentDeals
 
   return (
-    <div className="container mx-auto max-w-7xl space-y-6 px-4 py-8">
+    <div className="workspace-page space-y-6">
       <DashboardPageHeader title={title} description={t.dashboardNav.dealsDescription} />
 
       {showSupplierFilter && (
@@ -43,9 +43,7 @@ export function DashboardDealsView({ data, t }: DashboardDealsViewProps) {
       )}
 
       <DashboardDealsPanel
-        userType={userType}
         deals={deals}
-        totalCount={vm.totalDealsCount}
         viewAllHref={vm.dealsViewAllHref}
         statusLabels={vm.statusLabels}
         labels={vm.dealsLabels}

@@ -57,9 +57,9 @@ export function SupplierFirstCompany({ onCreate }: SupplierFirstCompanyProps) {
   }
 
   return (
-    <Card className="mx-auto max-w-xl border-amber-500/20 shadow-sm">
+    <Card className="mx-auto max-w-2xl">
       <CardHeader className="text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-800 dark:text-amber-300">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-mist text-primary dark:bg-muted">
           <Building2 className="h-6 w-6" aria-hidden />
         </div>
         <CardTitle>{t('supplierProfile.firstCompanyTitle')}</CardTitle>

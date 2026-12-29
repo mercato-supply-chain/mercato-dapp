@@ -33,8 +33,8 @@ import { visibleAccountEmail } from '@/lib/profile/account-email'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
-const EXPLORER_NETWORK =
-  process.env.NEXT_PUBLIC_TRUSTLESS_NETWORK === 'mainnet' ? 'public' : 'testnet'
+import { getStellarNetwork } from '@/lib/mercato-wallet'
+import { stellarExpertExplorerBase } from '@/lib/stellar/explorer'
 
 export function displayName(profile: NavProfile | null, email?: string) {
   return (
@@ -125,10 +125,14 @@ function WalletSummary({
         ? t('wallet.statusActive')
         : null
 
-  const copyAddress = () => {
+  const copyAddress = async () => {
     if (!wallet.address) return
-    void navigator.clipboard.writeText(wallet.address)
-    toast.success(t('wallet.addressCopied'))
+    try {
+      await navigator.clipboard.writeText(wallet.address)
+      toast.success(t('wallet.addressCopied'))
+    } catch {
+      toast.error(t('treasury.copyError'))
+    }
   }
 
   if (variant === 'mobile') {
@@ -138,7 +142,7 @@ function WalletSummary({
   }
 
   return (
-    <div className="mx-2 mb-1 rounded-xl border border-border/70 bg-muted/30 p-3">
+    <div className="mx-2 mb-1 rounded-2xl bg-mist p-4 dark:bg-muted">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-muted-foreground">{walletLabel}</p>
         {wallet.isConnected && statusLabel && (
@@ -167,7 +171,7 @@ function WalletSummary({
             </Button>
             <Button variant="outline" size="icon" className="h-7 w-7 shrink-0" asChild>
               <a
-                href={`https://stellar.expert/explorer/${EXPLORER_NETWORK}/account/${wallet.address}`}
+                href={`${stellarExpertExplorerBase(getStellarNetwork())}/account/${wallet.address}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -201,11 +205,11 @@ function WalletSummary({
       ) : (
         <div className="space-y-1.5">
           <p className="text-xs text-muted-foreground">{t('userMenu.walletNotConnected')}</p>
-          <Button variant="outline" size="sm" className="h-8 w-full text-xs" onClick={wallet.onConnect}>
+          <Button variant="outline" size="sm" className="h-auto min-h-10 w-full whitespace-normal rounded-full text-xs" onClick={wallet.onConnect}>
             <Wallet className="mr-1.5 h-3.5 w-3.5" aria-hidden />
             {t('wallet.connectStellarMenu')}
           </Button>
-          <Button variant="secondary" size="sm" className="h-8 w-full text-xs" onClick={wallet.onConnectPollar}>
+          <Button variant="secondary" size="sm" className="h-auto min-h-10 w-full whitespace-normal rounded-full text-xs" onClick={wallet.onConnectPollar}>
             {t('wallet.continuePollarEmbedded')}
           </Button>
         </div>
@@ -228,7 +232,7 @@ function WalletSummaryMobile({
   const { t } = useI18n()
 
   return (
-    <div className="mx-2 mb-3 rounded-xl border border-border/70 bg-muted/30 p-3">
+    <div className="mx-2 mb-3 rounded-2xl bg-mist p-4 dark:bg-muted">
       <p className="text-xs font-medium text-muted-foreground">{walletLabel}</p>
       {wallet.isConnected && wallet.address ? (
         <>
@@ -245,10 +249,10 @@ function WalletSummaryMobile({
         </>
       ) : (
         <div className="mt-2 flex flex-col gap-2">
-          <Button variant="outline" size="sm" className="w-full justify-start" onClick={wallet.onConnect}>
+          <Button variant="outline" size="sm" className="h-auto min-h-10 w-full whitespace-normal rounded-full" onClick={wallet.onConnect}>
             {t('wallet.connectStellarMenu')}
           </Button>
-          <Button variant="secondary" size="sm" className="w-full justify-start" onClick={wallet.onConnectPollar}>
+          <Button variant="secondary" size="sm" className="h-auto min-h-10 w-full whitespace-normal rounded-full" onClick={wallet.onConnectPollar}>
             {t('wallet.continuePollarEmbedded')}
           </Button>
         </div>

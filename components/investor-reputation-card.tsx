@@ -10,6 +10,8 @@ import {
   HoverCardTrigger,
 } from '@/components/ui/hover-card'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n/provider'
+import { formatMoney } from '@/lib/i18n/format'
 import { formatCurrency } from '@/lib/format'
 import type { Reputation } from '@/lib/types'
 import {
@@ -43,6 +45,7 @@ function BreakdownTooltip({
   reputation: Reputation
   tier: TrustTier
 }) {
+  const { messages: m } = useI18n()
   const breakdown = React.useMemo(
     () =>
       computeReputationScore({
@@ -61,14 +64,14 @@ function BreakdownTooltip({
       <HoverCardTrigger asChild>
         <button
           type="button"
-          aria-label="How reputation is calculated"
+          aria-label={m.reputationTooltip.ariaLabel}
           className="inline-flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Info className="h-3.5 w-3.5" aria-hidden />
         </button>
       </HoverCardTrigger>
 
-      <HoverCardContent side="bottom" align="center" className="w-80 p-0">
+      <HoverCardContent side="bottom" align="center" collisionPadding={12} className="max-h-[var(--radix-hover-card-content-available-height)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-0">
         <div className="space-y-3 p-4">
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
@@ -78,7 +81,7 @@ function BreakdownTooltip({
                 Current tier:{' '}
                 <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                   <span className={cn('inline-block h-2 w-2 rounded-full', tier.dotClass)} />
-                  {tier.displayLabel}
+                  {m.dealDetail.trustTier[tier.label]}
                 </span>
               </p>
             </div>
@@ -153,7 +156,7 @@ function BreakdownTooltip({
           </ul>
 
           <div className="rounded-md border border-border/60 bg-muted/40 p-2.5">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
               Score tiers
             </p>
             <ul className="space-y-1 text-[11px] text-muted-foreground">
@@ -166,7 +169,7 @@ function BreakdownTooltip({
                   )}
                 >
                   <span className={cn('inline-block h-1.5 w-1.5 shrink-0 rounded-full', t.dotClass)} />
-                  <span className="font-medium">{t.displayLabel}</span>
+                  <span className="font-medium">{m.dealDetail.trustTier[t.label]}</span>
                   <span className="ml-auto">≥ {t.minScore} pts</span>
                 </li>
               ))}
@@ -183,8 +186,10 @@ function BreakdownTooltip({
 }
 
 export function InvestorReputationCard({ reputation, className }: InvestorReputationCardProps) {
+  const { messages: m, locale } = useI18n()
   const score = reputation?.reputationScore ?? reputation?.score ?? 0
   const tier = React.useMemo(() => getTrustTier(score), [score])
+  const trustLabel = reputation?.trustLabel?.replaceAll('_', ' ')
   const hasStake = (reputation?.stakeAmount ?? 0) > 0
 
   return (
@@ -192,20 +197,20 @@ export function InvestorReputationCard({ reputation, className }: InvestorReputa
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <ShieldCheck className="h-4 w-4 text-primary" aria-hidden />
-          Reputation & Trust
+          {m.reputationCard.title}
           {reputation && (
             <BreakdownTooltip reputation={reputation} tier={tier} />
           )}
         </CardTitle>
         <CardDescription>
-          Investor trust score based on capital deployed and deal performance
+          {m.directory.investorScore}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className={cn('grid gap-4', hasStake ? 'sm:grid-cols-2' : 'sm:grid-cols-1')}>
+        <div className={cn('grid gap-4', hasStake ? 'sm:grid-cols-2 lg:grid-cols-1' : 'grid-cols-1')}>
           <div>
-            <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Score
+            <p className="mb-1 text-sm font-medium text-muted-foreground">
+              {m.reputationCard.score}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-3xl font-semibold tabular-nums">
@@ -217,25 +222,30 @@ export function InvestorReputationCard({ reputation, className }: InvestorReputa
                   className={cn('capitalize gap-1', tier.color)}
                 >
                   <span className={cn('inline-block h-2 w-2 rounded-full', tier.dotClass)} />
-                  {tier.displayLabel}
+                  {m.dealDetail.trustTier[tier.label]}
                 </Badge>
               )}
             </div>
+            {trustLabel && trustLabel.toLowerCase() !== tier.displayLabel.toLowerCase() && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {m.investorDetail.reputationLabel} · <span className="capitalize">{trustLabel}</span>
+              </p>
+            )}
           </div>
 
           {hasStake && (
             <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Trust Stake
+              <p className="mb-1 text-sm font-medium text-muted-foreground">
+                {m.investorDetail.trustStake}
               </p>
               <p className="text-3xl font-semibold tabular-nums">
-                {formatCurrency(reputation?.stakeAmount ?? 0)}{' '}
+                {formatMoney(locale, reputation?.stakeAmount ?? 0)}{' '}
                 <span className="text-sm font-medium text-muted-foreground">
                   {reputation?.stakeCurrency ?? 'USDC'}
                 </span>
               </p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Earning yield in Mercato vault
+                {m.dashboardNav.vault}
               </p>
             </div>
           )}

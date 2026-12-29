@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { MercatoWordmark } from '@/components/mercato-logo'
 import { Linkedin } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/provider'
 
@@ -26,15 +27,15 @@ export function EventFooter() {
   const { t } = useI18n()
 
   return (
-    <footer className="border-t border-border/60 bg-muted/30 py-10">
-      <div className="container mx-auto flex flex-col items-center gap-3 px-4 text-center text-sm text-muted-foreground">
-        <p className="font-medium text-foreground">MERCATO</p>
+    <footer className="border-t border-border/60 py-9">
+      <div className="market-wrap flex flex-col items-center justify-between gap-5 md:flex-row text-center text-sm text-muted-foreground">
+        <Link href="/"><MercatoWordmark /></Link>
         <div className="flex items-center justify-center gap-3">
           <a
             href={SOCIAL_LINKS.x}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/60 text-muted-foreground transition-colors hover:border-brand-mid/30 hover:text-foreground"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/60 text-muted-foreground transition-colors hover:border-brand-mid/30 hover:text-foreground"
             aria-label={t('events.common.footerX')}
           >
             <XIcon className="h-4 w-4" />
@@ -43,7 +44,7 @@ export function EventFooter() {
             href={SOCIAL_LINKS.linkedin}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/60 text-muted-foreground transition-colors hover:border-brand-mid/30 hover:text-foreground"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/60 text-muted-foreground transition-colors hover:border-brand-mid/30 hover:text-foreground"
             aria-label={t('events.common.footerLinkedIn')}
           >
             <Linkedin className="h-4 w-4" aria-hidden />

@@ -83,7 +83,7 @@ export function AdminVerifyDialog({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant={nextVerified ? 'default' : 'outline'} size="sm" className="gap-1.5">
+        <Button variant={nextVerified ? 'default' : 'outline'} size="sm" className="gap-1.5 rounded-full">
           {nextVerified ? (
             <BadgeCheck className="h-4 w-4" aria-hidden />
           ) : (
@@ -92,8 +92,8 @@ export function AdminVerifyDialog({
           {t(nextVerified ? 'adminUsers.verifyAction' : 'adminUsers.unverifyAction')}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
+      <AlertDialogContent className="finance-workspace admin-dialog">
+        <AlertDialogHeader className="text-left">
           <AlertDialogTitle>
             {t(
               nextVerified
@@ -119,10 +119,10 @@ export function AdminVerifyDialog({
           />
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={submitting}>
+          <AlertDialogCancel className="rounded-full" disabled={submitting}>
             {t('adminUsers.cancel')}
           </AlertDialogCancel>
-          <AlertDialogAction
+          <AlertDialogAction className="rounded-full"
             onClick={(event) => {
               event.preventDefault()
               void onConfirm()

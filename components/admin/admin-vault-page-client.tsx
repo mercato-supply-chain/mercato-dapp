@@ -1,5 +1,6 @@
 'use client'
 
+import { choiceStyle, NetworkLabel, switchStyle } from '@/components/dashboard/treasury-ui'
 import { Landmark, Settings2 } from 'lucide-react'
 import { AdminDefindexVaultPanel } from '@/components/admin/admin-defindex-vault-panel'
 import { AdminVaultMonitor } from '@/components/admin/admin-vault-monitor'
@@ -16,16 +17,19 @@ export function AdminVaultPageClient({ configuredVaultAddress }: AdminVaultPageC
 
   return (
     <Tabs defaultValue="monitor" className="space-y-6">
-      <TabsList className="h-10 w-full justify-start rounded-xl border border-border bg-card px-1 sm:w-auto">
-        <TabsTrigger value="monitor" className="gap-2 rounded-lg text-sm">
-          <Landmark className="h-4 w-4" aria-hidden />
-          {m.tabMonitor}
-        </TabsTrigger>
-        <TabsTrigger value="setup" className="gap-2 rounded-lg text-sm">
-          <Settings2 className="h-4 w-4" aria-hidden />
-          {m.tabSetup}
-        </TabsTrigger>
-      </TabsList>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TabsList className={switchStyle + ' max-w-md'}>
+          <TabsTrigger value="monitor" className={choiceStyle + ' gap-2'}>
+            <Landmark className="hidden size-4 sm:block" aria-hidden />
+            {m.tabMonitor}
+          </TabsTrigger>
+          <TabsTrigger value="setup" className={choiceStyle + ' gap-2'}>
+            <Settings2 className="hidden size-4 sm:block" aria-hidden />
+            {m.tabSetup}
+          </TabsTrigger>
+        </TabsList>
+        <NetworkLabel />
+      </div>
 
       <TabsContent value="monitor" className="mt-0">
         <AdminVaultMonitor configuredVaultAddress={configuredVaultAddress} />

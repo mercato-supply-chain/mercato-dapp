@@ -1,162 +1,84 @@
 import Link from 'next/link'
-import { BlogEndCta } from '@/components/blog/blog-end-cta'
-import { BlogArticleBody } from '@/components/blog/blog-article-body'
-import { BlogBreadcrumbs, BlogLayout } from '@/components/blog/blog-layout'
-import { BlogPostCard } from '@/components/blog/blog-post-card'
-import { BlogIndexExplorer, type BlogExplorerCopy } from '@/components/blog/blog-index-explorer'
-import { Button } from '@/components/ui/button'
+import { ArrowUpRight } from 'lucide-react'
+import { BlogEndCta } from './blog-end-cta'
+import { BlogArticleBody } from './blog-article-body'
+import { BlogBreadcrumbs, BlogLayout } from './blog-layout'
+import { BlogPostCard, GuideDate, GuideMeta, summarize } from './blog-post-card'
+import { GuideCover } from './guide-cover'
+import { BlogIndexExplorer, type BlogExplorerCopy } from './blog-index-explorer'
 import { getAllBlogPosts } from '@/lib/blog/posts'
 import { getBlogLocaleContent } from '@/lib/blog/content'
-import { toIntlLocale } from '@/lib/i18n/format'
 import { getServerLocale } from '@/lib/i18n/server'
-import { ArrowRight } from 'lucide-react'
 
 const COPY = {
   en: {
-    title: 'Mercato Blog',
-    blog: 'Blog',
-    home: 'Home',
-    vaultGuide: 'Vault guide',
-    mercatoGuide: 'Mercato guide',
-    minRead: 'min read',
-    continueReading: 'Continue reading',
-    tagline: 'Learn · Grow · Succeed',
-    subtitle:
-      'Plain-language guides on supply chain finance for PyMEs, suppliers, and investors — no crypto background required.',
-    howItWorks: 'How Mercato works',
-    openVault: 'Open Mercato vault',
+    title: 'Mercato Blog', home: 'Home', continueReading: 'Continue reading',
+    subtitle: 'Practical guides to buying, supplying and financing inventory.',
+    howItWorks: 'How Mercato works', openVault: 'Open Mercato vault',
+    contents: 'In this guide', faq: 'Frequently asked questions', top: 'Back to top',
     explorer: {
       tabs: { all: 'All', pyme: 'PyMEs', supplier: 'Suppliers', investor: 'Investors' },
-      sections: {
-        pyme: {
-          title: 'For PyMEs',
-          description:
-            'Practical guides for buyers: create deals, understand purchase order financing, and how escrow protects your business.',
-        },
-        supplier: {
-          title: 'For Suppliers',
-          description:
-            'For suppliers: set up your profile, showcase your products, and see how purchase order deals pay you.',
-        },
-        investor: {
-          title: 'For Investors',
-          description:
-            'New to vaults and deals? Learn where yield comes from and how to put idle USDC to work between deals.',
-        },
-      },
-      empty: 'No articles for this audience yet — check back soon.',
+      search: 'Search guides', clear: 'Clear filters', empty: 'No guides match your search.',
+      filter: 'Filter by audience', articles: 'Guides',
     } satisfies BlogExplorerCopy,
   },
   es: {
-    title: 'Blog de Mercato',
-    blog: 'Blog',
-    home: 'Inicio',
-    vaultGuide: 'Guía de vault',
-    mercatoGuide: 'Guía de Mercato',
-    minRead: 'min de lectura',
-    continueReading: 'Sigue leyendo',
-    tagline: 'Aprende · Crece · Triunfa',
-    subtitle:
-      'Guías en lenguaje claro sobre financiamiento de cadena de suministro para PyMEs, proveedores e inversionistas.',
-    howItWorks: 'Cómo funciona Mercato',
-    openVault: 'Abrir vault de Mercato',
+    title: 'Blog de Mercato', home: 'Inicio', continueReading: 'Sigue leyendo',
+    subtitle: 'Guías prácticas para comprar, vender y financiar inventario.',
+    howItWorks: 'Cómo funciona Mercato', openVault: 'Abrir vault de Mercato',
+    contents: 'En esta guía', faq: 'Preguntas frecuentes', top: 'Volver al inicio',
     explorer: {
       tabs: { all: 'Todas', pyme: 'PyMEs', supplier: 'Proveedores', investor: 'Inversionistas' },
-      sections: {
-        pyme: {
-          title: 'Para PyMEs',
-          description:
-            'Guías prácticas para compradores: crea órdenes, entiende el financiamiento de órdenes de compra y cómo el escrow protege tu negocio.',
-        },
-        supplier: {
-          title: 'Para proveedores',
-          description:
-            'Para proveedores: configura tu perfil, muestra tus productos y descubre cómo te pagan las órdenes de compra.',
-        },
-        investor: {
-          title: 'Para inversionistas',
-          description:
-            '¿Nuevo en vaults y órdenes? Aprende de dónde sale el rendimiento y cómo poner a trabajar USDC ocioso entre órdenes.',
-        },
-      },
-      empty: 'Aún no hay artículos para esta audiencia — vuelve pronto.',
+      search: 'Buscar guías', clear: 'Borrar filtros', empty: 'No hay guías para esta búsqueda.',
+      filter: 'Filtrar por público', articles: 'Guías',
     } satisfies BlogExplorerCopy,
   },
   'pt-BR': {
-    title: 'Blog da Mercato',
-    blog: 'Blog',
-    home: 'Início',
-    vaultGuide: 'Guia do vault',
-    mercatoGuide: 'Guia da Mercato',
-    minRead: 'min de leitura',
-    continueReading: 'Continue lendo',
-    tagline: 'Aprenda · Cresça · Prospere',
-    subtitle:
-      'Guias em linguagem simples sobre financiamento da cadeia de suprimentos para PMEs, fornecedores e investidores.',
-    howItWorks: 'Como a Mercato funciona',
-    openVault: 'Abrir vault da Mercato',
+    title: 'Blog da Mercato', home: 'Início', continueReading: 'Continue lendo',
+    subtitle: 'Guias práticos sobre compra, venda e financiamento de estoque.',
+    howItWorks: 'Como a Mercato funciona', openVault: 'Abrir vault da Mercato',
+    contents: 'Neste guia', faq: 'Perguntas frequentes', top: 'Voltar ao início',
     explorer: {
       tabs: { all: 'Todos', pyme: 'PMEs', supplier: 'Fornecedores', investor: 'Investidores' },
-      sections: {
-        pyme: {
-          title: 'Para PMEs',
-          description:
-            'Guias práticos para compradores: crie pedidos, entenda o financiamento de ordens de compra e como o escrow protege o seu negócio.',
-        },
-        supplier: {
-          title: 'Para fornecedores',
-          description:
-            'Para fornecedores: configure o perfil, mostre seus produtos e veja como os pedidos de compra pagam você.',
-        },
-        investor: {
-          title: 'Para investidores',
-          description:
-            'Novo em vaults e pedidos? Entenda de onde vem o rendimento e como colocar USDC ocioso para trabalhar entre pedidos.',
-        },
-      },
-      empty: 'Ainda não há artigos para este público — volte em breve.',
+      search: 'Buscar guias', clear: 'Limpar filtros', empty: 'Nenhum guia corresponde à sua busca.',
+      filter: 'Filtrar por público', articles: 'Guias',
     } satisfies BlogExplorerCopy,
   },
-} as const
+}
 
-export async function BlogIndexView() {
+export type BlogQuery = Record<string, string | string[] | undefined>
+
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value
+}
+
+export async function BlogIndexView({ query }: { query: BlogQuery }) {
   const locale = await getServerLocale()
   const copy = COPY[locale]
-  const posts = getAllBlogPosts()
-
+  const posts = getAllBlogPosts().map((post) => summarize(post, locale))
   return (
     <BlogLayout>
-      <main id="main" tabIndex={-1} className="container mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:py-16">
+      <main id="main" tabIndex={-1} className="market-wrap finance-workspace pb-16 pt-7 sm:pt-10">
         <BlogBreadcrumbs items={[{ label: copy.home, href: '/' }, { label: copy.title }]} />
-
-        <div className="mb-12 max-w-3xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
-            {copy.tagline}
-          </p>
-          <h1 className="font-display text-4xl font-normal tracking-tight sm:text-5xl">{copy.title}</h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{copy.subtitle}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild className="rounded-full bg-emerald-600 hover:bg-emerald-700">
-              <Link href="/dashboard/vault">
-                {copy.openVault}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="rounded-full">
-              <Link href="/how-it-works">{copy.howItWorks}</Link>
-            </Button>
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div>
+            <h1 className="market-heading">{copy.title}</h1>
+            <p className="mt-3 text-pretty leading-relaxed text-muted-foreground sm:text-lg">{copy.subtitle}</p>
           </div>
-        </div>
-
-        <BlogIndexExplorer posts={posts} locale={locale} copy={copy.explorer} />
-
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-primary max-sm:gap-x-4 max-sm:text-xs">
+            <Link href="/how-it-works" className="inline-flex items-center gap-1 hover:underline">{copy.howItWorks}<ArrowUpRight size={16} aria-hidden /></Link>
+            <Link href="/dashboard/vault" className="inline-flex items-center gap-1 hover:underline">{copy.openVault}<ArrowUpRight size={16} aria-hidden /></Link>
+          </div>
+        </header>
+        <BlogIndexExplorer posts={posts} locale={locale} copy={copy.explorer}
+          initialAudience={first(query.audience)} initialQuery={first(query.q)} />
         <BlogEndCta audience="all" />
       </main>
     </BlogLayout>
   )
 }
 
-export async function BlogPostView({ slug }: { slug: string }) {
+export async function BlogPostView({ slug, query }: { slug: string; query: BlogQuery }) {
   const locale = await getServerLocale()
   const posts = getAllBlogPosts()
   const post = posts.find((item) => item.slug === slug)
@@ -164,50 +86,48 @@ export async function BlogPostView({ slug }: { slug: string }) {
 
   const content = getBlogLocaleContent(post, locale)
   const copy = COPY[locale]
-  const related = posts.filter((item) => item.slug !== slug).slice(0, 2)
+  const summary = summarize(post, locale)
+  const related = posts.filter((item) => item.slug !== slug)
+    .sort((a, b) => Number(b.audience === post.audience) - Number(a.audience === post.audience))
+    .slice(0, 2)
+  const params = new URLSearchParams()
+  for (const key of ['audience', 'q']) {
+    const value = first(query[key])
+    if (value) params.set(key, value)
+  }
+  const suffix = params.size ? `?${params}` : ''
+  const lang = locale === 'es' ? 'es' : 'en'
 
   return (
     <BlogLayout>
-      <main id="main" tabIndex={-1} className="container mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
-        <BlogBreadcrumbs
-          items={[
-            { label: copy.home, href: '/' },
-            { label: copy.blog, href: '/blog' },
-            { label: content.title },
-          ]}
-        />
-
-        <header className="mb-10 border-b border-border/60 pb-8">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400">
-            {post.category === 'vault' ? copy.vaultGuide : copy.mercatoGuide}
-          </p>
-          <h1 className="font-display text-3xl font-normal tracking-tight sm:text-4xl">{content.title}</h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{content.excerpt}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <time dateTime={post.publishedAt}>
-              {new Date(post.publishedAt).toLocaleDateString(toIntlLocale(locale), {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </time>
-            <span aria-hidden>·</span>
-            <span>
-              {post.readingTimeMinutes} {copy.minRead}
-            </span>
-          </div>
-        </header>
-
-        <BlogArticleBody sections={content.sections} />
-
+      <main id="main" tabIndex={-1} data-reading-page className="market-wrap finance-workspace pb-16 pt-7 sm:pt-10">
+        <BlogBreadcrumbs items={[
+          { label: copy.home, href: '/' },
+          { label: 'Blog', href: `/blog${suffix}` },
+          { label: content.title },
+        ]} />
+        <article>
+          <header className="mb-9 grid items-center gap-7 border-b pb-9 lg:mb-12 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pb-12">
+            <div className="min-w-0">
+              <GuideMeta post={summary} locale={locale} />
+              <h1 lang={lang} className="market-heading mt-4">{content.title}</h1>
+              <p lang={lang} className="mt-5 text-pretty leading-relaxed text-muted-foreground sm:text-lg">{content.excerpt}</p>
+              <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">Mercato</span>
+                <span aria-hidden>·</span><GuideDate post={summary} locale={locale} />
+              </div>
+            </div>
+            <GuideCover slug={post.slug} className="max-lg:max-w-2xl" />
+          </header>
+          <BlogArticleBody sections={content.sections} lang={lang} copy={{ contents: copy.contents, faq: copy.faq, top: copy.top }} />
+        </article>
         <BlogEndCta audience={post.audience} />
-
         {related.length > 0 && (
-          <section className="mt-16">
-            <h2 className="mb-5 font-display text-2xl font-normal tracking-tight">{copy.continueReading}</h2>
-            <div className="grid gap-5 sm:grid-cols-2">
+          <section className="mt-14">
+            <h2 className="workspace-heading mb-6">{copy.continueReading}</h2>
+            <div className="grid gap-9 sm:grid-cols-2">
               {related.map((item) => (
-                <BlogPostCard key={item.slug} post={item} locale={locale} />
+                <BlogPostCard key={item.slug} post={summarize(item, locale)} locale={locale} suffix={suffix} />
               ))}
             </div>
           </section>

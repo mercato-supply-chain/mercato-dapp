@@ -1,3 +1,5 @@
+import { intlLocales, formatLocalizedDate } from '@/lib/i18n/format'
+import { useI18n } from '@/lib/i18n/provider'
 import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, ExternalLink } from 'lucide-react'
@@ -5,7 +7,6 @@ import { VaultSectionHeader } from '@/components/dashboard/vault-ui'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDateLong } from '@/lib/date-utils'
 import { formatDecimal } from '@/lib/format'
 import type { VaultActivityEntry } from '@/lib/stellar/vault-activity'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,7 @@ export function VaultActivitySection({
   onRetry,
   onLoadMore,
 }: VaultActivitySectionProps) {
+  const { t, locale, messages: { treasury: m } } = useI18n()
   const activityKey = activity.map((entry) => entry.id).join(',')
   const [prevActivityKey, setPrevActivityKey] = useState(activityKey)
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT)
@@ -47,15 +49,15 @@ export function VaultActivitySection({
     <Card className="border-border/70 shadow-sm">
       <CardContent className="p-5 sm:p-6">
         <VaultSectionHeader
-          title="Investment history"
-          description="Each deposit and withdrawal to this vault, pulled from the Stellar ledger."
+          title={m.history}
+          description={m.historyBody}
         />
 
         {activityError && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             <span>{activityError}</span>
             <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={onRetry}>
-              Retry
+              {m.retry}
             </Button>
           </div>
         )}
@@ -68,7 +70,7 @@ export function VaultActivitySection({
           </div>
         ) : activity.length === 0 && !activityError ? (
           <p className="rounded-xl border border-dashed border-border/80 px-4 py-10 text-center text-sm text-muted-foreground">
-            No vault deposits or withdrawals found for your wallet yet.
+            {m.noHistory}
           </p>
         ) : activity.length === 0 ? null : (
           <div className="overflow-hidden rounded-2xl border border-border/70">
@@ -92,9 +94,9 @@ export function VaultActivitySection({
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="font-medium capitalize">{entry.kind}</p>
+                        <p className="font-medium capitalize">{entry.kind === 'deposit' ? m.depositNoun : m.withdrawNoun}</p>
                         <p className="text-xs text-muted-foreground">
-                          {formatDateLong(entry.createdAt)}
+                          {formatLocalizedDate(entry.createdAt, locale, { dateStyle: 'long' })}
                         </p>
                       </div>
                     </div>
@@ -102,8 +104,8 @@ export function VaultActivitySection({
                     <div className="flex shrink-0 items-center gap-4">
                       <div className="text-right">
                         <p className="font-semibold tabular-nums">
-                          {entry.kind === 'deposit' ? '+' : '−'}$
-                          {formatDecimal(entry.amountDisplay, { maxFractionDigits: 2 })}{' '}
+                          {entry.kind === 'deposit' ? '+' : '−'}
+                          {formatDecimal(entry.amountDisplay, { maxFractionDigits: 7 }, intlLocales[locale])}{' '}
                           <span className="text-xs font-normal text-muted-foreground">{supplySymbol}</span>
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -115,7 +117,7 @@ export function VaultActivitySection({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        aria-label="View transaction on Stellar Expert"
+                        aria-label={m.tx}
                       >
                         <ExternalLink className="h-4 w-4" />
                       </Link>
@@ -137,12 +139,12 @@ export function VaultActivitySection({
                     )
                   }
                 >
-                  Cargar más ({activity.length - visibleCount} restantes)
+                  {m.loadMore} ({activity.length - visibleCount})
                 </Button>
               </div>
             ) : activity.length > 0 ? (
               <p className="border-t border-border/70 px-4 py-3 text-center text-xs text-muted-foreground">
-                No hay más actividad
+                {m.end}
               </p>
             ) : null}
           </div>
@@ -153,7 +155,7 @@ export function VaultActivitySection({
             {isLoadingMore ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Loading…
+                {m.loading}
               </div>
             ) : (
               <Button
@@ -163,7 +165,7 @@ export function VaultActivitySection({
                 className="rounded-full"
                 onClick={onLoadMore}
               >
-                Cargar más
+                {m.loadMore}
               </Button>
             )}
           </div>
@@ -172,7 +174,7 @@ export function VaultActivitySection({
         {!isLoading && activity.length > 0 && (
           <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-            Amounts reflect on-chain {supplySymbol} units at transaction time.
+            {t('treasury.activityUnit', { symbol: supplySymbol })}
           </p>
         )}
       </CardContent>

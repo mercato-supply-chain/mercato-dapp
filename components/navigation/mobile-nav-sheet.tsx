@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { useMounted } from '@/hooks/use-mounted'
 
 type MobileNavSheetProps = {
@@ -35,7 +35,8 @@ export function MobileNavSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent side="right" className="w-[300px] overscroll-contain">
+      <SheetContent side="right" className="w-[min(22rem,92vw)] overflow-y-auto overscroll-contain pt-12" aria-describedby={undefined}>
+        <SheetTitle className="sr-only">{menuLabel}</SheetTitle>
         {children}
       </SheetContent>
     </Sheet>

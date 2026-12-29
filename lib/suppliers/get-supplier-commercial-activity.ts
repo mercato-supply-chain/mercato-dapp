@@ -115,7 +115,8 @@ export type SupplierCommercialActivityPayload = {
   page: number
   pageSize: number
   companies: Array<{ id: string; companyName: string }>
-  filterProducts: Array<{ id: string; name: string; category: string }>
+  filterProducts: Array<{ id: string; name: string }>
+  filterCategories: string[]
 }
 
 const DEFAULT_PAGE_SIZE = 20
@@ -164,14 +165,23 @@ export async function getSupplierCommercialActivity(
     ])
 
   const companyIds = (companies ?? []).map((c) => c.id)
-  const { data: products } =
+  // Only historical orders have product IDs. All orders can be filtered by category.
+  const { data: orders } =
     companyIds.length > 0
       ? await supabase
-          .from('supplier_products')
-          .select('id, name, category')
+          .from('deals')
+          .select('product_id, product_name, category')
           .in('supplier_id', companyIds)
-          .order('name')
+          .order('created_at', { ascending: false })
       : { data: [] }
+  const products = new Map<string, string>()
+  const categories = new Set<string>()
+  for (const order of orders ?? []) {
+    if (order.category) categories.add(order.category)
+    if (order.product_id && order.product_name && !products.has(order.product_id)) {
+      products.set(order.product_id, order.product_name)
+    }
+  }
 
   const summaryRow = summaryResult.data?.[0]
   if (!summaryRow) {
@@ -209,18 +219,16 @@ export async function getSupplierCommercialActivity(
       shippedAt: row.shipped_at ?? null,
     })),
     activityTotal,
-    productPerformance: ((performanceResult.data ?? []) as ProductPerformanceRpcRow[]).map(
-      (row) => ({
-        productId: row.product_id,
-        productName: row.product_name,
-        category: row.category,
-        financingRequestCount: Number(row.financing_request_count ?? 0),
-        fundedRequestCount: Number(row.funded_request_count ?? 0),
-        financingConversionRate: Number(row.financing_conversion_rate ?? 0),
-        financedVolume: Number(row.financed_volume ?? 0),
-        completedVolume: Number(row.completed_volume ?? 0),
-      }),
-    ),
+    productPerformance: ((performanceResult.data ?? []) as ProductPerformanceRpcRow[]).map((row) => ({
+      productId: row.product_id,
+      productName: row.product_name,
+      category: row.category,
+      financingRequestCount: Number(row.financing_request_count ?? 0),
+      fundedRequestCount: Number(row.funded_request_count ?? 0),
+      financingConversionRate: Number(row.financing_conversion_rate ?? 0),
+      financedVolume: Number(row.financed_volume ?? 0),
+      completedVolume: Number(row.completed_volume ?? 0),
+    })),
     customerActivity: ((customerResult.data ?? []) as CustomerActivityRpcRow[]).map((row) => ({
       pymeId: row.pyme_id,
       pymeName: row.pyme_name,
@@ -237,10 +245,9 @@ export async function getSupplierCommercialActivity(
       id: c.id,
       companyName: c.company_name || 'Company',
     })),
-    filterProducts: (products ?? []).map((p) => ({
-      id: p.id,
-      name: p.name,
-      category: p.category,
-    })),
+    filterProducts: Array.from(products, ([id, name]) => ({ id, name })).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    ),
+    filterCategories: [...categories].sort(),
   }
 }

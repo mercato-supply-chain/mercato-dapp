@@ -1,151 +1,73 @@
 'use client'
 
-import { Badge } from '@/components/ui/badge'
+import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { DefindexPill, StellarMark, TokenAvatar } from '@/components/dashboard/vault-ui'
-import { formatPercent } from '@/lib/format'
-import {
-  formatCompactCurrency,
-  getPrimarySupplyAsset,
-  truncateContractAddress,
-} from '@/lib/defindex/vault-display'
+import { TokenAvatar } from '@/components/dashboard/vault-ui'
+import { NetworkLabel } from '@/components/dashboard/treasury-ui'
+import { hasClientVaultConfigured } from '@/lib/defindex/client-config'
+import { getPrimarySupplyAsset, truncateContractAddress } from '@/lib/defindex/vault-display'
+import { intlLocales } from '@/lib/i18n/format'
+import { useI18n } from '@/lib/i18n/provider'
 import type { MercatoVaultMeta } from '@/hooks/useDefindex'
-import { cn } from '@/lib/utils'
 
 type VaultListingCardProps = {
   vaultMeta: MercatoVaultMeta | null
   isLoading: boolean
   onOpen: () => void
   onDeposit: () => void
+  onWithdraw: () => void
+  walletBalance?: number
+  vaultBalance?: number
 }
 
 export function VaultListingCard({
-  vaultMeta,
-  isLoading,
-  onOpen,
-  onDeposit,
+  vaultMeta, isLoading, onOpen, onDeposit, onWithdraw, walletBalance, vaultBalance,
 }: VaultListingCardProps) {
+  const { locale, t, messages: { treasury: m } } = useI18n()
   const supply = getPrimarySupplyAsset(vaultMeta)
-  const tvl = vaultMeta?.totals?.tvlDisplay ?? 0
-  const apy = vaultMeta?.apy ?? 0
-  const hasApy = Number.isFinite(apy) && apy > 0
-
-  if (isLoading && !vaultMeta) {
-    return <Skeleton className="h-64 w-full max-w-xl rounded-2xl" />
-  }
-
+  if (isLoading && !vaultMeta) return <Skeleton className="h-56 rounded-2xl" />
   if (!vaultMeta) {
     return (
-      <div className="w-full max-w-xl rounded-2xl border border-dashed border-border/80 bg-card/50 p-8 text-center">
-        <p className="text-sm font-medium text-foreground">Vault not configured</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Contact your administrator to deploy the Mercato vault.
-        </p>
+      <div role="status" className="rounded-2xl border border-dashed p-8 text-center">
+        <h2 className="font-semibold">{m.noVault}</h2>
+        {!hasClientVaultConfigured() && <p className="mt-2 text-sm text-muted-foreground">{m.notConfigured}</p>}
       </div>
     )
   }
 
   return (
-    <article className="w-full max-w-xl overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-shadow hover:border-emerald-500/20 hover:shadow-md">
-      {/* Identity */}
-      <div className="border-b border-border/60 bg-muted/15 px-5 py-4">
-        <div className="flex gap-3">
-          <TokenAvatar symbol={supply.symbol} size="lg" className="mt-0.5" />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
-              <h3 className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-snug text-foreground">
-                {vaultMeta.name}
-              </h3>
-              <Badge
-                variant="secondary"
-                className="shrink-0 bg-emerald-500/10 text-[11px] text-emerald-700 dark:text-emerald-300"
-              >
-                Lending
-              </Badge>
-            </div>
-            <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-              {truncateContractAddress(vaultMeta.vaultAddress, 8, 6)}
-            </p>
+    <article className="grid items-center gap-6 rounded-2xl border bg-card p-5 sm:p-7 xl:grid-cols-[1.2fr_1fr] xl:gap-10">
+      <div className="min-w-0">
+        <div className="flex items-center gap-4">
+          <TokenAvatar symbol={supply.symbol} size="lg" />
+          <div className="min-w-0">
+            <h2 className="workspace-heading break-words">{vaultMeta.name}</h2>
+            <p className="mt-1 font-mono text-xs text-muted-foreground">{truncateContractAddress(vaultMeta.vaultAddress, 8, 6)}</p>
           </div>
         </div>
-
-        <p className="mt-4 text-sm text-muted-foreground">
-          Supply {supply.symbol} on Stellar
-        </p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <StellarMark />
-          <DefindexPill />
+        <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <NetworkLabel /> {m.creator} Mercato
         </div>
+        <p className="my-4 text-sm leading-relaxed text-muted-foreground">{t('treasury.strategyBody', { symbol: supply.symbol })}</p>
+        <button type="button" onClick={onOpen} className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+          {m.view}<ArrowRight className="size-4" />
+        </button>
       </div>
-
-      {/* Metrics + actions */}
-      <div className="px-5 py-4">
-        <p className="text-xs text-muted-foreground">
-          Created by <span className="font-medium text-foreground">Mercato</span>
-        </p>
-
-        <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-border/60 bg-muted/10">
-          <StatCell label="TVL" value={formatCompactCurrency(tvl)} />
-          <StatCell
-            label="APY"
-            value={hasApy ? formatPercent(apy, { maxFractionDigits: 2 }) : '—'}
-            accent={hasApy}
-            bordered
-          />
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <Button
-            type="button"
-            className="h-10 rounded-xl bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-            onClick={onDeposit}
-          >
-            Deposit
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10 rounded-xl text-sm font-medium"
-            onClick={onOpen}
-          >
-            Details
-          </Button>
+      <div className="min-w-0 border-t pt-5 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
+        <dl className="space-y-3">
+          {([[m.wallet, walletBalance], [m.inVault, vaultBalance]] as const).map(([label, balance]) => (
+            <div className="flex flex-wrap items-center justify-between gap-2" key={label}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="font-semibold tabular-nums">{balance?.toLocaleString(intlLocales[locale], { maximumFractionDigits: 7 }) ?? '—'} {supply.symbol}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Button className="h-11" onClick={onDeposit}>{m.deposit}</Button>
+          <Button className="h-11" variant="outline" onClick={onWithdraw}>{m.withdraw}</Button>
         </div>
       </div>
     </article>
-  )
-}
-
-function StatCell({
-  label,
-  value,
-  accent,
-  bordered,
-}: {
-  label: string
-  value: string
-  accent?: boolean
-  bordered?: boolean
-}) {
-  return (
-    <div
-      className={cn(
-        'px-4 py-3.5',
-        bordered && 'border-l border-border/60',
-      )}
-    >
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p
-        className={cn(
-          'mt-1 text-lg font-semibold tabular-nums tracking-tight',
-          accent ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground',
-        )}
-      >
-        {value}
-      </p>
-    </div>
   )
 }

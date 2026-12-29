@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { ChevronRight, Package } from 'lucide-react'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { getFundingTimeRemainingMs } from '@/lib/deals'
@@ -23,7 +24,8 @@ export function DealCard({ deal, listIndex }: { deal: Deal; listIndex?: number }
     listIndex != null ? Math.min(listIndex * 42, 360) : undefined
   const statusLabelKey =
     STATUS_LABEL_KEY[deal.status] ?? STATUS_LABEL_KEY.awaiting_funding
-  const isOpen = deal.status === 'awaiting_funding'
+  const expired = deal.status === 'awaiting_funding' && deal.fundingStatus === 'expired'
+  const isOpen = deal.status === 'awaiting_funding' && !expired
   const isFundingPhase =
     deal.fundingStatus === 'open' || deal.fundingStatus === 'extended'
   const completedMilestones = deal.milestones.filter(
@@ -55,10 +57,10 @@ export function DealCard({ deal, listIndex }: { deal: Deal; listIndex?: number }
     <Link
       href={`/deals/${deal.id}`}
       className={cn(
-        'group grid gap-4 border-b border-border py-5 transition-colors first:border-t',
-        'md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8',
-        'hover:bg-muted/30 sm:px-3',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        'mb-3 grid min-w-0 gap-4 [overflow-wrap:anywhere] rounded-2xl border border-border p-5 transition-colors',
+        'md:grid-cols-[auto_minmax(0,1fr)_auto_auto] md:items-center md:gap-8',
+        'hover:border-evergreen/50 hover:bg-muted/30 sm:p-6',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
       )}
       style={{
         contentVisibility: 'auto',
@@ -66,11 +68,15 @@ export function DealCard({ deal, listIndex }: { deal: Deal; listIndex?: number }
         ...(staggerMs != null ? { animationDelay: `${staggerMs}ms` } : undefined),
       }}
     >
+      <span className="hidden size-12 place-items-center rounded-full bg-mist text-evergreen md:grid">
+        <Package size={24} aria-hidden />
+      </span>
       <div className="min-w-0">
+        <h2 className="mb-1 text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">{deal.productName}</h2>
         {(deal.pymeName || deal.supplier) && (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             {deal.pymeName && (
-              <p className="text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent">
+              <p className="text-sm font-medium">
                 <span className="mr-1.5 text-xs font-normal text-muted-foreground">
                   {t('common.buyer')}
                 </span>
@@ -88,24 +94,13 @@ export function DealCard({ deal, listIndex }: { deal: Deal; listIndex?: number }
           </div>
         )}
 
-        <h3
-          className={cn(
-            'line-clamp-1 leading-snug',
-            deal.pymeName
-              ? 'mt-1 text-sm text-foreground/85'
-              : 'text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent',
-          )}
-        >
-          {deal.productName}
-        </h3>
-
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
           <span
             className={cn(
               isOpen ? 'font-medium text-accent' : 'text-muted-foreground',
             )}
           >
-            {t(statusLabelKey)}
+            {t(expired ? 'dealDetail.fundingExpired' : statusLabelKey)}
           </span>
           {deal.category && (
             <>
@@ -135,9 +130,9 @@ export function DealCard({ deal, listIndex }: { deal: Deal; listIndex?: number }
         </div>
       </div>
 
-      <dl className="grid grid-cols-3 gap-4 sm:gap-8 md:text-right">
+      <dl className="grid grid-cols-3 gap-3 border-t pt-4 sm:gap-8 md:border-0 md:pt-0 md:text-right">
         <div>
-          <dt className="text-[11px] text-muted-foreground">
+          <dt className="text-xs text-muted-foreground">
             {t('common.amount')}
           </dt>
           <dd className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-foreground sm:text-xl">
@@ -149,7 +144,7 @@ export function DealCard({ deal, listIndex }: { deal: Deal; listIndex?: number }
         </div>
 
         <div>
-          <dt className="text-[11px] text-muted-foreground">
+          <dt className="text-xs text-muted-foreground">
             {t('common.term')}
           </dt>
           <dd className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-foreground sm:text-xl">
@@ -161,11 +156,11 @@ export function DealCard({ deal, listIndex }: { deal: Deal; listIndex?: number }
         </div>
 
         <div>
-          <dt className="text-[11px] text-muted-foreground">
+          <dt className="text-xs text-muted-foreground">
             {t('deals.apr')}
           </dt>
-          <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground sm:text-base">
-            {deal.yieldAPR != null ? `${deal.yieldAPR.toFixed(1)}%` : '—'}
+          <dd className="mt-0.5 text-lg font-semibold tracking-tight tabular-nums text-foreground sm:text-xl">
+            {deal.yieldAPR != null ? `${Number(deal.yieldAPR.toFixed(2))}%` : '—'}
             {hasBonus && (
               <span className="ml-1 text-xs font-normal text-muted-foreground">
                 {t('deals.bonusApr')}
@@ -174,6 +169,7 @@ export function DealCard({ deal, listIndex }: { deal: Deal; listIndex?: number }
           </dd>
         </div>
       </dl>
+      <ChevronRight size={19} className="hidden text-muted-foreground md:block" aria-hidden />
     </Link>
   )
 }

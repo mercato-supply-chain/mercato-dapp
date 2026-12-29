@@ -1,19 +1,25 @@
-import { BlogIndexView } from '@/components/blog/blog-views'
+import { BlogIndexView, type BlogQuery } from '@/components/blog/blog-views'
 import { JsonLd } from '@/components/seo/json-ld'
 import { getAllBlogPosts } from '@/lib/blog/posts'
 import { getBlogLocaleContent } from '@/lib/blog/content'
 import { languageAlternates } from '@/lib/i18n/config'
 import { getServerLocale } from '@/lib/i18n/server'
 
+const descriptions = {
+  en: 'Practical guides to supply chain finance, purchase orders and Mercato for PyMEs, suppliers and investors.',
+  es: 'Guías de financiamiento, órdenes de compra y Mercato para PyMEs, proveedores e inversionistas.',
+  'pt-BR': 'Guias sobre financiamento, pedidos de compra e Mercato para PMEs, fornecedores e investidores.',
+}
+
 export async function generateMetadata() {
+  const locale = await getServerLocale()
+  const title = { en: 'Mercato Blog', es: 'Blog de Mercato', 'pt-BR': 'Blog da Mercato' }[locale]
   return {
-    title: 'Blog | Mercato — Supply Chain Finance Guides',
-    description:
-      'Educational guides on supply chain finance, purchase order deals, and the Mercato platform — for PyMEs, suppliers, and investors.',
+    title,
+    description: descriptions[locale],
     openGraph: {
-      title: 'Mercato Blog',
-      description:
-        'Educational guides on supply chain finance, purchase order deals, and the Mercato platform — for PyMEs, suppliers, and investors.',
+      title,
+      description: descriptions[locale],
       url: 'https://mercato.app/blog',
       type: 'website',
     },
@@ -24,7 +30,7 @@ export async function generateMetadata() {
   }
 }
 
-export default async function BlogPage() {
+export default async function BlogPage({ searchParams }: { searchParams: Promise<BlogQuery> }) {
   const locale = await getServerLocale()
   const posts = getAllBlogPosts()
 
@@ -32,8 +38,7 @@ export default async function BlogPage() {
     '@context': 'https://schema.org',
     '@type': 'Blog',
     name: 'Mercato Blog',
-    description:
-      'Educational guides on supply chain finance, purchase order deals, and the Mercato platform — for PyMEs, suppliers, and investors.',
+    description: descriptions[locale],
     url: 'https://mercato.app/blog',
     publisher: { '@type': 'Organization', name: 'Mercato' },
     blogPost: posts.map((post) => {
@@ -61,7 +66,7 @@ export default async function BlogPage() {
     <>
       <JsonLd data={blogSchema} />
       <JsonLd data={breadcrumbSchema} />
-      <BlogIndexView />
+      <BlogIndexView query={await searchParams} />
     </>
   )
 }

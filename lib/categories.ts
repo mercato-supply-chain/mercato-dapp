@@ -1,6 +1,5 @@
 /**
- * Standard product categories for the supplier catalog.
- * Used in supplier profile (add/edit product) and displayed in create-deal.
+ * Categories shared by supplier companies and purchase orders.
  * Stored as lowercase with hyphens; labels are for display.
  */
 export const PRODUCT_CATEGORIES = [

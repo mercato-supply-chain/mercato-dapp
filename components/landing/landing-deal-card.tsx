@@ -14,13 +14,13 @@ export function LandingDealCard({ item }: LandingDealCardProps) {
   const eventLabel =
     item.eventLabel || t(item.eventLabelKey, item.eventLabelParams)
   const action =
-    item.eventType === 'open'
+    item.isLive && item.eventType === 'open'
       ? t('landing.liveDeals.card.fundDeal')
-      : t('landing.liveDeals.card.viewDeal')
+      : t(item.isLive ? 'landing.liveDeals.card.viewDeal' : 'landing.liveDeals.cta')
 
   return (
     <Link
-      href={item.href}
+      href={item.isLive ? item.href : '/deals'}
       className={cn(
         'group grid grid-rows-[1fr_auto] gap-4 border-b border-border py-5',
         'md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:grid-rows-1 md:items-center md:gap-6',

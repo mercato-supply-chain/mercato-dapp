@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { normalizeUSDC } from '@/lib/format'
 import { getAvailableCapital } from '@/lib/capital'
 import { useWallet } from '@/hooks/use-wallet'
+import { VAULT_SLIPPAGE_BPS } from '@/lib/defindex/client-config'
 import { signTransaction } from '@/lib/trustless/wallet-kit'
 import { PollarWalletKitLimitations } from '@/lib/mercato-wallet'
 import type { SendTransactionResponse } from '@defindex/sdk'
@@ -107,7 +108,7 @@ export const useDefindex = (options?: UseDefindexOptions) => {
           caller: address,
           amounts,
           invest: true,
-          slippageBps: 100,
+          slippageBps: VAULT_SLIPPAGE_BPS,
         }),
       })
 
@@ -135,7 +136,7 @@ export const useDefindex = (options?: UseDefindexOptions) => {
         body: JSON.stringify({
           caller: address,
           amounts,
-          slippageBps: 100,
+          slippageBps: VAULT_SLIPPAGE_BPS,
         }),
       })
 
@@ -163,7 +164,7 @@ export const useDefindex = (options?: UseDefindexOptions) => {
         body: JSON.stringify({
           caller: address,
           shares,
-          slippageBps: 100,
+          slippageBps: VAULT_SLIPPAGE_BPS,
         }),
       })
 

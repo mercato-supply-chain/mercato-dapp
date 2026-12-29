@@ -31,3 +31,5 @@ export function getClientVaultContractId(): string {
 export function hasClientVaultConfigured(): boolean {
   return Boolean(getClientVaultContractId())
 }
+
+export const VAULT_SLIPPAGE_BPS = 100

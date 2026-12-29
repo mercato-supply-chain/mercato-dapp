@@ -1,17 +1,13 @@
-import { Suspense } from 'react'
-import { Building2 } from 'lucide-react'
-import { Navigation } from '@/components/navigation'
+import { DirectoryPage } from '@/components/directory/directory-page'
 import { JsonLd } from '@/components/seo/json-ld'
 import { languageAlternates } from '@/lib/i18n/config'
-import { getServerDictionary, tr } from '@/lib/i18n/server'
 import { SuppliersData } from './suppliers-data'
-import { SuppliersSkeleton } from './suppliers-skeleton'
 
 export async function generateMetadata() {
   return {
     title: 'Supplier Directory | Mercato Supply Chain Finance',
     description:
-      'Browse verified suppliers across Latin America. Connect suppliers to deals for milestone-based payments secured by escrow.',
+      'Compare suppliers, business categories and purchase order history on Mercato.',
     alternates: {
       canonical: '/suppliers',
       languages: languageAlternates('/suppliers'),
@@ -38,32 +34,13 @@ const breadcrumbSchema = {
   ],
 }
 
-export default async function SuppliersPage() {
-  const messages = await getServerDictionary()
-
+export default function SuppliersPage() {
   return (
     <>
       <JsonLd data={breadcrumbSchema} />
-      <div className="flex min-h-screen flex-col">
-        <Navigation />
-        <main id="main" tabIndex={-1} className="container mx-auto px-4 py-10">
-          <div className="mb-8">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary ring-1 ring-primary/20">
-              <Building2 className="h-3 w-3" aria-hidden />
-              {tr(messages, 'suppliersPage.eyebrow')}
-            </div>
-            <h1 className="mb-2 text-4xl font-bold tracking-tight">
-              {tr(messages, 'suppliersPage.title')}
-            </h1>
-            <p className="max-w-xl text-lg text-muted-foreground">
-              {tr(messages, 'suppliersPage.description')}
-            </p>
-          </div>
-          <Suspense fallback={<SuppliersSkeleton />}>
-            <SuppliersData />
-          </Suspense>
-        </main>
-      </div>
+      <DirectoryPage kind="suppliers">
+        <SuppliersData />
+      </DirectoryPage>
     </>
   )
 }

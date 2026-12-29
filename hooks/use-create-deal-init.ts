@@ -23,6 +23,7 @@ export function useCreateDealInit(options?: { redirectIfUnauthenticated?: boolea
   const supabase = useMemo(() => createClient(), [])
   const [userId, setUserId] = useState<string | null>(null)
   const [suppliers, setSuppliers] = useState<PayableSupplier[]>([])
+  const [supplierError, setSupplierError] = useState(false)
   const [isReady, setIsReady] = useState(false)
 
   useEffect(() => {
@@ -50,6 +51,7 @@ export function useCreateDealInit(options?: { redirectIfUnauthenticated?: boolea
       if (cancelled) return
       if (error) {
         console.error('[useCreateDealInit] suppliers', error)
+        setSupplierError(true)
         setSuppliers([])
         setIsReady(true)
         return
@@ -75,11 +77,16 @@ export function useCreateDealInit(options?: { redirectIfUnauthenticated?: boolea
       setIsReady(true)
     }
 
-    void init()
+    void init().catch((error) => {
+      if (cancelled) return
+      console.error('[useCreateDealInit] initialization', error)
+      setSupplierError(true)
+      setIsReady(true)
+    })
     return () => {
       cancelled = true
     }
   }, [redirectIfUnauthenticated, router, supabase])
 
-  return { userId, suppliers, isReady }
+  return { userId, suppliers, isReady, supplierError }
 }

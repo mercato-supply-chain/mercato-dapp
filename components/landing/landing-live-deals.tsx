@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { getLandingDealsFeed, dealToFeedItem, illustrativeToFeed } from '@/lib/landing/landing-deal-feed'
+import { getLandingDealsFeed, dealToFeedItem, illustrativeToFeed, localizeLandingFeedItem } from '@/lib/landing/landing-deal-feed'
 import { LandingDealCard } from '@/components/landing/landing-deal-card'
 import { Button } from '@/components/ui/button'
 import { getDictionary } from '@/lib/i18n/dictionaries'
@@ -15,25 +15,10 @@ export async function LandingLiveDeals() {
   const feed =
     deals.length > 0 ? deals.map(dealToFeedItem) : illustrativeToFeed()
 
-  const localizedFeed = feed.map((item) => {
-    const illusMatch = item.id.match(/^illus-(\w+)/)
-    if (illusMatch) {
-      const sampleKey = illusMatch[1]
-      return {
-        ...item,
-        eventLabel: tr(t, item.eventLabelKey, item.eventLabelParams),
-        productName: tr(t, `landing.liveDeals.samples.${sampleKey}.product`),
-        companyLine: tr(t, `landing.liveDeals.samples.${sampleKey}.company`),
-        category: tr(t, `landing.liveDeals.samples.${sampleKey}.category`),
-      }
-    }
-    return {
-      ...item,
-      eventLabel: tr(t, item.eventLabelKey, item.eventLabelParams),
-    }
-  })
-
-  const hasLive = feed.length > 0 && feed[0].isLive
+  const localizedFeed = feed.map((item) =>
+    localizeLandingFeedItem(item, (key, params) => tr(t, key, params)),
+  )
+  const hasLive = deals.length > 0
 
   return (
     <section
@@ -44,31 +29,15 @@ export async function LandingLiveDeals() {
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
         <div className="mb-8 flex flex-col items-start gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <p className="mb-2 text-sm font-medium text-brand-mid dark:text-brand-light">
-              {hasLive
-                ? tr(t, 'landing.liveDeals.badgeLive')
-                : tr(t, 'landing.liveDeals.badgeActivity')}
-              {hasLive
-                ? ` · ${tr(
-                    t,
-                    feed.length === 1
-                      ? 'landing.liveDeals.activeDealsOne'
-                      : 'landing.liveDeals.activeDealsOther',
-                    { count: feed.length },
-                  )}`
-                : ''}
-            </p>
-            <h2
-              id="live-deals-heading"
-              className="font-display mb-2 text-[clamp(1.75rem,4vw,2.75rem)] font-normal leading-[1.08] tracking-tight text-balance"
-            >
+            {!hasLive && <p className="mb-2 font-medium">{t.landing.liveDeals.badgeActivity}</p>}
+            <h2 id="live-deals-heading" className="market-heading mb-3">
               {tr(t, 'landing.liveDeals.titlePrefix')} {tr(t, 'landing.liveDeals.titleAccent')}
             </h2>
             <p className="text-base leading-relaxed text-muted-foreground md:text-lg">
               {tr(t, 'landing.liveDeals.description')}
             </p>
           </div>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="h-12 rounded-full px-6">
             <Link href="/deals">{tr(t, 'landing.liveDeals.cta')}</Link>
           </Button>
         </div>

@@ -1,5 +1,6 @@
 import { OurStoryView } from '@/components/our-story/our-story-view'
 import { JsonLd } from '@/components/seo/json-ld'
+import { getServerDictionary } from '@/lib/i18n/server'
 import { languageAlternates } from '@/lib/i18n/config'
 
 export async function generateMetadata() {
@@ -30,53 +31,6 @@ const articleSchema = {
   publisher: { '@type': 'Organization', name: 'Mercato' },
 }
 
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'What is Mercato?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Mercato is a supply chain finance platform that helps SMEs in Latin America access working capital through blockchain-secured escrow, paying suppliers in milestones and settling in USDC on Stellar.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Why was Mercato created?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Mercato was created to close the supply chain financing gap for small and medium businesses in Latin America who are excluded from traditional bank credit.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Who does Mercato serve?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Mercato serves three groups: PyMEs (buyers who need working capital), Suppliers (who need faster payment), and Investors (who want transparent deal-based returns).',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'How does Mercato work?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'A PyME creates a deal, splits supplier payment into milestones, investors fund the escrow, the supplier delivers in stages, and each milestone releases funds on-chain.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Why does Mercato use blockchain escrow?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Blockchain escrow makes every fund movement transparent and auditable. No party can move money outside the agreed rules, which builds trust without requiring a bank as intermediary.',
-      },
-    },
-  ],
-}
-
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -86,7 +40,15 @@ const breadcrumbSchema = {
   ],
 }
 
-export default function OurStoryPage() {
+export default async function OurStoryPage() {
+  const { ourStory } = await getServerDictionary()
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: ourStory.faq.items.map(({ question, answer }) => ({
+      '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  }
   return (
     <>
       <JsonLd data={articleSchema} />

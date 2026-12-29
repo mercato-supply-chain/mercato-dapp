@@ -4,17 +4,18 @@ import { AdminSubnav } from '@/components/dashboard/admin/admin-subnav'
 
 export default async function AdminSectionLayout({ children }: { children: React.ReactNode }) {
   const { supabase } = await requireAdminProfile()
-  const queue = await getAdminQueueData(supabase)
+  const queue = await getAdminQueueData(supabase).catch(() => null)
   const vaultConfigured = Boolean(getConfiguredVaultAddress())
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8">
+    <div className="workspace-page">
       <AdminSubnav
-        pendingCount={queue.items.length + queue.createEscrowItems.length}
-        releaseCount={queue.releaseFallbackItems.length}
+        pendingCount={queue ? queue.items.length + queue.createEscrowItems.length : undefined}
+        releaseCount={queue?.releaseFallbackItems.length}
         vaultConfigured={vaultConfigured}
-      />
-      {children}
+      >
+        {children}
+      </AdminSubnav>
     </div>
   )
 }

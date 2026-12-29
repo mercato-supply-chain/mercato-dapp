@@ -69,7 +69,7 @@ export function AdminEventQrCard({ event }: AdminEventQrCardProps) {
   }
 
   return (
-    <div className="rounded-xl border border-border/70 bg-card p-5">
+    <div className="rounded-2xl border bg-card p-5 [overflow-wrap:anywhere]">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold">{event.slug}</p>
@@ -80,7 +80,7 @@ export function AdminEventQrCard({ event }: AdminEventQrCardProps) {
 
       <div className="mb-4 flex justify-center rounded-lg border border-border/60 bg-white p-4">
         {isGenerating ? (
-          <div className="flex h-48 w-48 items-center justify-center text-sm text-muted-foreground">
+          <div className="flex aspect-square w-full max-w-48 items-center justify-center text-sm text-muted-foreground">
             {t('adminLeads.qr.generating')}
           </div>
         ) : qrDataUrl ? (
@@ -90,10 +90,10 @@ export function AdminEventQrCard({ event }: AdminEventQrCardProps) {
             alt={t('adminLeads.qr.previewAlt', { event: event.slug })}
             width={192}
             height={192}
-            className="h-48 w-48"
+            className="aspect-square w-full max-w-48"
           />
         ) : (
-          <div className="flex h-48 w-48 items-center justify-center text-sm text-destructive">
+          <div className="flex aspect-square w-full max-w-48 items-center justify-center text-sm text-destructive">
             {t('adminLeads.qr.generateError')}
           </div>
         )}
@@ -101,10 +101,10 @@ export function AdminEventQrCard({ event }: AdminEventQrCardProps) {
 
       <div className="space-y-3">
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">
             {t('adminLeads.qr.urlLabel')}
           </p>
-          <Input readOnly value={landingUrl} className="font-mono text-xs" />
+          <Input aria-label={t('adminLeads.qr.urlLabel')} readOnly value={landingUrl} className="font-mono text-xs" />
         </div>
 
         <div className="flex flex-wrap gap-2">

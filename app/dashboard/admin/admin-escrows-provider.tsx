@@ -3,17 +3,13 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useGetEscrowFromIndexerByContractIds } from '@trustless-work/escrow/hooks'
 import type { GetEscrowsFromIndexerResponse } from '@trustless-work/escrow'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { CheckCircle2, Rocket, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, FilePlus2, ShieldCheck } from 'lucide-react'
 import { PendingApprovals } from './pending-approvals'
 import { CreateRepaymentEscrows } from './create-repayment-escrows'
 import { ReleaseFundsFallback } from './release-funds-fallback'
-import type {
-  CreateEscrowItem,
-  PendingApprovalItem,
-  ReleaseFallbackItem,
-} from '@/lib/admin/types'
+import type { CreateEscrowItem, PendingApprovalItem, ReleaseFallbackItem } from '@/lib/admin/types'
 import { useI18n } from '@/lib/i18n/provider'
+import { useAdminRefresh } from '@/components/dashboard/admin/admin-subnav'
 import { useRepaymentCommandRefresh } from '@/hooks/use-repayment-command-refresh'
 
 interface AdminEscrowsProviderProps {
@@ -32,6 +28,8 @@ export function AdminEscrowsProvider({
   releaseFallbackItems,
 }: AdminEscrowsProviderProps) {
   const { t } = useI18n()
+  const [indexerError, setIndexerError] = useState(false)
+  const refreshEpoch = useAdminRefresh()
   const { epoch, refreshAfterCommand } = useRepaymentCommandRefresh()
   const { getEscrowByContractIds } = useGetEscrowFromIndexerByContractIds()
   const getEscrowRef = useRef(getEscrowByContractIds)
@@ -74,73 +72,97 @@ export function AdminEscrowsProvider({
         for (const e of escrows) {
           if (e.contractId) map.set(e.contractId, e)
         }
+        setIndexerError(false)
         setEscrowsByContractId(map)
       })
-      .catch(() => setEscrowsByContractId(new Map()))
+      .catch(() => {
+        if (cancelled) return
+        setIndexerError(true)
+        setEscrowsByContractId(new Map())
+      })
     return () => {
       cancelled = true
     }
-  }, [contractIdsKey, epoch])
+  }, [contractIdsKey, epoch, refreshEpoch])
 
   // Release-ready items already appear in the manage queue — only surface a
   // compact release strip when Approvals has no manage items but Releases does.
-  const showInlineReleaseQueue =
-    releaseFallbackItems.length > 0 && items.length === 0
+  const showInlineReleaseQueue = releaseFallbackItems.length > 0 && items.length === 0
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-9">
+      {indexerError && contractIdsKey && (
+        <p
+          role="alert"
+          className="rounded-xl bg-amber-100 p-4 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"
+        >
+          {t('adminTools.indexerError')}
+        </p>
+      )}
       {createEscrowItems.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Rocket className="h-5 w-5" aria-hidden />
-              {t('adminCreateEscrow.cardTitle')}
-            </CardTitle>
-            <CardDescription>{t('adminCreateEscrow.cardDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <CreateRepaymentEscrows
-              items={createEscrowItems}
-              onAfterCommand={refreshAfterCommand}
-            />
-          </CardContent>
-        </Card>
+        <section id="setup" className="scroll-mt-24 space-y-4">
+          <header>
+            <h2 className="workspace-heading flex items-center gap-2 [&_svg]:shrink-0 [&_svg]:text-primary">
+              <FilePlus2 className="h-5 w-5" aria-hidden />
+              {t('adminCreateEscrow.cardTitle')}{' '}
+              <span className="rounded-full bg-muted px-2.5 py-1 text-sm tracking-normal">
+                {createEscrowItems.length}
+              </span>
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t('adminCreateEscrow.cardDescription')}
+            </p>
+          </header>
+          <div>
+            <CreateRepaymentEscrows items={createEscrowItems} onAfterCommand={refreshAfterCommand} />
+          </div>
+        </section>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+      <section id="milestones" className="scroll-mt-24 space-y-4">
+        <header>
+          <h2 className="workspace-heading flex items-center gap-2 [&_svg]:shrink-0 [&_svg]:text-primary">
             <ShieldCheck className="h-5 w-5" aria-hidden />
-            {t('adminEscrows.pendingCardTitle')}
-          </CardTitle>
-          <CardDescription>{t('adminEscrows.pendingCardDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent>
+            {t('adminEscrows.pendingCardTitle')}{' '}
+            <span className="rounded-full bg-muted px-2.5 py-1 text-sm tracking-normal">
+              {items.length}
+            </span>
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t('adminEscrows.pendingCardDescription')}
+          </p>
+        </header>
+        <div>
           <PendingApprovals
             items={items}
             escrowsByContractId={escrowsByContractId}
             onAfterCommand={refreshAfterCommand}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {showInlineReleaseQueue ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+        <section className="space-y-4">
+          <header>
+            <h2 className="workspace-heading flex items-center gap-2 [&_svg]:shrink-0 [&_svg]:text-primary">
               <CheckCircle2 className="h-5 w-5" aria-hidden />
-              {t('adminEscrows.fallbackCardTitle')}
-            </CardTitle>
-            <CardDescription>{t('adminEscrows.fallbackCardDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
+              {t('adminEscrows.fallbackCardTitle')}{' '}
+              <span className="rounded-full bg-muted px-2.5 py-1 text-sm tracking-normal">
+                {releaseFallbackItems.length}
+              </span>
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t('adminEscrows.fallbackCardDescription')}
+            </p>
+          </header>
+          <div>
             <ReleaseFundsFallback
               items={releaseFallbackItems}
               escrowsByContractId={escrowsByContractId}
               onAfterCommand={refreshAfterCommand}
             />
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       ) : null}
     </div>
   )

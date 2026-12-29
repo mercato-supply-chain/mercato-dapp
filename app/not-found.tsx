@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Navigation } from '@/components/navigation'
+import { BlogLayout } from '@/components/blog/blog-layout'
+import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n/provider'
 
@@ -9,25 +10,31 @@ export default function NotFound() {
   const { t } = useI18n()
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navigation />
-      <main id="main" tabIndex={-1} className="container mx-auto flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-        <p className="text-sm font-medium text-muted-foreground">404</p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          {t('notFound.title')}
-        </h1>
-        <p className="mt-3 max-w-md text-sm text-muted-foreground">
+    <BlogLayout>
+      <main
+        id="main"
+        tabIndex={-1}
+        className="market-wrap flex min-h-[calc(100svh-4rem)] flex-col items-center justify-center py-12 text-center"
+      >
+        <p className="text-[clamp(6rem,16vw,12rem)] font-semibold tabular-nums leading-none tracking-[-0.09em] text-primary">
+          404
+        </p>
+        <h1 className="market-heading mt-6">{t('notFound.title')}</h1>
+        <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
           {t('notFound.description')}
         </p>
-        <div className="mt-6 flex items-center justify-center gap-3">
-          <Button asChild>
-            <Link href="/">{t('notFound.backHome')}</Link>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Button asChild size="lg">
+            <Link href="/">
+              {t('notFound.backHome')}
+              <ArrowRight />
+            </Link>
           </Button>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" size="lg">
             <Link href="/deals">{t('notFound.browseDeals')}</Link>
           </Button>
         </div>
       </main>
-    </div>
+    </BlogLayout>
   )
 }

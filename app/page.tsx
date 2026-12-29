@@ -3,7 +3,7 @@ import { Navigation } from '@/components/navigation'
 import { LandingHero } from '@/components/landing/landing-hero'
 import { LandingHeroDeal } from '@/components/landing/landing-hero-deal'
 import { LandingRoles } from '@/components/landing/landing-roles'
-import { LandingRateComparison } from '@/components/landing/landing-rate-comparison'
+import { LandingEstimate } from '@/components/landing/landing-estimate'
 import { LandingLiveDeals } from '@/components/landing/landing-live-deals'
 import { LandingFaq } from '@/components/landing/landing-faq'
 import { LandingPartnersStrip } from '@/components/landing/landing-page-intro'
@@ -12,12 +12,14 @@ import { LandingHashScroll } from '@/components/landing/landing-hash-scroll'
 import { JsonLd } from '@/components/seo/json-ld'
 import { HeroHowItWorksSteps } from '@/components/landing/hero-how-it-works-steps'
 import { LANDING_SECTION_IDS } from '@/lib/navigation/landing-nav'
+import { getServerDictionary } from '@/lib/i18n/server'
 import { languageAlternates } from '@/lib/i18n/config'
 
 export async function generateMetadata() {
+  const messages = await getServerDictionary()
   return {
-    title: 'MERCATO — Supply Chain Finance Platform',
-    description: 'Connect PyMEs, investors, and suppliers through transparent, blockchain-secured escrow for supply chain financing in Latin America.',
+    title: { absolute: `Mercato | ${messages.landing.footer.tagline}` },
+    description: messages.landing.hero.description,
     alternates: {
       canonical: '/',
       languages: languageAlternates('/'),
@@ -43,7 +45,7 @@ function HowItWorksFallback() {
 }
 
 function HeroOrderFallback() {
-  return <div className="min-h-[21rem] rounded-2xl border border-border bg-card" aria-hidden />
+  return <div className="h-36 w-64 max-w-full rounded-2xl bg-card/90" aria-hidden />
 }
 
 function LiveDealsFallback() {
@@ -65,7 +67,7 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-background">
       <JsonLd data={breadcrumbSchema} />
-      <Navigation overHero />
+      <Navigation />
       <LandingHashScroll />
 
       <main id="main" tabIndex={-1} className="flex-1">
@@ -77,10 +79,12 @@ export default function HomePage() {
           }
         />
 
+        <LandingPartnersStrip />
+
         <section
           id={LANDING_SECTION_IDS.howItWorks}
           aria-labelledby="landing-flow-title"
-          className="landing-section-anchor border-y border-border bg-[#f5f9f6] dark:bg-[#101511]"
+          className="landing-section-anchor bg-mist dark:bg-muted/40"
         >
           <Suspense fallback={<HowItWorksFallback />}>
             <HeroHowItWorksSteps />
@@ -89,15 +93,13 @@ export default function HomePage() {
 
         <LandingRoles />
 
-        <LandingRateComparison />
+        <LandingEstimate />
 
         <Suspense fallback={<LiveDealsFallback />}>
           <LandingLiveDeals />
         </Suspense>
 
         <LandingFaq />
-
-        <LandingPartnersStrip />
       </main>
 
       <LandingFooter />

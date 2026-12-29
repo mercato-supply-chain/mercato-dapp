@@ -1,36 +1,33 @@
+import Link from 'next/link'
+import { ArrowUpRight, ClipboardList, HandCoins, Truck, CalendarCheck2 } from 'lucide-react'
 import { getServerDictionary, tr } from '@/lib/i18n/server'
 
-const STEPS = ['order', 'fund', 'produce', 'complete'] as const
+const STEPS = [
+  ['order', ClipboardList],
+  ['fund', HandCoins],
+  ['produce', Truck],
+  ['complete', CalendarCheck2],
+] as const
 
 export async function HeroHowItWorksSteps() {
   const messages = await getServerDictionary()
-
   return (
-    <div className="mx-auto grid max-w-7xl gap-7 px-5 py-10 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-12 lg:px-12 lg:py-16">
-      <h2 id="landing-flow-title" className="font-display text-[clamp(2rem,4.5vw,3.5rem)] leading-none tracking-tight">
-        {tr(messages, 'landing.hero.flowLink')}
-      </h2>
-
-      <ol className="list-none" role="list">
-        {STEPS.map((step, index) => (
-          <li
-            key={step}
-            className="relative grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-4 pb-5 last:pb-0 before:absolute before:bottom-0 before:left-[1.0625rem] before:top-9 before:w-0.5 before:bg-[#c1d9c9] last:before:hidden dark:before:bg-[#345444]"
-          >
-            <span
-              className="grid size-9 place-items-center rounded-full bg-brand-pale text-sm font-semibold tabular-nums text-brand-dark dark:bg-[#19362a] dark:text-[#bde8c8]"
-              aria-hidden="true"
-            >
-              {index + 1}
-            </span>
-            <div className="min-w-0 pt-1">
-              <h3 className="text-base font-semibold leading-6 tracking-tight sm:text-lg">
-                {tr(messages, `landing.flow.${step}.short`)}
-              </h3>
-              <p className="mt-1 max-w-[54ch] text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {tr(messages, `landing.flow.${step}.summary`)}
-              </p>
+    <div className="market-wrap py-14 md:py-20">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 id="landing-flow-title" className="market-heading">{messages.nav.howItWorks}</h2>
+        <Link href="/how-it-works" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-evergreen underline-offset-4 hover:underline dark:text-white">
+          {messages.landing.faq.walkthroughCta}<ArrowUpRight size={17} aria-hidden />
+        </Link>
+      </div>
+      <ol className="mt-8 grid gap-7 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4">
+        {STEPS.map(([step, Icon]) => (
+          <li key={step} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 sm:block">
+            <div className="row-span-2 flex items-start gap-7 text-evergreen dark:text-brand-light sm:mb-5 sm:items-center">
+              <Icon className="size-8" strokeWidth={1.6} aria-hidden />
+              <span aria-hidden className="hidden h-px flex-1 border-t border-dashed border-evergreen/30 dark:border-white/25 sm:block" />
             </div>
+            <h3 className="text-xl font-semibold tracking-tight">{tr(messages, `landing.flow.${step}.short`)}</h3>
+            <p className="leading-relaxed text-muted-foreground sm:mt-2">{tr(messages, `landing.flow.${step}.summary`)}</p>
           </li>
         ))}
       </ol>

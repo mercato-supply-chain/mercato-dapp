@@ -17,8 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import type { Deal } from '@/lib/types'
-import { formatCurrency } from '@/lib/format'
-import { formatDate } from '@/lib/date-utils'
+import { formatAmount, formatLocalizedDate } from '@/lib/i18n/format'
 import { useI18n } from '@/lib/i18n/provider'
 import { useRepaymentEscrow } from '@/hooks/use-repayment-escrow'
 import { useRepaymentCommandRefresh } from '@/hooks/use-repayment-command-refresh'
@@ -61,7 +60,7 @@ export function DealRepaymentPanel({
   headerNotice,
   actions,
 }: DealRepaymentPanelProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const escrow = useRepaymentEscrow()
   const { isWorking, syncDealFromIndexer } = escrow
   const [busy, setBusy] = useState(false)
@@ -172,9 +171,9 @@ export function DealRepaymentPanel({
   return (
     <DealRepaymentContext.Provider value={controllerValue}>
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
           <div>
-            <CardTitle>{t('dealDetail.repaymentTitle')}</CardTitle>
+            <CardTitle className="workspace-heading mb-1.5">{t('dealDetail.repaymentTitle')}</CardTitle>
             <CardDescription>{t('dealDetail.repaymentDescription')}</CardDescription>
           </div>
           {deal.escrowAddress ? (
@@ -182,7 +181,7 @@ export function DealRepaymentPanel({
               type="button"
               variant="outline"
               size="sm"
-              className="shrink-0 gap-1.5"
+              className="shrink-0 gap-1.5 rounded-full"
               onClick={handleRefreshStatus}
               disabled={working}
             >
@@ -194,46 +193,46 @@ export function DealRepaymentPanel({
         <CardContent className="space-y-4">
           {showEscrowProgress ? headerNotice : null}
 
-          <div className="rounded-lg border border-border/60 bg-muted/20 p-3 text-sm">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="rounded-xl bg-mist p-4 text-sm dark:bg-muted sm:p-5">
+            <p className="mb-2 text-sm font-semibold text-muted-foreground">
               {t('dealDetail.repaymentBreakdownTitle')}
             </p>
-            <ul className="space-y-1.5">
-              <li className="flex items-center justify-between gap-3">
+            <ul className="space-y-3 [overflow-wrap:anywhere]">
+              <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">{t('dealDetail.principal')}</span>
                 <span className="tabular-nums font-medium">
-                  {formatCurrency(breakdown.principal)} USDC
+                  {formatAmount(locale, breakdown.principal)} USDC
                 </span>
               </li>
-              <li className="flex items-center justify-between gap-3">
+              <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">{t('dealDetail.repaymentInterest')}</span>
                 <span className="tabular-nums font-medium">
-                  {formatCurrency(breakdown.interest)} USDC
+                  {formatAmount(locale, breakdown.interest)} USDC
                 </span>
               </li>
-              <li className="flex items-center justify-between gap-3 border-t border-border/50 pt-1.5">
+              <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border/50 pt-3">
                 <span className="font-medium">{t('dealDetail.repaymentEscrowTotalShort')}</span>
                 <span className="tabular-nums font-semibold">
-                  {formatCurrency(escrowAmount)} USDC
+                  {formatAmount(locale, escrowAmount)} USDC
                 </span>
               </li>
-              <li className="flex items-center justify-between gap-3">
+              <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">{t('dealDetail.investorPayout')}</span>
-                <span className="tabular-nums font-medium text-success">
-                  {formatCurrency(breakdown.investorPayout)} USDC
+                <span className="tabular-nums font-medium text-primary">
+                  {formatAmount(locale, breakdown.investorPayout)} USDC
                 </span>
               </li>
             </ul>
           </div>
 
           {showEscrowProgress ? (
-            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <div className="rounded-xl bg-mist p-4 text-sm dark:bg-muted sm:p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="text-sm font-semibold text-muted-foreground">
                   {t('dealDetail.repaymentEscrowBalance')}
                 </p>
                 <p className="tabular-nums font-semibold">
-                  {formatCurrency(liveBalance)} USDC
+                  {formatAmount(locale, liveBalance)} USDC
                 </p>
               </div>
               {progressTarget > 0 ? (
@@ -241,7 +240,7 @@ export function DealRepaymentPanel({
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span>{t('dealDetail.repaymentFundingProgress')}</span>
                     <span className="tabular-nums">
-                      {formatCurrency(liveBalance)} / {formatCurrency(progressTarget)} USDC
+                      {formatAmount(locale, liveBalance)} / {formatAmount(locale, progressTarget)} USDC
                     </span>
                   </div>
                   <div
@@ -271,7 +270,7 @@ export function DealRepaymentPanel({
             {deal.repaymentDueAt ? (
               <div>
                 <p className="text-muted-foreground">{t('dealDetail.repaymentDue')}</p>
-                <p className="font-medium">{formatDate(deal.repaymentDueAt)}</p>
+                <p className="font-medium">{formatLocalizedDate(deal.repaymentDueAt, locale)}</p>
               </div>
             ) : (
               <div>
@@ -285,13 +284,13 @@ export function DealRepaymentPanel({
             )}
             <div>
               <p className="text-muted-foreground">{t('dealDetail.repaymentStatusLabel')}</p>
-              <p className="font-medium capitalize">{displayStatus.replaceAll('_', ' ')}</p>
+              <p className="font-medium">{t(`dealDetail.repaymentStates.${displayStatus}`)}</p>
             </div>
             {currentMilestone ? (
               <div>
                 <p className="text-muted-foreground">{t('dealDetail.repaymentCurrentMilestone')}</p>
                 <p className="font-semibold tabular-nums">
-                  {formatCurrency(currentMilestone.amount)} USDC
+                  {formatAmount(locale, currentMilestone.amount)} USDC
                 </p>
               </div>
             ) : null}
@@ -299,14 +298,14 @@ export function DealRepaymentPanel({
               <div>
                 <p className="text-muted-foreground">{t('dealDetail.repaymentRemainingToSchedule')}</p>
                 <p className="font-semibold tabular-nums">
-                  {formatCurrency(remainingToSchedule)} USDC
+                  {formatAmount(locale, remainingToSchedule)} USDC
                 </p>
               </div>
             ) : null}
           </div>
 
           {milestones.length > 0 ? (
-            <ul className="space-y-1.5 rounded-lg border border-border/60 bg-muted/20 p-3 text-sm">
+            <ul className="space-y-1.5 rounded-xl bg-mist p-4 text-sm dark:bg-muted sm:p-5">
               {milestones.map((m) => (
                 <li key={`rm-${m.index}`} className="flex items-center justify-between gap-2">
                   <span className="truncate text-muted-foreground">
@@ -314,7 +313,7 @@ export function DealRepaymentPanel({
                   </span>
                   <span className="flex items-center gap-2">
                     <span className="tabular-nums font-medium">
-                      {formatCurrency(m.amount)}
+                      {formatAmount(locale, m.amount)} USDC
                     </span>
                     <Badge variant={m.released ? 'secondary' : 'outline'} className="text-xs">
                       {m.released
@@ -336,12 +335,12 @@ export function DealRepaymentPanel({
           {actions}
 
           {status === 'released' ? (
-            <p className="text-sm text-success">{t('dealDetail.repaymentComplete')}</p>
+            <p className="text-sm text-primary">{t('dealDetail.repaymentComplete')}</p>
           ) : null}
 
           {deal.escrowAddress ? (
             <div className="space-y-1">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-semibold text-muted-foreground">
                 {t('dealDetail.escrowContract')}
               </p>
               <a

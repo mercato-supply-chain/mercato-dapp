@@ -28,7 +28,7 @@ import {
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Deal } from '@/lib/types'
-import { X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/provider'
 
 const STATUS_PILLS: { value: DealBrowseStatusFilter; labelKey: string }[] = [
@@ -202,61 +202,38 @@ export function DealsBrowse({
     <div className="flex min-h-screen flex-col">
       <Navigation />
 
-      <main id="main" tabIndex={-1} className="container mx-auto px-4 py-10">
+      <main id="main" tabIndex={-1} className="market-wrap py-10 sm:py-14">
         {/* Page header */}
         <header className="mb-8">
-          <p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            {t('deals.eyebrow')}
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            {t('deals.title')}
+          <h1 className="market-heading">
+            {t('nav.marketplace')}
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground sm:text-base">
+          <p className="mt-4 max-w-2xl leading-relaxed text-muted-foreground">
             {t('deals.description')}
           </p>
         </header>
 
-        {/* Summary figures — uniform ledger strip without per-stat card chrome */}
-        <dl className="mb-8 grid grid-cols-2 gap-x-8 gap-y-4 border-y border-border py-4 sm:grid-cols-4">
-          <div>
-            <dt className="text-xs text-muted-foreground">
-              {t('deals.totalDeals')}
-            </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground sm:text-2xl">
-              {summary.total}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">
-              {t('deals.openForFunding')}
-            </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground sm:text-2xl">
-              {summary.open}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">
-              {t('deals.active')}
-            </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground sm:text-2xl">
-              {summary.active}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">
-              {t('deals.totalValue')}
-            </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground sm:text-2xl">
-              {formatCompact(summary.totalValue)}
-            </dd>
-          </div>
+        <dl className="mb-8 grid grid-cols-2 gap-5 rounded-2xl bg-mist p-5 dark:bg-muted sm:grid-cols-4 sm:p-7">
+          {[
+            ['totalDeals', summary.total],
+            ['openForFunding', summary.open],
+            ['active', summary.active],
+            ['totalValue', formatCompact(summary.totalValue)],
+          ].map(([key, value]) => (
+            <div key={key} className="flex flex-col justify-between sm:border-l sm:pl-6 sm:first:border-0 sm:first:pl-0">
+              <dt className="text-sm text-muted-foreground">{t(`deals.${key}`)}</dt>
+              <dd className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-pine dark:text-white sm:text-3xl">
+                {value}
+              </dd>
+            </div>
+          ))}
         </dl>
 
         {/* Filters */}
         <div className="mb-6 space-y-4">
           {/* Status quick-filters — single focus/active treatment */}
           <div
-            className="flex flex-wrap gap-1 border-b border-border"
+            className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:gap-3"
             role="group"
             aria-label={t('deals.filterStatusAria')}
           >
@@ -269,11 +246,11 @@ export function DealsBrowse({
                   onClick={() => setStatusFilter(pill.value)}
                   aria-pressed={isSelected}
                   className={cn(
-                    'relative -mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors',
+                    'inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-3 py-2 text-center text-sm transition-colors sm:px-5',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                     isSelected
-                      ? 'border-foreground font-semibold text-foreground'
-                      : 'border-transparent font-medium text-muted-foreground hover:text-foreground',
+                      ? 'bg-evergreen font-medium text-white'
+                      : 'bg-muted/60 font-medium hover:bg-muted',
                   )}
                 >
                   <span>{t(pill.labelKey)}</span>
@@ -282,7 +259,7 @@ export function DealsBrowse({
                       className={cn(
                         'text-xs tabular-nums',
                         isSelected
-                          ? 'text-foreground'
+                          ? 'text-white'
                           : 'text-muted-foreground',
                       )}
                     >
@@ -295,9 +272,11 @@ export function DealsBrowse({
           </div>
 
           {/* Search, category, sort */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex-1 sm:max-w-sm">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative flex-1">
+              <Search size={18} aria-hidden className="pointer-events-none absolute left-4 top-3.5 text-muted-foreground" />
               <Input
+                className="h-12 rounded-xl pl-11"
                 type="search"
                 placeholder={t('deals.searchPlaceholder')}
                 aria-label={t('deals.searchAria')}
@@ -308,7 +287,7 @@ export function DealsBrowse({
 
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
               <SelectTrigger
-                className="w-full sm:w-[180px]"
+                className="h-12 w-full rounded-xl md:w-[195px]"
                 aria-label={t('deals.filterCategoryAria')}
               >
                 <SelectValue placeholder={t('common.category')} />
@@ -328,7 +307,7 @@ export function DealsBrowse({
               onValueChange={(v) => setSortBy(v as DealBrowseSort)}
             >
               <SelectTrigger
-                className="w-full sm:w-[180px]"
+                className="h-12 w-full rounded-xl md:w-[195px]"
                 aria-label={t('deals.filterSortAria')}
               >
                 <SelectValue placeholder={t('deals.sortBy')} />

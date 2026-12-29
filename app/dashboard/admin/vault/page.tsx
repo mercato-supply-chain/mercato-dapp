@@ -14,7 +14,7 @@ export default async function AdminVaultPage() {
       <header>
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <Landmark className="h-5 w-5 text-primary" aria-hidden />
-          <h1 className="text-2xl font-bold tracking-tight">{tr(m, 'adminPage.vaultTitle')}</h1>
+          <h1 className="market-heading">{tr(m, 'adminPage.vaultTitle')}</h1>
           <Badge variant="secondary" className="text-xs">
             Admin
           </Badge>

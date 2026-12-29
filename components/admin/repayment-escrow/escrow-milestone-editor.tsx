@@ -168,7 +168,7 @@ export function EscrowMilestoneEditor({
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+      <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm">
         <span className="flex items-center gap-2 text-muted-foreground">
           <ArrowDownRight className="h-4 w-4 shrink-0" aria-hidden />
           {t('repaymentEscrow.milestoneEditor.remaining')}
@@ -179,7 +179,7 @@ export function EscrowMilestoneEditor({
         </span>
       </div>
 
-      <div className="space-y-2 rounded-md border border-border p-3">
+      <div className="space-y-2 rounded-xl border border-border p-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium">{t('repaymentEscrow.milestoneEditor.receiverTitle')}</span>
           {receiverOverridden ? (

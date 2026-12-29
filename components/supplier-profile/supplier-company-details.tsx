@@ -35,16 +35,16 @@ export function SupplierCompanyDetails({
   isSaving,
   onSubmit,
 }: SupplierCompanyDetailsProps) {
-  const { t } = useI18n()
+  const { t, messages } = useI18n()
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={onSubmit} className="space-y-6 [overflow-wrap:anywhere]">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight">
+        <h2 className="workspace-heading">
           {company.company_name || t('supplierProfile.unnamedCompany')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('supplierProfile.companyDetailsDescription')}</p>
-        <p className="mt-2 inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-0.5 text-xs text-amber-900 dark:text-amber-200">
+        <p className="mt-2 inline-flex items-center rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-primary dark:bg-muted">
           {t('supplierProfile.visibleToPymes')}
         </p>
       </div>
@@ -108,9 +108,9 @@ export function SupplierCompanyDetails({
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label>{t('supplierProfile.productCategories') || 'Product Categories'}</Label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             {PRODUCT_CATEGORIES.map((cat) => (
-              <div key={cat.value} className="flex items-center space-x-2">
+              <div key={cat.value} className="flex items-center space-x-2 rounded-xl border px-3 py-2.5 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5">
                 <Checkbox
                   id={`cat-${cat.value}`}
                   checked={form.categories.includes(cat.value)}
@@ -121,9 +121,8 @@ export function SupplierCompanyDetails({
                     onChange({ categories: newCategories })
                   }}
                 />
-                <Label htmlFor={`cat-${cat.value}`} className="text-sm font-normal cursor-pointer">
-                  {/* Note: we would need messages from useI18n, but since they are not directly available, we can just use t or label */}
-                  {cat.label}
+                <Label htmlFor={`cat-${cat.value}`} className="min-w-0 flex-1 cursor-pointer text-sm font-normal leading-snug [overflow-wrap:anywhere]">
+                  {getLocalizedCategoryLabel(cat.value, messages)}
                 </Label>
               </div>
             ))}

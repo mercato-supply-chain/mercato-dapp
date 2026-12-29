@@ -13,7 +13,7 @@ export default function PymesError({
   const { t } = useI18n()
 
   return (
-    <main id="main" tabIndex={-1} className="container mx-auto px-4 py-8">
+    <main id="main" tabIndex={-1} className="market-wrap finance-workspace py-10">
       <LocalizedErrorBoundary
         error={error}
         reset={reset}

@@ -37,7 +37,15 @@ export function TokenAvatar({
       )}
       aria-hidden
     >
-      {symbol.slice(0, 1)}
+      {symbol === 'USDC' || symbol === 'XLM' ? (
+        <svg viewBox="0 0 24 24" className="size-4/5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+          {symbol === 'USDC' ? (
+            <path d="M8 3a9.85 9.85 0 0 0 0 18M16 3a9.85 9.85 0 0 1 0 18M12 5v2m0 10v2m3-10c-.5-3-6-2.5-6 .4 0 3.6 6 1.4 6 5.1 0 3-5.5 3.5-6 .4" />
+          ) : (
+            <path d="M2 15 22 5M2 19 22 9M4 14a8.4 8.4 0 0 1 13-9M20 10a8.4 8.4 0 0 1-13 9" />
+          )}
+        </svg>
+      ) : symbol.slice(0, 1)}
     </div>
   )
 }
@@ -86,14 +94,9 @@ export function DefindexPill({ className }: { className?: string }) {
         className,
       )}
     >
-      <Image
-        src="/defindex-logo.svg"
-        alt=""
-        width={72}
-        height={20}
-        className="h-3.5 w-auto shrink-0 dark:brightness-[1.75]"
-        aria-hidden
-      />
+      <span className="w-4 overflow-hidden" aria-hidden>
+        <Image src="/defindex-logo.svg" alt="" width={72} height={15} className="h-3.5 w-auto max-w-none" />
+      </span>
       <span className="text-muted-foreground">DeFindex</span>
     </span>
   )
@@ -117,9 +120,9 @@ export function StellarMark({ className }: { className?: string }) {
 
 export function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
-      <dt className="min-w-0 truncate text-muted-foreground">{label}</dt>
-      <dd className="shrink-0 text-right font-medium tabular-nums">{value}</dd>
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-0.5">
+      <dt className="min-w-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words text-right font-medium tabular-nums">{value}</dd>
     </div>
   )
 }

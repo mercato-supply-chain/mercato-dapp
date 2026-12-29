@@ -1,6 +1,6 @@
 'use client'
 
-import { Languages } from 'lucide-react'
+import { Globe2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -31,8 +31,8 @@ export function LanguageSwitcher() {
       aria-label={t('locale.label')}
       type="button"
     >
-      <Languages className="h-4 w-4" aria-hidden />
-      <span className="text-xs font-semibold">{localeShort[locale]}</span>
+      <Globe2 className="h-4 w-4" aria-hidden />
+      <span className="hidden text-xs font-semibold min-[370px]:inline">{localeShort[locale]}</span>
     </Button>
   )
 

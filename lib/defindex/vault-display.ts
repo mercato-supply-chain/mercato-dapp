@@ -23,7 +23,15 @@ export function getPrimarySupplyAsset(vaultMeta: MercatoVaultMeta | null): {
   return { symbol: 'USDC', name: 'USD Coin' }
 }
 
-export function formatCompactCurrency(value: number): string {
+export function formatCompactCurrency(value: number, locale?: string): string {
+  if (locale && Number.isFinite(value)) {
+    return value.toLocaleString(locale, {
+      style: 'currency',
+      currency: 'USD',
+      notation: 'compact',
+      maximumFractionDigits: 2,
+    })
+  }
   if (!Number.isFinite(value)) return '$0'
   if (value >= 1_000_000) {
     return `$${(value / 1_000_000).toFixed(2)}M`

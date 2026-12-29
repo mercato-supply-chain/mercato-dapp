@@ -104,14 +104,14 @@ export function AdminEditProfileDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
+        <Button variant="outline" size="sm" className="gap-1.5 rounded-full">
           <Pencil className="h-4 w-4" aria-hidden />
           {t('adminUsers.editAction')}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t('adminUsers.editTitle', { name: profileName })}</DialogTitle>
+      <DialogContent className="finance-workspace admin-dialog sm:max-w-lg">
+        <DialogHeader className="pr-5 text-left">
+          <DialogTitle className="text-xl leading-tight">{t('adminUsers.editTitle', { name: profileName })}</DialogTitle>
           <DialogDescription>{t('adminUsers.editDescription')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3">

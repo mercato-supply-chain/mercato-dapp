@@ -17,6 +17,9 @@ const config: Config = {
         display: ['var(--font-display)', 'Georgia', 'serif'],
       },
       colors: {
+        pine: '#0b382d',
+        evergreen: '#07664c',
+        mist: '#f1f8f5',
         brand: {
           dark:  'hsl(var(--brand-dark))',
           mid:   'hsl(var(--brand-mid))',

@@ -62,7 +62,7 @@ export interface Milestone {
 
 export interface Deal {
   id: string
-  /** Catalog product FK when deal was created from supplier catalog. */
+  /** Legacy product reference for historical deals. */
   productId?: string
   productName: string
   quantity: number

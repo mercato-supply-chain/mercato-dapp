@@ -1,6 +1,5 @@
 import { Suspense } from 'react'
-import { BarChart3, Database, AlertTriangle } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { ArrowDown, Database, AlertTriangle } from 'lucide-react'
 import { AdminAnalyticsRange } from '@/components/dashboard/admin/admin-analytics-range'
 import {
   AdminAnalyticsSection,
@@ -8,7 +7,7 @@ import {
 import { AdminVaultHealthCard } from '@/components/dashboard/admin/admin-vault-health-card'
 import { getAdminAnalytics } from '@/lib/admin/get-admin-analytics'
 import { getConfiguredVaultAddress, requireAdminProfile } from '@/lib/admin/require-admin'
-import { toIntlLocale } from '@/lib/i18n/format'
+import { formatMoney, toIntlLocale } from '@/lib/i18n/format'
 import { getServerDictionary, getServerLocale, tr } from '@/lib/i18n/server'
 
 type SearchParams =
@@ -59,16 +58,10 @@ export default async function AdminAnalyticsPage({
   return (
     <div className="space-y-6">
       <header>
-        <div className="mb-1 flex flex-wrap items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-primary" aria-hidden />
-          <h1 className="text-2xl font-bold tracking-tight">
-            {tr(m, 'adminAnalytics.title')}
-          </h1>
-          <Badge variant="secondary" className="text-xs">
-            Admin
-          </Badge>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="market-heading">{m.adminAnalytics.title}</h1>
         </div>
-        <p className="text-sm text-muted-foreground">{tr(m, 'adminAnalytics.subtitle')}</p>
+        <p className="mt-2 max-w-3xl leading-relaxed text-muted-foreground">{m.adminAnalytics.subtitle}</p>
       </header>
 
       <Suspense fallback={null}>
@@ -85,15 +78,27 @@ export default async function AdminAnalyticsPage({
         </div>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {tr(m, 'adminAnalytics.comparing', {
               from: dateFormat.format(data.range.from),
-              to: dateFormat.format(data.range.to),
+              to: dateFormat.format(data.range.key === 'custom' ? data.range.to.getTime() - 1 : data.range.to),
               prevFrom: dateFormat.format(data.previous.from),
-              prevTo: dateFormat.format(data.previous.to),
+              prevTo: dateFormat.format(['today', 'custom'].includes(data.range.key) ? data.previous.to.getTime() - 1 : data.previous.to),
             })}
           </p>
 
+          <nav className="workspace-summary sm:grid-cols-3" aria-label={m.adminTools.period}>
+            {[
+              ['users', m.adminAnalytics.metrics.newUsers, data.users.newUsers.current?.toLocaleString(toIntlLocale(locale))],
+              ['deals', m.adminAnalytics.metrics.fundedVolume, data.deals.fundedVolume.current == null ? null : formatMoney(locale, data.deals.fundedVolume.current)],
+              ['repayments', m.adminAnalytics.metrics.firstReleases, data.repayments.firstReleases.current?.toLocaleString(toIntlLocale(locale))],
+            ].map(([id, label, value]) => (
+              <a key={id} href={'#' + id} className="group block outline-offset-4 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:gap-2">
+                <span className="flex items-center gap-2 text-sm text-muted-foreground group-hover:text-primary">{label}<ArrowDown className="size-3.5" /></span>
+                <strong className="mt-1 block text-2xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] xl:text-3xl">{value ?? '—'}</strong>
+              </a>
+            ))}
+          </nav>
           {failedSections.length > 0 && (
             <div
               role="alert"
@@ -113,6 +118,7 @@ export default async function AdminAnalyticsPage({
             <AdminAnalyticsUnavailable titleKey="adminAnalytics.usersTitle" messages={m} />
           ) : (
             <AdminAnalyticsSection
+              id="users"
               titleKey="adminAnalytics.usersTitle"
               descriptionKey="adminAnalytics.usersDescription"
               messages={m}
@@ -158,6 +164,7 @@ export default async function AdminAnalyticsPage({
             <AdminAnalyticsUnavailable titleKey="adminAnalytics.dealsTitle" messages={m} />
           ) : (
             <AdminAnalyticsSection
+              id="deals"
               titleKey="adminAnalytics.dealsTitle"
               descriptionKey="adminAnalytics.dealsDescription"
               messages={m}
@@ -201,6 +208,7 @@ export default async function AdminAnalyticsPage({
             <AdminAnalyticsUnavailable titleKey="adminAnalytics.repaymentsTitle" messages={m} />
           ) : (
             <AdminAnalyticsSection
+              id="repayments"
               titleKey="adminAnalytics.repaymentsTitle"
               descriptionKey="adminAnalytics.repaymentsDescription"
               messages={m}

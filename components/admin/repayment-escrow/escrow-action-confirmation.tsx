@@ -65,7 +65,7 @@ export function EscrowActionConfirmation({
 
   return (
     <>
-      <section className="grid gap-x-4 gap-y-1 rounded-md border border-border p-3 sm:grid-cols-2">
+      <section className="grid gap-x-4 gap-y-1 rounded-xl border border-border p-3 sm:grid-cols-2">
         <div className="flex items-baseline justify-between gap-3 text-sm">
           <span className="shrink-0 text-muted-foreground">{t('repaymentEscrow.confirmation.network')}</span>
           <span className="font-medium">{reviewed.network}</span>
@@ -113,7 +113,7 @@ export function EscrowActionConfirmation({
         </div>
       </section>
       {overriddenRoles.length > 0 && (
-        <section className="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+        <section className="space-y-1 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
           <p className="font-medium text-amber-700 dark:text-amber-400">
             {t('repaymentEscrow.confirmation.overriddenRolesTitle')}
           </p>
@@ -134,7 +134,7 @@ export function EscrowActionConfirmation({
       <EscrowPayloadDiff generated={generated} reviewed={reviewed} />
 
       {warnings.length > 0 && (
-        <ul className="space-y-1 rounded-md border border-border p-3 text-sm text-muted-foreground">
+        <ul className="space-y-1 rounded-xl border border-border p-3 text-sm text-muted-foreground">
           {warnings.map((warning) => (
             <li key={warning.kind} className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -145,7 +145,7 @@ export function EscrowActionConfirmation({
       )}
 
       {requiresRolesConfirmation && (
-        <div className="flex items-start gap-3 rounded-md border border-border bg-muted/50 px-3 py-2">
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-3 py-2">
           <Checkbox
             id="repayment-roles-confirmed"
             checked={rolesConfirmed}

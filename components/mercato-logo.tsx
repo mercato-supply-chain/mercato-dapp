@@ -24,3 +24,16 @@ export function MercatoLogo({ className, onBrand }: MercatoLogoProps) {
     />
   )
 }
+
+export function MercatoWordmark() {
+  return (
+    <span className="inline-flex items-center gap-2 align-middle text-[1.6rem] max-[360px]:text-xl font-bold leading-none tracking-[-0.055em] text-pine dark:text-white">
+      <span
+        aria-hidden
+        className="size-7 max-[360px]:size-6 bg-evergreen dark:bg-white"
+        style={{ mask: 'url(/mercato.svg) center / 165% auto no-repeat' }}
+      />
+      Mercato
+    </span>
+  )
+}

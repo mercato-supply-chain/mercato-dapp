@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 
 /**
  * Server-only Supabase client using the service role key.
- * Bypasses RLS – use only for trusted server-side operations (e.g. public catalog read).
+ * Bypasses RLS – use only for trusted server-side operations (e.g. public profile queries).
  * Do not expose this client or the service role key to the client.
  */
 export function createServiceClient() {

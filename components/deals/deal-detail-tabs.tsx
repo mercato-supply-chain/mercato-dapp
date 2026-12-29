@@ -18,7 +18,7 @@ export function DealDetailTabs({ deal, indexerEscrow }: DealDetailTabsProps) {
   const { t } = useI18n()
   return (
     <Tabs defaultValue="details" className="w-full">
-      <TabsList className="grid w-full grid-cols-3">
+      <TabsList className="mb-2 grid h-auto w-full grid-cols-3 rounded-2xl bg-mist dark:bg-muted [&_button]:h-full [&_button]:whitespace-normal [&_button]:rounded-xl [&_button]:px-1 [&_button]:py-2 [&_button]:text-xs sm:[&_button]:text-sm [&_button[data-state=active]]:bg-evergreen [&_button[data-state=active]]:text-white">
         <TabsTrigger value="details">{t('dealDetail.tabDetails')}</TabsTrigger>
         <TabsTrigger value="onchain">{t('dealDetail.tabOnchain')}</TabsTrigger>
         <TabsTrigger value="documents">{t('dealDetail.tabDocuments')}</TabsTrigger>

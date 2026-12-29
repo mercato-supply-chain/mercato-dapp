@@ -4,7 +4,7 @@ import type { Deal } from '@/lib/types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { mapDealFromDb, type DealRow } from '@/lib/deals'
 
-export type FeedEventType = 'open' | 'funded' | 'production' | 'milestone' | 'repaid'
+export type FeedEventType = 'open' | 'expired' | 'funded' | 'production' | 'milestone' | 'repaid'
 
 export type LandingFeedItem = {
   id: string
@@ -63,7 +63,10 @@ function milestoneEvent(
 }
 
 export function dealToFeedItem(deal: Deal): LandingFeedItem {
-  const base = EVENT_BY_STATUS[deal.status] ?? EVENT_BY_STATUS.awaiting_funding
+  const base: { type: FeedEventType; labelKey: string } =
+    deal.status === 'awaiting_funding' && deal.fundingStatus === 'expired'
+      ? { type: 'expired', labelKey: 'dealDetail.fundingExpired' }
+      : EVENT_BY_STATUS[deal.status] ?? EVENT_BY_STATUS.awaiting_funding
   const completed = deal.milestones.filter((m) => m.status === 'completed').length
   const eventType =
     deal.status === 'in_progress' || deal.status === 'milestone_pending'

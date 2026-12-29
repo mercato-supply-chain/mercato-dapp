@@ -22,7 +22,7 @@ export function AdminPlatformSnapshot({ stats, t }: AdminPlatformSnapshotProps) 
 
   return (
     <div className="space-y-4">
-      <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+      <h2 className="workspace-heading">
         {m.sectionCommunity}
       </h2>
       <div className="grid gap-4 lg:grid-cols-2">

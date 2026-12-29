@@ -20,6 +20,11 @@
     }
   }
 
+  /* Keep the article contents and event header sticky against the viewport. */
+  body:has(main[data-reading-page]) {
+    overflow-x: clip;
+  }
+
   main#main {
     scroll-margin-top: 4rem;
   }
@@ -37,15 +42,15 @@
     --card-foreground: 150 15% 8%;
     --popover: 0 0% 100%;
     --popover-foreground: 150 15% 8%;
-    --primary: 150 15% 8%;
+    --primary: 163 87% 21%;
     --primary-foreground: 0 0% 98%;
     --secondary: 143 44% 96%;
     --secondary-foreground: 151 45% 19%;
     --muted: 143 30% 95%;
-    --muted-foreground: 150 10% 42%;
-    --accent: 146 49% 29%;
+    --muted-foreground: 158 10% 36%;
+    --accent: 163 87% 21%;
     --accent-foreground: 0 0% 98%;
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 2 68% 42%;
     --destructive-foreground: 0 0% 98%;
     --border: 143 20% 88%;
     --input: 143 20% 88%;
@@ -100,7 +105,7 @@
     --card-foreground: 0 0% 96%;
     --popover: 0 0% 7%;
     --popover-foreground: 0 0% 96%;
-    --primary: 0 0% 98%;
+    --primary: 156 56% 75%;
     --primary-foreground: 0 0% 6%;
     --secondary: 0 0% 9%;
     --secondary-foreground: 0 0% 96%;
@@ -108,8 +113,8 @@
     --muted-foreground: 0 0% 58%;
     --accent: 145 44% 44%;
     --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 3 93% 77%;
+    --destructive-foreground: 0 55% 12%;
     --border: 0 0% 14%;
     --input: 0 0% 14%;
     --ring: 145 44% 44%;
@@ -807,4 +812,221 @@
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
+}
+
+/* Shared public layout, from the landing page through the marketplace. */
+@layer components {
+  .market-wrap {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12;
+  }
+
+  .market-heading {
+    @apply text-balance font-semibold leading-[1.08] tracking-[-0.05em] text-pine dark:text-foreground;
+    font-size: clamp(2.125rem, 3.6vw, 3rem);
+  }
+
+  .market-action {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-evergreen px-6 py-3 text-center text-[15px] font-medium text-white transition-colors hover:bg-pine focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring;
+  }
+}
+
+@layer components {
+  /* Dashboard and deal pages share the marketplace palette and typography. */
+  .finance-workspace {
+    --primary: 163 87% 21%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 163 87% 21%;
+    --font-display: var(--font-geist-sans);
+  }
+
+  .dark .finance-workspace {
+    --primary: 156 56% 75%;
+    --primary-foreground: 160 67% 10%;
+    --accent: 156 56% 75%;
+    --accent-foreground: 160 67% 10%;
+  }
+
+  .workspace-page {
+    @apply mx-auto w-full min-w-0 max-w-7xl px-5 py-7 sm:px-8 sm:py-10 xl:px-12 xl:py-12;
+  }
+
+  .workspace-heading {
+    @apply text-2xl font-semibold leading-tight tracking-[-0.04em] text-pine dark:text-foreground;
+  }
+
+  .workspace-summary {
+    @apply grid gap-y-6 rounded-2xl bg-mist px-5 py-6 sm:px-7 sm:py-7 dark:bg-muted;
+  }
+
+  .workspace-summary > * {
+    @apply min-w-0 sm:border-l sm:px-5 sm:first:border-0 sm:first:pl-0 sm:last:pr-0 xl:px-7;
+  }
+}
+
+.finance-workspace :where([data-ui="card"]) {
+  @apply rounded-2xl shadow-none;
+}
+
+.finance-workspace :where([data-ui="button"][data-size="default"], [data-ui="button"][data-size="lg"]) {
+  @apply rounded-full;
+}
+
+@media (max-width: 639px) {
+  .finance-workspace :where([data-ui="card"] > .p-6) {
+    @apply px-4;
+  }
+}
+
+.admin-queue :where([data-ui="button"]) {
+  @apply min-h-10 h-auto whitespace-normal rounded-full;
+}
+
+/* Dialog commands can span multiple lines in any supported language. */
+:is([role="dialog"], [role="alertdialog"]) :where([data-ui="button"]:not([data-size="icon"])) {
+  @apply h-auto min-h-10 whitespace-normal;
+}
+
+.admin-dialog {
+  @apply max-h-[90dvh] w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-2xl p-5 sm:p-7;
+  overflow-wrap: anywhere;
+}
+
+.admin-dialog :where(input:not([type="checkbox"]), textarea) {
+  @apply rounded-xl;
+}
+
+.workspace-records th {
+  @apply bg-mist text-xs font-medium text-pine dark:bg-muted dark:text-foreground;
+}
+
+.workspace-records td {
+  @apply align-middle;
+  overflow-wrap: anywhere;
+}
+
+.record-list, [data-ui="table-container"]:has(> .workspace-records) {
+  container-type: inline-size;
+}
+
+@container (min-width: 55rem) {
+  .workspace-records:not(.wide-records) {
+    table-layout: fixed;
+  }
+
+  .workspace-records :is(th, td) {
+    @apply px-3;
+  }
+
+  .user-records th:first-child {
+    width: 26%;
+  }
+
+  .user-records th:last-child {
+    width: 3rem;
+  }
+
+  .workspace-records th {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* For narrow workspaces and reports too wide for columns, keep each
+   record's actions and labels visible together. */
+.workspace-records {
+  --record-columns: 1;
+}
+
+@container (min-width: 34rem) {
+  .workspace-records {
+    --record-columns: 2;
+  }
+}
+
+@container (min-width: 55rem) {
+  .wide-records {
+    --record-columns: 4;
+  }
+}
+
+@container (width < 55rem) {
+  .workspace-records thead, .workspace-records th {
+    @apply sr-only;
+  }
+  .workspace-records tbody {
+    display: block;
+  }
+  .workspace-records tbody tr {
+    display: grid;
+  }
+}
+
+.wide-records thead, .wide-records th {
+  @apply sr-only;
+}
+
+.wide-records tbody {
+  display: block;
+}
+
+.wide-records tbody tr {
+  display: grid;
+}
+
+.workspace-records tbody tr {
+  @apply gap-x-6 gap-y-3 p-4 sm:p-5;
+  grid-template-columns: repeat(var(--record-columns), minmax(0, 1fr));
+}
+
+.workspace-records td:first-child,
+.workspace-records td:has(details) {
+  grid-column: 1 / -1;
+}
+
+.workspace-records [data-label]::before {
+  content: attr(data-label);
+  @apply text-xs font-medium text-muted-foreground;
+}
+
+@container (min-width: 55rem) {
+  .workspace-records:not(.wide-records) [data-label]::before {
+    content: none;
+  }
+}
+
+@container (width < 55rem) {
+  .workspace-records tbody td {
+    @apply min-w-0 p-0;
+  }
+
+  .workspace-records [data-label] {
+    @apply flex flex-wrap items-baseline justify-between gap-2;
+  }
+
+  .workspace-records details[open] {
+    @apply w-full;
+  }
+}
+
+.wide-records tbody td {
+  @apply min-w-0 p-0;
+}
+
+.wide-records [data-label] {
+  @apply flex flex-wrap items-baseline justify-between gap-2 sm:flex-col sm:gap-1;
+}
+
+.wide-records td:first-child {
+  @apply text-base font-semibold;
+}
+
+.wide-records td:last-child {
+  @apply self-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-radix-popper-content-wrapper] *,
+  [role="dialog"], [role="alertdialog"], [data-radix-focus-guard] {
+    animation: none !important;
+    transition: none !important;
+  }
 }

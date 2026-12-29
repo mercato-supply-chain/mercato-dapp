@@ -93,14 +93,14 @@ export function SettingsAvatarUpload({
   }
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div className="flex items-center gap-4 border-b pb-5">
       <div className="relative shrink-0">
         <UserAvatar
           name={displayName}
           userType={userType}
           avatarUrl={value}
           size="md"
-          className="h-20 w-20 text-lg"
+          className="size-16 text-lg sm:size-20"
         />
         {isUploading && (
           <div className="absolute inset-0 flex items-center justify-center rounded-full bg-background/60 backdrop-blur-[1px]">
@@ -115,7 +115,7 @@ export function SettingsAvatarUpload({
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 rounded-full"
+            className="h-10 rounded-full"
             disabled={isUploading}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -127,7 +127,7 @@ export function SettingsAvatarUpload({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="h-10 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
               disabled={isUploading}
               onClick={handleRemove}
             >
@@ -136,7 +136,7 @@ export function SettingsAvatarUpload({
             </Button>
           ) : null}
         </div>
-        <p className="text-xs text-muted-foreground">{t('settings.avatarHint')}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t('settings.avatarHint')} {t('settings.photoSaved')}</p>
       </div>
 
       <input

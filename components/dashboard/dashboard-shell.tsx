@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Menu, PanelLeft, PanelLeftClose } from 'lucide-react'
+import { ChevronDown, PanelLeft, PanelLeftClose } from 'lucide-react'
 import { Navigation } from '@/components/navigation'
 import { WalletAppProviders } from '@/components/providers/wallet-app-providers'
 import { DashboardSidebar } from '@/components/dashboard/dashboard-sidebar'
@@ -66,7 +66,7 @@ export function DashboardShell({ userType, children }: DashboardShellProps) {
   return (
     <WalletAppProviders>
     <div className="flex min-h-screen flex-col">
-      <Navigation />
+      <Navigation dashboard />
 
       <div className="flex flex-1">
         <aside
@@ -74,24 +74,25 @@ export function DashboardShell({ userType, children }: DashboardShellProps) {
           data-sidebar-collapsed={collapsed ? 'true' : 'false'}
           style={{ width: `var(${SIDEBAR_COLLAPSED_CSS_VAR}, ${SIDEBAR_WIDTH_EXPANDED})` }}
           className={cn(
-            'hidden shrink-0 border-r border-border/60 bg-muted/20 transition-[width] duration-200 ease-in-out lg:block',
+            'hidden shrink-0 border-r border-border/60 bg-mist/60 dark:bg-muted/25 transition-[width] duration-200 ease-in-out lg:block',
             'lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto',
           )}
         >
           <div className={cn('flex flex-col', collapsed ? 'p-2' : 'p-4')}>
             <div
               className={cn(
-                'mb-4 flex items-center',
+                'mb-6 flex items-center border-b pb-4',
                 collapsed ? 'justify-center' : 'justify-between gap-2',
               )}
             >
               {!collapsed ? (
                 <p
                   className={cn(
-                    'min-w-0 flex-1 rounded-xl px-3 py-2 text-xs font-semibold',
-                    theme.badge,
+                    'flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-sm font-semibold',
+                    theme.accent,
                   )}
                 >
+                  {theme.icon}
                   {t(`dashboard.roles.${userType}` as 'dashboard.roles.pyme')}
                 </p>
               ) : null}
@@ -117,18 +118,21 @@ export function DashboardShell({ userType, children }: DashboardShellProps) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3 lg:hidden">
+          <div className="flex items-center gap-3 border-b bg-mist px-5 py-2 dark:bg-muted lg:hidden">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="shrink-0" aria-label={t('dashboardNav.openMenu')}>
-                  <Menu className="h-5 w-5" />
+                <Button variant="ghost" className="-ml-3 rounded-full text-primary" aria-label={t('dashboardNav.openMenu')}>
+                  {theme.icon}
+                  {t(`dashboard.roles.${userType}`)}
+                  <ChevronDown className="size-4" aria-hidden />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[min(100vw-2rem,18rem)] p-0">
+              <SheetContent side="left" aria-describedby={undefined} className="flex w-[min(calc(100vw-2rem),18rem)] flex-col gap-0 p-0">
                 <SheetTitle className="sr-only">{t('dashboardNav.sidebarLabel')}</SheetTitle>
                 <div className="border-b border-border px-4 py-4">
                   <p className="text-sm font-semibold">{t('nav.dashboard')}</p>
-                  <p className={cn('mt-1 text-xs', theme.accent)}>
+                  <p className={cn('mt-1 flex items-center gap-2 text-sm', theme.accent)}>
+                    {theme.icon}
                     {t(`dashboard.roles.${userType}` as 'dashboard.roles.pyme')}
                   </p>
                 </div>
@@ -137,10 +141,9 @@ export function DashboardShell({ userType, children }: DashboardShellProps) {
                 </div>
               </SheetContent>
             </Sheet>
-            <span className="text-sm font-medium text-muted-foreground">{t('dashboardNav.menuHint')}</span>
           </div>
 
-          <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-x-hidden">{children}</main>
+          <main id="main" tabIndex={-1} className="finance-workspace min-w-0 flex-1">{children}</main>
         </div>
       </div>
     </div>

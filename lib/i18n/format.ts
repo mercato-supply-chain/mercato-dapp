@@ -20,6 +20,10 @@ export function formatMoney(locale: Locale, value: number): string {
 }
 
 /** Repayment values already display their USDC unit separately. */
+export function formatUsdcAmount(locale: Locale, value: number): string {
+  return formatDecimal(value, { minFractionDigits: 2, maxFractionDigits: 7 }, intlLocales[locale])
+}
+
 export function formatAmount(locale: Locale, value: number): string {
   return formatDecimal(value, { minFractionDigits: 2, maxFractionDigits: 2 }, intlLocales[locale])
 }

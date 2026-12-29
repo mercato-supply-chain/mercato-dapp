@@ -67,14 +67,14 @@ export function LocalizedErrorBoundary({
       className={
         isPage
           ? `flex min-h-[50vh] flex-col items-center justify-center px-4 py-16 text-center ${className}`
-          : `rounded-xl border border-border bg-card px-6 py-12 text-center ${className}`
+          : `rounded-2xl bg-mist dark:bg-muted px-6 py-12 text-center ${className}`
       }
     >
       <AlertTriangle
-        className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40"
+        className="mx-auto mb-5 size-10 text-primary"
         aria-hidden="true"
       />
-      <h2 className="text-base font-semibold text-foreground tracking-tight sm:text-lg">
+      <h2 className="workspace-heading">
         {resolvedTitle}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
@@ -82,13 +82,13 @@ export function LocalizedErrorBoundary({
       </p>
 
       {error.digest ? (
-        <p className="mt-3 text-xs text-muted-foreground/60 font-mono select-all">
+        <p className="mt-3 text-xs text-muted-foreground font-mono break-all select-all">
           {diagnosticLabel}: {error.digest}
         </p>
       ) : null}
 
       <div className="mt-6 flex items-center justify-center gap-3">
-        <Button variant="outline" size="sm" onClick={reset}>
+        <Button size="default" onClick={reset}>
           {resolvedAction}
         </Button>
       </div>

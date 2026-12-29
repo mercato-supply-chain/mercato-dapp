@@ -56,9 +56,9 @@ export default async function DeliveriesPage() {
   }
 
   return (
-          <div className="container mx-auto px-4 py-8">
+          <div className="workspace-page">
         <div className="mb-6">
-          <h1 className="text-3xl font-bold">{m.deliveries.title}</h1>
+          <h1 className="market-heading">{m.deliveries.title}</h1>
           <p className="text-muted-foreground">{m.deliveries.description}</p>
         </div>
 
