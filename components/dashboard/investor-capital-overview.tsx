@@ -174,6 +174,7 @@ export function InvestorCapitalOverview({ viewerRole = 'investor' }: { viewerRol
           depositToVault={depositToVault}
           withdrawFromVault={withdrawFromVault}
           onRefreshBalances={refreshBalances}
+          enablePollarProvisioning={viewerRole === 'investor'}
         />
       </div>
     </div>

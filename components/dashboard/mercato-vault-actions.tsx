@@ -1,5 +1,7 @@
 'use client'
 
+import { PollarWalletSetup } from '@/components/wallet/pollar-wallet-setup'
+import { usePollarSession } from '@/providers/pollar-provider'
 import Link from 'next/link'
 import { useCallback, useId, useState } from 'react'
 import { ArrowRight, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react'
@@ -31,18 +33,21 @@ type Props = {
   withdrawFromVault: (...args: unknown[]) => Promise<unknown>
   onRefreshBalances?: () => Promise<unknown>
   initialTab?: 'deposit' | 'withdraw'
+  enablePollarProvisioning?: boolean
   variant?: 'panel' | 'card'
 }
 
 export function MercatoVaultActions(props: Props) {
   const { messages: { treasury: m } } = useI18n()
+  // Preserve the typed draft while wallet setup remounts the review form.
+  const [depositDraft, setDepositDraft] = useState('')
   if (!props.vaultMeta?.vaultAddress) {
     return <p role="status" className="rounded-2xl border p-5 text-sm text-muted-foreground">{m.noVault}</p>
   }
 
   // A review belongs to one wallet, contract and entry point.
   return <VaultForm key={[props.walletAddress, props.vaultMeta.vaultAddress, props.initialTab].join(':')}
-    {...props} vaultMeta={props.vaultMeta} />
+    {...props} depositDraft={depositDraft} setDepositDraft={setDepositDraft} vaultMeta={props.vaultMeta} />
 }
 
 function VaultForm({
@@ -58,12 +63,13 @@ function VaultForm({
   withdrawFromVault,
   onRefreshBalances,
   initialTab = 'deposit',
-  variant,
-}: Props & { vaultMeta: MercatoVaultMeta }) {
+  variant, enablePollarProvisioning, depositDraft, setDepositDraft,
+}: Props & { vaultMeta: MercatoVaultMeta; depositDraft: string; setDepositDraft: (value: string) => void }) {
+  const pollar = usePollarSession()
   const { locale, t, messages: { treasury: m } } = useI18n()
   const id = useId()
   const [tab, setTab] = useState(initialTab)
-  const [inputs, setInputs] = useState({ deposit: '', withdraw: '' })
+  const [withdrawDraft, setWithdrawDraft] = useState('')
   const [step, setStep] = useState<'edit' | 'review' | 'busy' | 'success'>('edit')
   const [error, setError] = useState('')
   const [hash, setHash] = useState('')
@@ -78,10 +84,12 @@ function VaultForm({
   const available = deposit
     ? walletRawBalance || displayToRawAmount(walletBalance)
     : vaultRawBalance || displayToRawAmount(vaultBalance)
-  const value = inputs[tab].trim()
+  const needsSetup = deposit && enablePollarProvisioning && !walletAddress && pollar.isAuthenticated && !multi
+  const draft = deposit ? depositDraft : withdrawDraft
+  const value = draft.trim()
   const raw = parseVaultInput(value, decimals)
   const invalid = !raw
-  const problem = isLoadingBalances ? '' : available <= 0 ? m.emptyBalance
+  const problem = isLoadingBalances || needsSetup ? '' : available <= 0 ? m.emptyBalance
     : !value ? '' : invalid ? t('treasury.invalid', { digits: decimals }) : raw > available ? m.over : ''
   const allowed = Boolean(walletAddress && canSignTransactions && !multi && !isLoadingBalances && !invalid && raw <= available)
   const format = (n: number, digits = decimals) => n.toLocaleString(intlLocales[locale], { maximumFractionDigits: digits })
@@ -89,7 +97,7 @@ function VaultForm({
   const apy = vaultMeta.apy
   const earnings = projectedEarnings(amount, apy)
   const review = deposit ? m.reviewIn : m.reviewOut
-  const setAmount = (next: string) => setInputs({ ...inputs, [tab]: next })
+  const setAmount = deposit ? setDepositDraft : setWithdrawDraft
 
   async function confirm() {
     if (!allowed || step !== 'review') return
@@ -142,8 +150,8 @@ function VaultForm({
             <div className="space-y-3 rounded-2xl border border-transparent bg-mist p-4 focus-within:border-primary dark:bg-muted">
               <label htmlFor={id} className="block text-sm font-medium">{m.amount}</label>
               <div className="flex items-center gap-2">
-                <input id={id} inputMode="decimal" placeholder="0" autoComplete="off" value={inputs[tab]}
-                  onChange={e => setAmount(e.target.value)} disabled={!canSignTransactions || multi}
+                <input id={id} inputMode="decimal" placeholder="0" autoComplete="off" value={draft}
+                  onChange={e => setAmount(e.target.value)} disabled={(!canSignTransactions && !needsSetup) || multi}
                   aria-invalid={!!problem} aria-describedby={id + '-balance'}
                   className="min-w-0 flex-1 bg-transparent text-3xl font-semibold tracking-tight tabular-nums outline-none placeholder:text-muted-foreground/60" />
                 <TokenAvatar symbol={supply.symbol} size="sm" />
@@ -168,7 +176,7 @@ function VaultForm({
         </>
       )}
       <div id={id + '-balance'} aria-live="polite" className="text-sm text-destructive empty:hidden">
-        {!busy && (multi ? m.multi : !walletAddress || !canSignTransactions ? m.signer : problem)}
+        {!busy && !needsSetup && (multi ? m.multi : !walletAddress || !canSignTransactions ? m.signer : problem)}
       </div>
       <dl className="space-y-3 text-sm">
         <Row label={m.network} value={<NetworkLabel />} />
@@ -180,7 +188,7 @@ function VaultForm({
         {!editing && <VaultTerms fees={vaultMeta.feesBps} />}
       </dl>
       {error && <p role="alert" className="break-words text-sm text-destructive">{error}</p>}
-      {!walletAddress || !canSignTransactions ? (
+      {needsSetup ? <PollarWalletSetup /> : !walletAddress || !canSignTransactions ? (
         <Button asChild className="h-12 w-full"><Link href="/dashboard/wallets">{m.manage}<ArrowRight /></Link></Button>
       ) : editing ? (
         <Button disabled={!allowed} className="h-12 w-full" onClick={() => setStep('review')}>{review}<ArrowRight /></Button>

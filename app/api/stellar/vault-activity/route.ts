@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/route-auth'
 import { getMercatoVaultContractId, isDefindexConfigured } from '@/lib/defindex/config'
 import { isLikelyStellarAccountId, isLikelyStellarContractId } from '@/lib/defindex/stellar-address'
+import { getAppStellarNetwork } from '@/lib/stellar/network-config'
 import {
   fetchVaultActivityForAccount,
   summarizeVaultActivity,
@@ -44,6 +45,7 @@ export async function GET(request: Request) {
       vaultContractId: vaultAddress,
       limit: limit ?? 20,
       cursor,
+      network: getAppStellarNetwork(),
     })
 
     return NextResponse.json({

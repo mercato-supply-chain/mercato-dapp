@@ -58,7 +58,7 @@ export interface DealsBrowsePage {
 }
 
 export interface DealsBrowseResponse extends DealsBrowsePage {
-  summary: DealsBrowseSummary
+  summary: DealsBrowseSummary | null
   categories: string[]
 }
 
@@ -154,25 +154,6 @@ export function dealsStatusFilterClauses(
       return ['status.in.(completed,cancelled)']
     default:
       return []
-  }
-}
-
-export type DealsSummaryCountKind = 'open' | 'expired' | 'active' | 'completed'
-
-/** PostgREST clauses for the stat tiles (the `open` tile also counts extended deals). */
-export function dealsSummaryStatusClauses(
-  kind: DealsSummaryCountKind,
-  nowIso: string,
-): string[] {
-  switch (kind) {
-    case 'open':
-      return [...uninvestedSeekingFundingClauses(), fundingWindowOpenClause(nowIso)]
-    case 'expired':
-      return [...uninvestedSeekingFundingClauses(), ...fundingWindowClosedClauses(nowIso)]
-    case 'active':
-      return ['status.in.(funded,in_progress)']
-    case 'completed':
-      return ['status.in.(completed,cancelled)']
   }
 }
 
@@ -308,37 +289,50 @@ async function countDeals(
   return count ?? 0
 }
 
+// During a rolling deployment the app can reach a database that has not yet
+// installed deals_browse_meta. Keep the same RLS scope and never sum a partial page.
+async function readPreMigrationMeta(client: SupabaseClient): Promise<DealsBrowseMeta> {
+  const { data, count, error } = await client.from('deals')
+    .select('status, amount, category, funding_expires_at, investor_id, funded_at', { count: 'exact' })
+    .limit(1000)
+  if (error || !data || count !== data.length) {
+    throw new Error('Marketplace totals unavailable', { cause: error })
+  }
+  const summary = { total: data.length, open: 0, expired: 0, active: 0, completed: 0, totalValue: 0 }
+  const categories = new Set<string>()
+  const now = Date.now()
+  for (const row of data) {
+    summary.totalValue += Number(row.amount ?? 0)
+    if (row.category) categories.add(row.category)
+    if (row.status === 'seeking_funding' && !row.investor_id && !row.funded_at) {
+      if (row.funding_expires_at && Date.parse(row.funding_expires_at) <= now) summary.expired++
+      else summary.open++
+    } else if (row.status === 'funded' || row.status === 'in_progress') summary.active++
+    else if (row.status === 'completed' || row.status === 'cancelled') summary.completed++
+  }
+  return { summary, categories: [...categories].sort() }
+}
+
 /** Summary tiles + category options, aggregated server-side. */
 export async function fetchDealsBrowseMeta(client: SupabaseClient): Promise<DealsBrowseMeta> {
-  const nowIso = new Date().toISOString()
-  const [total, open, expired, active, completed, meta] = await Promise.all([
-    countDeals(client, [], null),
-    countDeals(client, dealsSummaryStatusClauses('open', nowIso), null),
-    countDeals(client, dealsSummaryStatusClauses('expired', nowIso), null),
-    countDeals(client, dealsSummaryStatusClauses('active', nowIso), null),
-    countDeals(client, dealsSummaryStatusClauses('completed', nowIso), null),
-    // Narrow column read used for the total value and the category options.
-    client.from('deals').select('amount, category'),
-  ])
+  const { data, error } = await client.rpc('deals_browse_meta').single<{
+    total: number
+    open_count: number
+    expired: number
+    active: number
+    completed: number
+    total_value: number
+    categories: string[]
+  }>()
 
-  if (meta.error) {
-    console.error('[deals-browse] meta query failed', meta.error.message)
-  }
-  const rows = (meta.data ?? []) as { amount?: number | string | null; category?: string | null }[]
+  if (error?.code === 'PGRST202' || error?.code === '42883') return readPreMigrationMeta(client)
+  if (error || !data) throw new Error('Marketplace totals unavailable', { cause: error })
 
-  const categories = Array.from(
-    new Set(
-      rows
-        .map((row) => row.category)
-        .filter((value): value is string => typeof value === 'string' && value.length > 0),
-    ),
-  ).sort()
-
-  const totalValue = rows.reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
-
+  const { total, open_count: open, expired, active, completed, total_value: totalValue } = data
   return {
     summary: { total, open, expired, active, completed, totalValue },
-    categories,
+    // Keep the original UTF-16 ordering independent of the database collation.
+    categories: data.categories.sort(),
   }
 }
 

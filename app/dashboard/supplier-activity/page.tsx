@@ -94,6 +94,7 @@ export default async function SupplierActivityPage({ searchParams }: PageProps) 
         values={{
           companyId: filters.companyId,
           productId: filters.productId,
+          productName: data.filterProducts.find((p) => p.id === filters.productId)?.name,
           category: filters.category,
           commercialStatus: filters.commercialStatus,
           dateFrom: filters.dateFrom,

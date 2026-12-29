@@ -226,6 +226,7 @@
     "active": "Ativas",
     "completed": "Concluída",
     "totalValue": "Valor total",
+    "summaryUnavailable": "Os totais do marketplace não estão disponíveis no momento. As operações e os filtros continuam funcionando.",
     "allDeals": "Todas as operações",
     "searchPlaceholder": "Buscar pedidos ou empresas",
     "searchAria": "Buscar operações",
@@ -647,7 +648,21 @@
       "selectedRole": "Tipo de conta · {role}",
       "investorContact": "Seu e-mail e telefone, se informados, aparecem no seu perfil público de investidor.",
       "walletLater": "Você também pode conectar uma carteira depois nas configurações.",
-      "supplierProfileHint": "Depois, adicione seu logotipo e as categorias da empresa ao perfil de fornecedor."
+      "supplierProfileHint": "Depois, adicione seu logotipo e as categorias da empresa ao perfil de fornecedor.",
+      "nextActions": {
+        "heading": "O que fazer agora",
+        "description": {
+          "investor": "Explore os deals abertos e financie sua primeira fatura de fornecedor.",
+          "pyme": "Solicite financiamento de estoque criando seu primeiro deal.",
+          "supplier": "Depois, adicione seu logotipo e as categorias da empresa ao perfil de fornecedor."
+        },
+        "primary": {
+          "investor": "Explorar o marketplace",
+          "pyme": "Criar um deal",
+          "supplier": "Configurar perfil de fornecedor"
+        },
+        "dashboard": "Ir para o painel"
+      }
     },
     "photoSaved": "Alterações na foto são salvas imediatamente.",
     "supplierNotice": "Gerencie suas empresas e categorias no perfil de fornecedor."
@@ -806,7 +821,21 @@
     "balanceRefreshed": "Saldo atualizado",
     "disconnect": "Desconectar",
     "activateEmbedded": "Ativar carteira embutida",
-    "defaultWalletName": "Carteira"
+    "activateRetry": "Tentar novamente",
+    "activateAlreadyFunded": "Carteira já ativada",
+    "activatePendingApproval": "Aprovação solicitada no Pollar — verifique seu app de carteira para confirmar",
+    "activateTemporaryFailure": "Ativação temporariamente indisponível. Tente novamente em breve.",
+    "walletSetupRoleHint": "Sem carteira? Você ainda pode explorar —",
+    "walletSetupRoleLink": "Continuar sem carteira",
+    "defaultWalletName": "Carteira",
+    "createPollar": "Criar carteira Pollar",
+    "creatingPollar": "Criando sua carteira Pollar…",
+    "restoringPollar": "Restaurando sua sessão Pollar…",
+    "setupError": "Verifique a configuração da carteira",
+    "setupReady": "Sua carteira Pollar está pronta.",
+    "setupHint": "O valor informado será mantido. Você poderá revisar a transação antes de assinar.",
+    "retryWallet": "Tentar configurar novamente",
+    "signInPollar": "Entrar na Pollar"
   },
   "notifications": {
     "ariaLabel": "Notificações",
@@ -1536,6 +1565,13 @@
     "opLeadsDesc": "Revise as respostas do formulário e baixe os QR codes das páginas de evento."
   },
   "adminPage": {
+    "queuePagination": "Paginação da fila",
+    "queuePage": "Página {page} de {pages} · {total} operações · Todos os marcos ficam com sua operação",
+    "queuePrevious": "Anterior",
+    "queueNext": "Próxima",
+    "queueErrorTitle": "Não foi possível carregar esta fila",
+    "queueErrorHint": "A solicitação falhou. Tente novamente para carregar a página atual.",
+    "queueRetry": "Tentar novamente",
     "backDashboard": "Painel",
     "title": "Aprovações de garantia",
     "subtitle": "Crie garantias de pagamento, confira os fundos e revise os marcos antes de assinar.",
@@ -1564,7 +1600,8 @@
     "releaseListHint": "A fila usa o último status de pagamento salvo. Confira o saldo atual da garantia e aprove os marcos pendentes antes da liberação.",
     "vaultTitle": "Cofre Mercato",
     "vaultSubtitle": "Publique ou configure o cofre DeFindex da plataforma usado na tesouraria.",
-    "vaultPageSubtitle": "Monitore a saúde, a alocação e os riscos do cofre — ou publique e configure um novo."
+    "vaultPageSubtitle": "Monitore a saúde, a alocação e os riscos do cofre — ou publique e configure um novo.",
+    "currentPage": "Nesta página"
   },
   "adminOverview": {
     "title": "Visão geral das operações",

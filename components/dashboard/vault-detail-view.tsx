@@ -42,6 +42,7 @@ type VaultDetailViewProps = {
   onRefreshBalances?: () => Promise<unknown>
   onBack: () => void
   initialTab?: 'deposit' | 'withdraw'
+  enablePollarProvisioning?: boolean
 }
 
 export function VaultDetailView({
@@ -60,6 +61,7 @@ export function VaultDetailView({
   onRefreshBalances,
   onBack,
   initialTab = 'deposit',
+  enablePollarProvisioning = false,
 }: VaultDetailViewProps) {
   const { t, locale, messages: { treasury: m } } = useI18n()
   const supply = getPrimarySupplyAsset(vaultMeta)
@@ -141,6 +143,7 @@ export function VaultDetailView({
             onRefreshBalances={onRefreshBalances}
             initialTab={initialTab}
             variant="panel"
+            enablePollarProvisioning={enablePollarProvisioning}
           />
         </div>
         <div className="min-w-0 space-y-5 sm:space-y-6 xl:col-start-1 xl:row-start-2">

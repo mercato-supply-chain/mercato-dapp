@@ -1,8 +1,7 @@
-'use client'
-
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { AdminQueueSelect } from './admin-queue-select'
 import { CheckCircle2 } from 'lucide-react'
-import { useI18n } from '@/lib/i18n/provider'
+import { getServerDictionary } from '@/lib/i18n/server'
 
 type AdminQueueFiltersProps = {
   basePath: string
@@ -10,38 +9,33 @@ type AdminQueueFiltersProps = {
   sortOrder: 'newest' | 'oldest'
   uniquePymes: { id: string; name: string }[]
   uniqueSuppliers: { id: string; name: string }[]
-  hasFilters: boolean
 }
 
-export function AdminQueueFilters({
+export async function AdminQueueFilters({
   basePath,
   companyFilter,
   sortOrder,
   uniquePymes,
   uniqueSuppliers,
-  hasFilters,
 }: AdminQueueFiltersProps) {
-  const {
-    messages: { adminPage: m, adminTools },
-  } = useI18n()
-  const router = useRouter()
-  function apply(company: string | null, sort: string) {
-    const params = new URLSearchParams({ sort })
-    if (company) params.set('company', company)
-    router.push(basePath + '?' + params.toString(), { scroll: false })
-  }
-  if (!hasFilters && !companyFilter) return null
-
+  const { adminPage: m, adminTools } = await getServerDictionary()
   return (
     <div className="flex flex-wrap items-end gap-3">
       <label className="min-w-0 flex-[1_1_14rem] space-y-1.5 text-sm font-medium">
         <span>{m.filterCompany}</span>
-        <select
+        <AdminQueueSelect
+          basePath={basePath}
           className="block h-11 w-full rounded-xl border bg-card px-3 font-normal"
           value={companyFilter ?? ''}
-          onChange={(e) => apply(e.target.value, sortOrder)}
+          name="company"
+          sort={sortOrder}
         >
           <option value="">{m.filterAll}</option>
+          {companyFilter &&
+            !uniquePymes.some(({ id }) => 'pyme:' + id === companyFilter) &&
+            !uniqueSuppliers.some(({ id }) => 'supplier:' + id === companyFilter) && (
+              <option value={companyFilter}>{companyFilter}</option>
+            )}
           {[
             { key: 'pyme', label: adminTools.buyer, options: uniquePymes },
             { key: 'supplier', label: adminTools.supplier, options: uniqueSuppliers },
@@ -54,35 +48,36 @@ export function AdminQueueFilters({
               ))}
             </optgroup>
           ))}
-        </select>
+        </AdminQueueSelect>
       </label>
       <label className="min-w-0 flex-[1_1_10rem] space-y-1.5 text-sm font-medium sm:max-w-56">
         <span>{m.sortLabel}</span>
-        <select
+        <AdminQueueSelect
+          basePath={basePath}
           className="block h-11 w-full rounded-xl border bg-card px-3 font-normal"
           value={sortOrder}
-          onChange={(e) => apply(companyFilter, e.target.value)}
+          name="sort"
+          company={companyFilter}
         >
           <option value="newest">{m.newestFirst}</option>
           <option value="oldest">{m.oldestFirst}</option>
-        </select>
+        </AdminQueueSelect>
       </label>
       {companyFilter && (
-        <button
+        <Link
           className="h-11 text-sm font-medium text-primary hover:underline"
-          onClick={() => apply(null, sortOrder)}
+          href={basePath + '?sort=' + sortOrder}
+          scroll={false}
         >
           {adminTools.clear}
-        </button>
+        </Link>
       )}
     </div>
   )
 }
 
-export function AdminApprovalsEmpty({ emptyState }: { emptyState: boolean }) {
-  const {
-    messages: { adminPage: m },
-  } = useI18n()
+export async function AdminApprovalsEmpty({ emptyState }: { emptyState: boolean }) {
+  const { adminPage: m } = await getServerDictionary()
   if (!emptyState) return null
   return (
     <div className="rounded-2xl bg-mist px-6 py-12 text-center dark:bg-muted">

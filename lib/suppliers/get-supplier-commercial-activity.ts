@@ -115,11 +115,38 @@ export type SupplierCommercialActivityPayload = {
   page: number
   pageSize: number
   companies: Array<{ id: string; companyName: string }>
-  filterProducts: Array<{ id: string; name: string }>
+  filterProducts: Array<{ id: string; name: string; category: string }>
   filterCategories: string[]
 }
 
 const DEFAULT_PAGE_SIZE = 20
+const PRODUCT_LOOKUP_LIMIT = 50
+
+type ProductFilterRow = { id: string; name: string; category: string }
+type CategoryRow = { category: string | null }
+
+/**
+ * Resolves the company scope used for product/category filter lookups.
+ * When a company filter is set it is validated against the supplier's companies;
+ * an unknown company id falls back to the full supplier scope so filters never
+ * leak products from another supplier.
+ */
+function resolveFilterCompanyIds(
+  companyIds: string[],
+  requestedCompanyId: string | null | undefined,
+): string[] {
+  if (!requestedCompanyId) return companyIds
+  return companyIds.includes(requestedCompanyId) ? [requestedCompanyId] : companyIds
+}
+
+function dedupeCategories(rows: CategoryRow[] | null | undefined): string[] {
+  const seen = new Set<string>()
+  for (const row of rows ?? []) {
+    const category = row.category?.trim()
+    if (category) seen.add(category)
+  }
+  return Array.from(seen).sort((a, b) => a.localeCompare(b))
+}
 
 function toRpcFilters(ownerId: string, filters: SupplierCommercialFilters) {
   return {
@@ -165,21 +192,54 @@ export async function getSupplierCommercialActivity(
     ])
 
   const companyIds = (companies ?? []).map((c) => c.id)
-  // Only historical orders have product IDs. All orders can be filtered by category.
-  const { data: orders } =
-    companyIds.length > 0
-      ? await supabase
-          .from('deals')
-          .select('product_id, product_name, category')
-          .in('supplier_id', companyIds)
-          .order('created_at', { ascending: false })
-      : { data: [] }
-  const products = new Map<string, string>()
-  const categories = new Set<string>()
-  for (const order of orders ?? []) {
-    if (order.category) categories.add(order.category)
-    if (order.product_id && order.product_name && !products.has(order.product_id)) {
-      products.set(order.product_id, order.product_name)
+  const scopedCompanyIds = resolveFilterCompanyIds(companyIds, filters.companyId)
+  const selectedProductId = filters.productId ?? null
+
+  let filterProducts: ProductFilterRow[] = []
+  let filterCategories: string[] = []
+
+  if (scopedCompanyIds.length > 0) {
+    const [productsResult, categoriesResult, selectedProductResult] = await Promise.all([
+      supabase
+        .from('deals')
+        .select('id:product_id, name:product_name, category')
+        .in('supplier_id', scopedCompanyIds)
+        .not('product_id', 'is', null)
+        .not('product_name', 'is', null)
+        .order('product_name')
+        .limit(PRODUCT_LOOKUP_LIMIT),
+      supabase
+        .from('deals')
+        .select('category')
+        .in('supplier_id', scopedCompanyIds)
+        .not('category', 'is', null),
+      selectedProductId
+        ? supabase
+            .from('deals')
+            .select('id:product_id, name:product_name, category')
+            .eq('product_id', selectedProductId)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .in('supplier_id', companyIds)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ])
+
+    // Multiple historical orders may reference the same product.
+    const products = (productsResult.data ?? []) as ProductFilterRow[]
+    filterProducts = [...new Map(products.map((p) => [p.id, p])).values()]
+    filterCategories = dedupeCategories(categoriesResult.data as CategoryRow[] | null)
+
+    const selectedProduct = selectedProductResult.data as ProductFilterRow | null
+    if (selectedProduct && !filterProducts.some((p) => p.id === selectedProduct.id)) {
+      filterProducts = [
+        {
+          id: selectedProduct.id,
+          name: selectedProduct.name,
+          category: selectedProduct.category,
+        },
+        ...filterProducts,
+      ]
     }
   }
 
@@ -245,9 +305,7 @@ export async function getSupplierCommercialActivity(
       id: c.id,
       companyName: c.company_name || 'Company',
     })),
-    filterProducts: Array.from(products, ([id, name]) => ({ id, name })).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    ),
-    filterCategories: [...categories].sort(),
+    filterProducts,
+    filterCategories,
   }
 }

@@ -22,13 +22,13 @@ export async function GET(request: Request) {
 
     const [page, meta] = await Promise.all([
       fetchDealsBrowsePage(supabase, filters),
-      fetchDealsBrowseMeta(supabase),
+      fetchDealsBrowseMeta(supabase).catch(() => null),
     ])
 
     const body: DealsBrowseResponse = {
       ...page,
-      summary: meta.summary,
-      categories: meta.categories,
+      summary: meta?.summary ?? null,
+      categories: meta?.categories ?? [],
     }
     return NextResponse.json(body)
   } catch (error) {

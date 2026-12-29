@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api/route-auth'
 import { isLikelyStellarAccountId, isLikelyStellarContractId } from '@/lib/defindex/stellar-address'
-import { getSacTokenBalance } from '@/lib/stellar/sac-token-balance'
+import { getSacTokenBalance, SacTokenBalanceError } from '@/lib/stellar/sac-token-balance'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +27,12 @@ export async function GET(request: Request) {
     const balance = await getSacTokenBalance(account, assetContract, network)
     return NextResponse.json(balance)
   } catch (error) {
+    if (error instanceof SacTokenBalanceError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code, kind: error.kind },
+        { status: error.httpStatus },
+      )
+    }
     const message = error instanceof Error ? error.message : 'Failed to load SAC token balance.'
     return NextResponse.json({ error: message }, { status: 502 })
   }

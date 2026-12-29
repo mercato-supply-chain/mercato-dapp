@@ -71,7 +71,7 @@ function verifyFailureMessage(code: string | undefined, fallback: string): strin
  */
 export async function verifyPollarAccessToken(params: {
   accessToken: string
-  publicKey: string
+  publicKey?: string
   network: PollarNetwork
   publishableApiKey: string
   secretApiKey?: string
@@ -136,7 +136,7 @@ export async function verifyPollarAccessToken(params: {
   }
 
   const walletAddress = walletAddressFromTokenVerifyContent(json.content)
-  if (walletAddress && walletAddress !== params.publicKey) {
+  if (params.publicKey && walletAddress && walletAddress !== params.publicKey) {
     return { ok: false, status: 401, message: 'Wallet address does not match Pollar session' }
   }
 

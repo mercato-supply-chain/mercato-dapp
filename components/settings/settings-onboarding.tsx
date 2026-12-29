@@ -1,25 +1,32 @@
 'use client'
 
 import { useMemo, useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Check, Loader2, Package, Store, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { OnboardingNextActions } from './onboarding-next-actions'
 import { ProfileFields, type ProfileDetails } from './profile-fields'
 import { WalletStatusCard } from '@/components/wallet/wallet-status-card'
 import { visibleAccountEmail } from '@/lib/profile/account-email'
-import type { OnboardingUserType } from '@/lib/profile/onboarding'
+import {
+  type OnboardingStepId,
+  type OnboardingUserType,
+  OnboardingStepIds,
+  resolveResumeStep,
+  sanitizePersistedState,
+  scopedStorageKey,
+} from '@/lib/profile/onboarding'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import type { ReferralSupplier } from '@/app/api/referral/route'
 import type { ResolvedInvite } from '@/app/api/referral/invite/route'
-
-const STEPS = ['role', 'profile', 'done'] as const
-type Step = (typeof STEPS)[number]
+import {
+  markPollarProfileWalletProvisionNeeded,
+  PollarProfileWalletProvisioner,
+} from '@/components/settings/pollar-profile-wallet-provisioner'
 
 type SettingsOnboardingProps = {
   userId: string
@@ -28,11 +35,10 @@ type SettingsOnboardingProps = {
 }
 
 export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboardingProps) {
-  const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const { t, messages } = useI18n()
 
-  const [step, setStep] = useState<Step>('role')
+  const [step, setStep] = useState<OnboardingStepId>('role')
   const [userType, setUserType] = useState<OnboardingUserType | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [referral, setReferral] = useState<ReferralSupplier | null>(null)
@@ -43,8 +49,33 @@ export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboa
   const [form, setForm] = useState<ProfileDetails>(initialForm)
   const [errors, setErrors] = useState<Partial<Record<keyof ProfileDetails, string>>>({})
   const heading = useRef<HTMLHeadingElement>(null)
-  const previousStep = useRef<Step>(step)
+  const previousStep = useRef<OnboardingStepId>(step)
   const copy = messages.settings.onboarding
+  const [restoredUser, setRestoredUser] = useState<string | null>(null)
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(scopedStorageKey(userId))
+      const saved = sanitizePersistedState(raw && JSON.parse(raw))
+      setStep(resolveResumeStep(saved))
+      setUserType(saved?.userType ?? null)
+      setReferralInput(saved?.referralCode ?? '')
+    } catch {
+      // Storage is optional for onboarding.
+    }
+    setRestoredUser(userId)
+  }, [userId])
+
+  useEffect(() => {
+    if (restoredUser !== userId) return
+    const key = scopedStorageKey(userId)
+    try {
+      if (step === 'completion') sessionStorage.removeItem(key)
+      else sessionStorage.setItem(key, JSON.stringify({ step, userType, referralCode: referralInput }))
+    } catch {
+      // The profile can still be saved when session storage is disabled.
+    }
+  }, [step, userId, userType, referralInput, restoredUser])
 
   useEffect(() => {
     if (previousStep.current === step) return
@@ -113,7 +144,7 @@ export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboa
     }
   }
 
-  const stepIndex = STEPS.indexOf(step)
+  const stepIndex = OnboardingStepIds.indexOf(step)
   const shownEmail = visibleAccountEmail(email)
   const roles: {
     value: OnboardingUserType
@@ -174,9 +205,8 @@ export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboa
 
       if (error) throw error
 
-      if (userType === 'pyme' && (inviteAttribution || referral)) {
-        document.cookie = 'mercato-invite=; path=/; max-age=0; samesite=lax'
-        document.cookie = 'mercato-referral=; path=/; max-age=0; samesite=lax'
+      if (userType === 'pyme' || userType === 'supplier') {
+        markPollarProfileWalletProvisionNeeded(userId)
       }
 
       return true
@@ -205,6 +235,8 @@ export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboa
     const ok = await saveProfile()
     if (!ok) return
     if (referral && userType === 'pyme') {
+      document.cookie = 'mercato-invite=; path=/; max-age=0; samesite=lax'
+      document.cookie = 'mercato-referral=; path=/; max-age=0; samesite=lax'
       fetch('/api/referral/milestone', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -212,12 +244,7 @@ export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboa
       }).catch(() => {})
     }
     window.dispatchEvent(new CustomEvent('mercato:profile-updated'))
-    setStep('done')
-  }
-
-  const handleGoToDashboard = () => {
-    router.push(userType === 'supplier' ? '/dashboard/supplier-profile' : '/dashboard')
-    router.refresh()
+    setStep('completion')
   }
 
   const currentRole = roles.find((role) => role.value === userType)
@@ -230,7 +257,7 @@ export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboa
         <ol aria-label={copy.progressLabel} className="mt-5 flex items-start gap-2 lg:mt-9 lg:flex-col lg:gap-0">
           {[copy.stepRole, copy.stepProfile, copy.stepDone].map((label, index) => {
             const active = stepIndex === index
-            const complete = index < stepIndex || step === 'done'
+            const complete = index < stepIndex || step === 'completion'
             return (
               <li key={label} aria-current={active ? 'step' : undefined}
                 className="relative flex flex-1 flex-col gap-2 lg:w-full lg:flex-row lg:items-start lg:gap-4 lg:pb-9">
@@ -253,7 +280,7 @@ export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboa
       </aside>
 
       <section className="min-w-0">
-        {step === 'done' && (
+        {step === 'completion' && (
           <div className="mb-6 grid size-14 place-items-center rounded-full bg-mist text-primary dark:bg-primary/10">
             <Check size={28} aria-hidden />
           </div>
@@ -355,17 +382,10 @@ export function SettingsOnboarding({ userId, email, initialForm }: SettingsOnboa
           </>
         )}
 
-        {step === 'done' && (
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Button className="h-12 whitespace-normal px-6" onClick={handleGoToDashboard}>
-              {userType === 'supplier' ? copy.goSupplierSetup : copy.goDashboard}
-              <ArrowRight aria-hidden />
-            </Button>
-            {userType === 'supplier' && (
-              <Button variant="outline" className="h-12" asChild>
-                <Link href="/dashboard">{copy.skipToDashboard}</Link>
-              </Button>
-            )}
+        {step === 'completion' && userType && (
+          <div className="mt-7 space-y-6">
+            <PollarProfileWalletProvisioner userId={userId} userType={userType} handoff />
+            <OnboardingNextActions userType={userType} />
           </div>
         )}
       </section>

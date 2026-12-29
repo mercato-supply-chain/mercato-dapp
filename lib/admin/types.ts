@@ -87,11 +87,16 @@ export type ReleaseFallbackItem = {
 }
 
 export type AdminQueueFilters = {
+  queue: 'approvals' | 'releases'
+  page?: string | number
   company?: string | null
   sort?: 'newest' | 'oldest'
 }
 
 export type AdminQueueData = {
+  page: number
+  pageSize: number
+  total: number
   items: PendingApprovalItem[]
   createEscrowItems: CreateEscrowItem[]
   releaseFallbackItems: ReleaseFallbackItem[]

@@ -241,7 +241,11 @@ export function InvestorFundActions({
       await fundRwaDeal(contributionPrincipal)
       return
     }
-    if (!deal || !walletAddress || fundingLockRef.current) return
+    if (!deal || fundingLockRef.current) return
+    if (!walletAddress) {
+      toast.error(t('dealDetail.toastFundSignIn'))
+      return
+    }
     if (!deal.supplierAddress) {
       toast.error(t('dealDetail.toastSupplierAddressMissing'))
       return

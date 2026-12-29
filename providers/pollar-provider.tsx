@@ -41,6 +41,11 @@ type PollarSessionValue = {
   isAuthenticated: boolean
   /** True once Pollar has confirmed the session (not an optimistic restore). */
   verified: boolean
+  /** True when the signed-in Pollar user has a wallet on an app-supported chain. */
+  hasWallet: boolean
+  walletSetupStatus: PollarWalletSetupStatus
+  /** Explicit, idempotent wallet creation. Never called during auth or restore. */
+  provisionWallet: () => Promise<WalletInfo>
   /** True when a publishable key is present and the SDK provider is mounted. */
   isConfigured: boolean
   /** True when the embedded SDK is mounted (safe to call openLoginModal). */
@@ -61,11 +66,24 @@ type PollarSessionValue = {
   signAndSubmitTx: (unsignedXdr: string) => Promise<string>
 }
 
+export type PollarWalletSetupStatus =
+  | 'signed_out'
+  | 'restoring'
+  | 'verified_no_wallet'
+  | 'provisioning'
+  | 'ready'
+  | 'failed'
+
 const emptyContext: PollarSessionValue = {
   session: null,
   isLoading: false,
   isAuthenticated: false,
   verified: false,
+  hasWallet: false,
+  walletSetupStatus: 'signed_out',
+  provisionWallet: async () => {
+    throw new Error('Pollar provider is not configured')
+  },
   isConfigured: false,
   isPollarEmbedReady: false,
   wallet: null,
@@ -244,6 +262,8 @@ function PollarSessionBridge({ children }: { children: ReactNode }) {
     openLoginModal: sdkOpenLoginModal,
     isAuthenticated: sdkIsAuthenticated,
     verified: sdkVerified,
+    hasWallet: sdkHasWallet,
+    createWallet: sdkCreateWallet,
     wallet: sdkWallet,
     txHistory,
     walletBalance,
@@ -317,6 +337,58 @@ function PollarSessionBridge({ children }: { children: ReactNode }) {
   const wallet = isRevoked ? null : sdkWallet
   const isLoading = isAuthenticated && !verified
   const walletAddress = wallet?.address ?? ''
+  const sessionKey = session?.userId ?? session?.clientSessionId ?? ''
+  const [walletCreationFailedForSession, setWalletCreationFailedForSession] = useState<string | null>(null)
+  const walletCreationFailed =
+    Boolean(sessionKey) && walletCreationFailedForSession === sessionKey
+  const walletCreationInFlightRef = useRef<Promise<WalletInfo> | null>(null)
+
+  useEffect(() => {
+    if (!isAuthenticated) setWalletCreationFailedForSession(null)
+  }, [isAuthenticated])
+
+  const walletSetupStatus: PollarWalletSetupStatus = !isAuthenticated
+    ? 'signed_out'
+    : !verified
+      ? 'restoring'
+      : wallet?.provisioning === 'CREATING'
+        ? 'provisioning'
+        : wallet?.provisioning === 'FAILED' || walletCreationFailed
+          ? 'failed'
+          : sdkHasWallet
+            ? walletAddress
+              ? 'ready'
+              : 'provisioning'
+            : 'verified_no_wallet'
+
+  const provisionWallet = useCallback(async (): Promise<WalletInfo> => {
+    if (!isAuthenticated || !verified) {
+      throw new Error('Wait for your verified Pollar session before creating a wallet.')
+    }
+
+    if (walletCreationInFlightRef.current) {
+      return walletCreationInFlightRef.current
+    }
+
+    const currentWallet = getClient().getWallet()
+    if (sdkHasWallet && currentWallet?.provisioning !== 'FAILED') {
+      if (currentWallet) return currentWallet
+      throw new Error('Your Pollar wallet is still being restored. Try again shortly.')
+    }
+
+    setWalletCreationFailedForSession(null)
+    const pending = sdkCreateWallet()
+      .then((createdWallet) => createdWallet)
+      .catch((error: unknown) => {
+        setWalletCreationFailedForSession(sessionKey)
+        throw error
+      })
+      .finally(() => {
+        walletCreationInFlightRef.current = null
+      })
+    walletCreationInFlightRef.current = pending
+    return pending
+  }, [getClient, isAuthenticated, sdkCreateWallet, sdkHasWallet, sessionKey, verified])
 
   const prepareInteractivePollarLogin = useCallback(() => {
     if (!sdkIsAuthenticated) {
@@ -403,6 +475,9 @@ function PollarSessionBridge({ children }: { children: ReactNode }) {
       isLoading,
       isAuthenticated,
       verified,
+      hasWallet: sdkHasWallet,
+      walletSetupStatus,
+      provisionWallet,
       isConfigured: true,
       isPollarEmbedReady: true,
       wallet,
@@ -421,6 +496,9 @@ function PollarSessionBridge({ children }: { children: ReactNode }) {
       isLoading,
       isAuthenticated,
       verified,
+      sdkHasWallet,
+      walletSetupStatus,
+      provisionWallet,
       wallet,
       walletAddress,
       txHistory,

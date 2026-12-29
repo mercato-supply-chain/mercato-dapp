@@ -108,8 +108,8 @@ async function handlePollarSync(request: Request) {
   const firstName = typeof body.firstName === 'string' ? body.firstName.trim() : ''
   const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : ''
 
-  if (!accessToken || !stellarPublicKey) {
-    return NextResponse.json({ error: 'accessToken and stellarPublicKey are required' }, { status: 400 })
+  if (!accessToken) {
+    return NextResponse.json({ error: 'accessToken is required' }, { status: 400 })
   }
 
   const networkEnv = process.env.NEXT_PUBLIC_POLLAR_NETWORK === 'mainnet' ? 'mainnet' : 'testnet'
@@ -131,7 +131,7 @@ async function handlePollarSync(request: Request) {
 
   const verified = await verifyPollarAccessToken({
     accessToken,
-    publicKey: stellarPublicKey,
+    ...(stellarPublicKey ? { publicKey: stellarPublicKey } : {}),
     network,
     publishableApiKey: publishableKey ?? secretKey,
     secretApiKey: secretKey,
@@ -164,8 +164,8 @@ async function handlePollarSync(request: Request) {
   const userMetadata: Record<string, unknown> = {
     auth_provider: 'pollar',
     pollar_user_id: verified.userId || pollarUserId || null,
-    stellar_public_key: stellarPublicKey,
   }
+  if (stellarPublicKey) userMetadata.stellar_public_key = stellarPublicKey
   if (fullName) userMetadata.full_name = fullName
 
   const { error: createError } = await admin.auth.admin.createUser({

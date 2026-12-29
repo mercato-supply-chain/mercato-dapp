@@ -34,6 +34,11 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
 
+      # Reads fixture files only. No network calls, no transactions, no Vercel settings.
+      # The Build step runs the same check against this workflow's Testnet values.
+      - name: Validate deployment network mapping (Mainnet and Testnet fixtures)
+        run: bun scripts/validate-deployment-env.ts --fixtures
+
       - name: Typecheck
         run: bun typecheck
 

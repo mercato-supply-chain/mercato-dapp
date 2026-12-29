@@ -1,32 +1,32 @@
+import { redirect } from 'next/navigation'
+import { AdminQueuePagination } from '@/components/dashboard/admin/admin-queue-pagination'
+import { normalizeQueuePage, queuePageHref } from '@/lib/admin/queue-pagination'
 import { AdminApprovalsEmpty, AdminQueueFilters } from '@/components/dashboard/admin/admin-queue-filters'
 import { getAdminQueueData } from '@/lib/admin/get-admin-queue-data'
 import { requireAdminProfile } from '@/lib/admin/require-admin'
 import { getServerDictionary } from '@/lib/i18n/server'
 import { AdminEscrowsProvider } from '../admin-escrows-provider'
 
-type SearchParams = Promise<{ company?: string; sort?: string }> | { company?: string; sort?: string }
-
-async function resolveSearchParams(searchParams?: SearchParams) {
-  if (!searchParams) return {}
-  if (typeof (searchParams as Promise<unknown>).then === 'function') {
-    return (await searchParams) as { company?: string; sort?: string }
-  }
-  return searchParams as { company?: string; sort?: string }
-}
+type SearchParams = Promise<{ company?: string; sort?: string; page?: string }>
 
 export default async function AdminApprovalsPage({ searchParams }: { searchParams?: SearchParams }) {
   const { supabase } = await requireAdminProfile()
   const m = await getServerDictionary()
-  const params = await resolveSearchParams(searchParams)
-  const sort = params.sort === 'oldest' ? 'oldest' : 'newest'
-  const company = typeof params.company === 'string' ? params.company : null
-  const allQueues = getAdminQueueData(supabase)
-  const [all, queue] = await Promise.all([
-    allQueues,
-    company || sort === 'oldest' ? getAdminQueueData(supabase, { company, sort }) : allQueues,
-  ])
-  const hasFilters = all.uniquePymes.length > 0 || all.uniqueSuppliers.length > 0 || !all.emptyState
+  const params = (await searchParams) ?? {}
+  const sortOrder = params.sort === 'oldest' ? 'oldest' : 'newest'
+
+  const queue = await getAdminQueueData(supabase, {
+    queue: 'approvals',
+    page: params.page,
+    company: params.company ?? null,
+    sort: sortOrder,
+  })
+
   const basePath = '/dashboard/admin/approvals'
+
+  if (queue.page !== normalizeQueuePage(params.page)) {
+    redirect(queuePageHref(basePath, queue.companyFilter, queue.sortOrder, queue.page))
+  }
 
   return (
     <div className="space-y-6">
@@ -41,9 +41,8 @@ export default async function AdminApprovalsPage({ searchParams }: { searchParam
         basePath={basePath}
         companyFilter={queue.companyFilter}
         sortOrder={queue.sortOrder}
-        uniquePymes={all.uniquePymes}
-        uniqueSuppliers={all.uniqueSuppliers}
-        hasFilters={hasFilters}
+        uniquePymes={queue.uniquePymes}
+        uniqueSuppliers={queue.uniqueSuppliers}
       />
 
       {queue.emptyState ? (
@@ -55,6 +54,7 @@ export default async function AdminApprovalsPage({ searchParams }: { searchParam
           releaseFallbackItems={queue.releaseFallbackItems}
         />
       )}
+      <AdminQueuePagination queue={queue} basePath={basePath} />
     </div>
   )
 }

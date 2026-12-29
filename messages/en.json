@@ -226,6 +226,7 @@
     "active": "Active",
     "completed": "Completed",
     "totalValue": "Total value",
+    "summaryUnavailable": "Marketplace totals are unavailable right now. Deals and filters still work.",
     "allDeals": "All deals",
     "searchPlaceholder": "Search deals or companies",
     "searchAria": "Search deals",
@@ -647,7 +648,21 @@
       "selectedRole": "Account type · {role}",
       "investorContact": "Your email and phone number, when provided, appear on your public investor profile.",
       "walletLater": "You can also connect a wallet later in settings.",
-      "supplierProfileHint": "After setup, add your logo and business categories to your supplier profile."
+      "supplierProfileHint": "After setup, add your logo and business categories to your supplier profile.",
+      "nextActions": {
+        "heading": "What to do next",
+        "description": {
+          "investor": "Explore open deals and fund your first supplier invoice.",
+          "pyme": "Request inventory financing by creating your first deal.",
+          "supplier": "After setup, add your logo and business categories to your supplier profile."
+        },
+        "primary": {
+          "investor": "Browse the marketplace",
+          "pyme": "Create a deal",
+          "supplier": "Set up supplier profile"
+        },
+        "dashboard": "Go to dashboard"
+      }
     },
     "photoSaved": "Photo changes save immediately.",
     "supplierNotice": "Manage your companies and categories in your supplier profile."
@@ -806,7 +821,21 @@
     "balanceRefreshed": "Balance refreshed",
     "disconnect": "Disconnect",
     "activateEmbedded": "Activate embedded wallet",
-    "defaultWalletName": "Wallet"
+    "activateRetry": "Retry activation",
+    "activateAlreadyFunded": "Wallet is already activated",
+    "activatePendingApproval": "Approval requested in Pollar — check your wallet app to confirm",
+    "activateTemporaryFailure": "Activation temporarily unavailable. Please try again shortly.",
+    "walletSetupRoleHint": "No wallet yet? You can still browse —",
+    "walletSetupRoleLink": "Continue without a wallet",
+    "defaultWalletName": "Wallet",
+    "createPollar": "Create Pollar wallet",
+    "creatingPollar": "Creating your Pollar wallet…",
+    "restoringPollar": "Restoring your Pollar session…",
+    "setupError": "Wallet setup needs attention",
+    "setupReady": "Your Pollar wallet is ready.",
+    "setupHint": "Keep the amount you entered. You’ll review the transaction before signing.",
+    "retryWallet": "Retry wallet setup",
+    "signInPollar": "Sign in to Pollar"
   },
   "notifications": {
     "ariaLabel": "Notifications",
@@ -1536,6 +1565,13 @@
     "opLeadsDesc": "Review discovery form responses and download QR codes for event landing pages."
   },
   "adminPage": {
+    "queuePagination": "Queue pagination",
+    "queuePage": "Page {page} of {pages} · {total} deals · All milestones stay with their deal",
+    "queuePrevious": "Previous",
+    "queueNext": "Next",
+    "queueErrorTitle": "Unable to load this queue",
+    "queueErrorHint": "The request failed. Try again to load the current page.",
+    "queueRetry": "Try again",
     "backDashboard": "Dashboard",
     "title": "Escrow approvals",
     "subtitle": "Set up repayment escrows, check funding and review milestones before signing.",
@@ -1564,7 +1600,8 @@
     "releaseListHint": "The queue uses the last saved repayment status. Check the current escrow balance and approve any pending milestone before release.",
     "vaultTitle": "Mercato vault",
     "vaultSubtitle": "Deploy or configure the platform DeFindex vault used for treasury operations.",
-    "vaultPageSubtitle": "Monitor live vault health, allocations, and risks — or deploy and configure a new vault."
+    "vaultPageSubtitle": "Monitor live vault health, allocations, and risks — or deploy and configure a new vault.",
+    "currentPage": "On this page"
   },
   "adminOverview": {
     "title": "Operations overview",

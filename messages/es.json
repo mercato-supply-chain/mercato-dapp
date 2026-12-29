@@ -226,6 +226,7 @@
     "active": "Activas",
     "completed": "Completadas",
     "totalValue": "Valor total",
+    "summaryUnavailable": "Los totales del mercado no están disponibles en este momento. Las órdenes y los filtros siguen funcionando.",
     "allDeals": "Todas",
     "searchPlaceholder": "Buscar pedidos o empresas",
     "searchAria": "Buscar órdenes",
@@ -647,7 +648,21 @@
       "selectedRole": "Tipo de cuenta · {role}",
       "investorContact": "Si indicas tu correo y teléfono, aparecerán en tu perfil público de inversor.",
       "walletLater": "También puedes conectar una billetera más tarde en ajustes.",
-      "supplierProfileHint": "Al terminar, agrega tu logo y las categorías de tu empresa al perfil de proveedor."
+      "supplierProfileHint": "Al terminar, agrega tu logo y las categorías de tu empresa al perfil de proveedor.",
+      "nextActions": {
+        "heading": "Qué hacer ahora",
+        "description": {
+          "investor": "Explora los deals abiertos y financia tu primera factura de proveedor.",
+          "pyme": "Solicita financiamiento de inventario creando tu primer deal.",
+          "supplier": "Al terminar, agrega tu logo y las categorías de tu empresa al perfil de proveedor."
+        },
+        "primary": {
+          "investor": "Explorar el marketplace",
+          "pyme": "Crear un deal",
+          "supplier": "Configurar perfil de proveedor"
+        },
+        "dashboard": "Ir al panel"
+      }
     },
     "photoSaved": "Los cambios de foto se guardan al instante.",
     "supplierNotice": "Gestiona tus empresas y categorías en tu perfil de proveedor."
@@ -806,7 +821,21 @@
     "balanceRefreshed": "Saldo actualizado",
     "disconnect": "Desconectar",
     "activateEmbedded": "Activar billetera integrada",
-    "defaultWalletName": "Billetera"
+    "activateRetry": "Reintentar activación",
+    "activateAlreadyFunded": "La billetera ya está activada",
+    "activatePendingApproval": "Aprobación solicitada en Pollar — revisa tu app de billetera para confirmar",
+    "activateTemporaryFailure": "Activación temporalmente no disponible. Inténtalo de nuevo en breve.",
+    "walletSetupRoleHint": "¿Sin billetera? Puedes explorar —",
+    "walletSetupRoleLink": "Continuar sin billetera",
+    "defaultWalletName": "Billetera",
+    "createPollar": "Crear billetera Pollar",
+    "creatingPollar": "Creando tu billetera Pollar…",
+    "restoringPollar": "Restaurando tu sesión de Pollar…",
+    "setupError": "Revisa la configuración de tu billetera",
+    "setupReady": "Tu billetera Pollar está lista.",
+    "setupHint": "Conservaremos el monto ingresado. Podrás revisar la operación antes de firmar.",
+    "retryWallet": "Reintentar configuración",
+    "signInPollar": "Iniciar sesión en Pollar"
   },
   "notifications": {
     "ariaLabel": "Notificaciones",
@@ -1536,6 +1565,13 @@
     "opLeadsDesc": "Revisa respuestas del formulario de descubrimiento y descarga códigos QR para landing pages de eventos."
   },
   "adminPage": {
+    "queuePagination": "Paginación de la cola",
+    "queuePage": "Página {page} de {pages} · {total} operaciones · Todos los hitos permanecen con su operación",
+    "queuePrevious": "Anterior",
+    "queueNext": "Siguiente",
+    "queueErrorTitle": "No se pudo cargar esta cola",
+    "queueErrorHint": "La solicitud falló. Inténtalo de nuevo para cargar la página actual.",
+    "queueRetry": "Reintentar",
     "backDashboard": "Panel",
     "title": "Aprobaciones de garantía",
     "subtitle": "Crea garantías de pago, consulta los fondos y revisa los hitos antes de firmar.",
@@ -1564,7 +1600,8 @@
     "releaseListHint": "La cola usa el último estado de pago guardado. Comprueba el saldo actual del escrow y aprueba los hitos pendientes antes de liberar los fondos.",
     "vaultTitle": "Bóveda Mercato",
     "vaultSubtitle": "Despliega o configura la bóveda DeFindex de la plataforma para tesorería.",
-    "vaultPageSubtitle": "Monitorea salud, asignaciones y riesgos en vivo — o despliega y configura una nueva bóveda."
+    "vaultPageSubtitle": "Monitorea salud, asignaciones y riesgos en vivo — o despliega y configura una nueva bóveda.",
+    "currentPage": "En esta página"
   },
   "adminOverview": {
     "title": "Resumen de operaciones",

@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "dev:webpack": "next dev",
+    "validate:deployment": "bun scripts/validate-deployment-env.ts",
+    "prebuild": "NODE_ENV=production bun scripts/validate-deployment-env.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

@@ -22,6 +22,8 @@ import { StepIndicator } from '@/components/ui/step-indicator'
 import { VaultToDealAllocator } from '@/components/vault-to-deal-allocator'
 import { useDefindex } from '@/hooks/useDefindex'
 import { useWallet } from '@/hooks/use-wallet'
+import { usePollarSession } from '@/providers/pollar-provider'
+import { PollarWalletSetup } from '@/components/wallet/pollar-wallet-setup'
 import { parseWalletUsdcBalance, canWalletSignClassicTx } from '@/lib/mercato-wallet'
 import { getLocalizedCategoryLabel } from '@/lib/categories'
 import { computeInvestorReturns } from '@/lib/deals/investor-metrics'
@@ -71,18 +73,17 @@ export function DealFundDialog({
   triggerSize = 'lg',
 }: DealFundDialogProps) {
   const { t, messages, locale } = useI18n()
-  const { balances, refreshBalance, provider } = useWallet()
+  const { balances, refreshBalance, provider, canSignTransactions } = useWallet()
   const { refreshBalances } = useDefindex()
   const refreshBalanceRef = React.useRef(refreshBalance)
   const refreshBalancesRef = React.useRef(refreshBalances)
   refreshBalanceRef.current = refreshBalance
   refreshBalancesRef.current = refreshBalances
   const [step, setStep] = React.useState(1)
-
-  // Partial contribution amount state
   const [amountInput, setAmountInput] = React.useState('')
   const [amountTouched, setAmountTouched] = React.useState(false)
-
+  const pollar = usePollarSession()
+  const needsSetup = !deal.rwaOptedIn && !walletAddress && pollar.isAuthenticated
   const rate = deal.yieldAPR ?? 0
   const fullPrincipal = deal.priceUSDC
   const defaultFundingTotal =
@@ -109,11 +110,14 @@ export function DealFundDialog({
 
   // Parse and validate the current input
   const inputValidation = parseContributionInput(amountInput)
-  const businessError =
+  const validationError =
     inputValidation.valid && inputValidation.principalRaw !== null
       ? validateContributionRules(inputValidation.principalRaw, capacity, walletUsdcBalance)
       : null
 
+  // The wallet is chosen on step two. Validate the amount and capacity first.
+  const deferBalanceCheck = !walletAddress || step > 1
+  const businessError = deferBalanceCheck && validationError === 'exceeds_balance' ? null : validationError
   const hasInputError =
     amountTouched &&
     (inputValidation.error !== null ||
@@ -160,15 +164,16 @@ export function DealFundDialog({
   }
 
   const canAdvanceFromReview = effectivePrincipal !== null && !hasInputError
-  const canAdvanceFromMethod = isConnected && hasEnoughFunds
+  const canAdvanceFromMethod = isConnected && !!walletAddress && canSignTransactions && hasEnoughFunds && canAdvanceFromReview
 
   const handleConfirm = () => {
     const principal = effectivePrincipal ?? fullPrincipal
     onConfirmFund(principal)
   }
 
-  // Wallet capability check: only SWK-connected wallets can sign classic USDC tx
-  const walletCanFund = canWalletSignClassicTx(provider ?? null)
+  const walletCanFund = deal.rwaOptedIn
+    ? provider === 'stellar-wallets-kit'
+    : canWalletSignClassicTx(provider ?? null)
   const showWalletCapabilityWarning = isConnected && !walletCanFund
 
   const defaultTrigger = (
@@ -407,7 +412,8 @@ export function DealFundDialog({
                 </div>
               )}
 
-              {!isConnected ? (
+              {needsSetup && <PollarWalletSetup />}
+              {!isConnected || showWalletCapabilityWarning ? (
                 <div className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center">
                   <Wallet className="mx-auto mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
                   <p className="text-sm font-medium">{t('dealDetail.fundWizardConnectFirst')}</p>
@@ -504,7 +510,7 @@ export function DealFundDialog({
               onClick={handleNext}
               disabled={
                 (step === 1 && !canAdvanceFromReview) ||
-                (step === 2 && !canAdvanceFromMethod)
+                (step === 2 && (!canAdvanceFromMethod || !walletCanFund))
               }
               className="gap-2"
             >
@@ -515,7 +521,7 @@ export function DealFundDialog({
             <Button
               type="button"
               onClick={handleConfirm}
-              disabled={isFunding || !isConnected || showWalletCapabilityWarning}
+              disabled={isFunding || !canAdvanceFromMethod || !walletCanFund}
               className="gap-2"
             >
               {isFunding ? t('dealDetail.funding') : t('dealDetail.confirmFundDeal')}

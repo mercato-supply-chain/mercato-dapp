@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/client'
 import { visibleAccountEmail } from '@/lib/profile/account-email'
 import { useI18n } from '@/lib/i18n/provider'
 import { toast } from 'sonner'
+import { PollarProfileWalletProvisioner } from './pollar-profile-wallet-provisioner'
 
 type SettingsPageContentProps = {
   userId: string
@@ -128,6 +129,11 @@ export function SettingsPageContent({
             onStakeChange={setStakeAmount}
             isSaving={isSavingStake}
             onSave={handleSaveStake}
+          />
+
+          <PollarProfileWalletProvisioner
+            userId={userId}
+            userType={userType}
           />
         </aside>
       </div>

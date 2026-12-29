@@ -8,6 +8,8 @@ import { TokenAvatar } from '@/components/dashboard/vault-ui'
 import { stellarExpertExplorerBase } from '@/lib/stellar/explorer'
 import { Badge } from '@/components/ui/badge'
 import { ArrowDownLeft, ArrowUpRight, ShieldCheck, Fingerprint, Wallet, RefreshCw, ExternalLink, Copy, AlertCircle, CircleCheckBig, Loader2, CheckCircle2 } from 'lucide-react'
+import { useNavAuth } from '@/components/providers/nav-auth-provider'
+import type { ActivationResult } from '@/lib/pollar/activation'
 import { toast } from 'sonner'
 import { useMercatoWallet } from '@/hooks/use-mercato-wallet'
 import type { Locale } from '@/lib/i18n/config'
@@ -38,7 +40,11 @@ export function WalletStatusCard({ compact = false }: { compact?: boolean }) {
     disconnect,
     refreshBalance,
   } = useMercatoWallet()
-  const [activatedKey, setActivatedKey] = useState<string | null>(null)
+  const { profile } = useNavAuth()
+  const [activation, setActivation] = useState<{ key: string; outcome: ActivationResult['outcome']; error?: string } | null>(null)
+  const outcome = activation?.key === publicKey ? activation?.outcome : undefined
+  const active = outcome === 'active' || outcome === 'already_funded'
+  const canActivate = provider === 'pollar' && isEmbedded && publicKey && status !== 'active' && !active
   const [activating, setActivating] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshDone, setRefreshDone] = useState(false)
@@ -68,28 +74,25 @@ export function WalletStatusCard({ compact = false }: { compact?: boolean }) {
   }
 
   const handleActivate = async () => {
-    if (!publicKey) {
-      toast.error(t('walletStatus.activateUnavailable'))
-      return
-    }
-
+    if (!canActivate || !publicKey || activating || outcome === 'pending_approval') return
     setActivating(true)
     try {
-      const response = await fetch('/api/pollar/activate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ publicKey }),
-      })
-      const data = (await response.json()) as { error?: string; status?: string }
-      if (!response.ok) throw new Error(data.error || t('walletStatus.activateFailed'))
-      if (data.status === 'active') {
-        setActivatedKey(publicKey)
-        toast.success(labels.walletActivated)
+      const response = await fetch('/api/pollar/activate', { method: 'POST' })
+      const data = (await response.json()) as Partial<ActivationResult> & { error?: string }
+      if (response.ok && (data.outcome === 'active' || data.outcome === 'already_funded')) {
+        setActivation({ key: publicKey, outcome: data.outcome })
+        toast.success(data.outcome === 'active' ? labels.walletActivated : labels.activateAlreadyFunded)
+        void handleRefreshBalance()
+      } else if (data.outcome === 'pending_approval') {
+        setActivation({ key: publicKey, outcome: data.outcome })
+        toast.info(labels.activatePendingApproval)
       } else {
-        toast.info(m.requested)
+        throw new Error(data.error || data.message || labels.activateTemporaryFailure)
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('walletStatus.activateFailed'))
+      const message = error instanceof Error ? error.message : labels.activateFailed
+      setActivation({ key: publicKey, outcome: 'temporary_failure', error: message })
+      toast.error(message)
     } finally {
       setActivating(false)
     }
@@ -97,6 +100,9 @@ export function WalletStatusCard({ compact = false }: { compact?: boolean }) {
 
   const [connecting, setConnecting] = useState<string | null>(null)
   if (!isConnected || !publicKey) {
+    const role = profile?.user_type
+    const entryHref = role === 'pyme' ? '/create-deal' : role === 'supplier' ? '/dashboard/supplier-profile'
+      : role === 'investor' ? '/deals' : '/dashboard'
     const choices = [
       { id: 'external', icon: Wallet, title: m.external, body: m.externalBody, action: t('wallet.connectStellarMenu'), connect: connectExternalWallet },
       { id: 'embedded', icon: Fingerprint, title: m.embedded, body: m.embeddedBody, action: t('wallet.continuePollarEmbedded'), connect: connectPollarWallet },
@@ -123,6 +129,9 @@ export function WalletStatusCard({ compact = false }: { compact?: boolean }) {
             </div>
           ))}
         </div>
+        {role && <p className="text-sm text-muted-foreground">{labels.walletSetupRoleHint}{' '}
+          <Link className="font-medium text-primary underline-offset-4 hover:underline" href={entryHref}>{labels.walletSetupRoleLink}</Link>
+        </p>}
         {!compact && <p className="flex items-start gap-3 rounded-2xl bg-mist p-5 text-sm leading-relaxed dark:bg-muted"><ShieldCheck className="size-5 shrink-0 text-primary" />{m.safety}</p>}
       </section>
     )
@@ -130,7 +139,7 @@ export function WalletStatusCard({ compact = false }: { compact?: boolean }) {
 
   const explorer = `${stellarExpertExplorerBase(getStellarNetwork())}/account/${publicKey}`
   const history = txHistory?.step === 'loaded' ? (txHistory.data?.records ?? []) : null
-  const currentStatus = provider === 'pollar' && activatedKey === publicKey ? 'active' : status
+  const currentStatus = provider === 'pollar' && active ? 'active' : status
   const pending = provider === 'pollar' && currentStatus !== 'active'
   const RefreshIcon = refreshing ? Loader2 : refreshDone ? CheckCircle2 : RefreshCw
 
@@ -179,12 +188,13 @@ export function WalletStatusCard({ compact = false }: { compact?: boolean }) {
             </Button>
             <Button onClick={disconnect} variant="ghost" disabled={activating} className="text-muted-foreground">{labels.disconnect}</Button>
           </div>
-          {pending && <>
+          {canActivate && <>
             <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />{m.activation}
+              <AlertCircle className="mt-0.5 size-4 shrink-0" /><span role="status">{outcome === 'pending_approval' ? labels.activatePendingApproval :
+                outcome === 'temporary_failure' ? activation?.error : m.activation}</span>
             </p>
-            <Button onClick={handleActivate} disabled={activating} className="h-auto min-h-11 w-full whitespace-normal">
-              {activating ? <Loader2 className="animate-spin" /> : <CircleCheckBig />}{labels.activateEmbedded}
+            <Button onClick={handleActivate} aria-busy={activating} disabled={activating || outcome === 'pending_approval'} className="h-auto min-h-11 w-full whitespace-normal">
+              {activating ? <Loader2 className="animate-spin" /> : <CircleCheckBig />}{outcome === 'temporary_failure' ? labels.activateRetry : labels.activateEmbedded}
             </Button>
           </>}
         </div>
