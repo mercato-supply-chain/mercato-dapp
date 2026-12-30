@@ -80,9 +80,11 @@ export type SupplierSettlementInput = z.infer<typeof supplierSettlementSchema>
 export type RefundInput = z.infer<typeof refundSchema>
 
 const documentInput = z.object({
-  kind: z.string().trim().min(1).max(64),
+  kind: z.enum(['financing_agreement', 'invoice', 'pyme_kyb', 'supplier_kyb', 'custody', 'other']),
   contentHash: z.string().trim().regex(/^[0-9a-fA-F]{64}$/),
-  opaqueRef: z.string().trim().min(1).max(500).optional(),
+  opaqueRef: z.string().trim().min(1).max(256)
+    .refine(value => !/^(https?|file|data|s3|gs):\/\//i.test(value), 'Expected a private document handle')
+    .optional(),
   byteLength: z.number().int().positive().optional(),
 })
 

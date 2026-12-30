@@ -11,7 +11,7 @@
  * be swapped without touching the rules.
  */
 
-import { Address, rpc, xdr } from '@stellar/stellar-sdk'
+import { Address, rpc, scValToNative, xdr } from '@stellar/stellar-sdk'
 import type { RwaConfig } from '@/lib/rwa/config'
 
 /** The event type symbol emitted by `ContributionEvent` in the funding contract. */
@@ -35,7 +35,7 @@ export type RwaRawEvent = {
 
 /** A decoded `contrib_v1` event. */
 export type RwaContributionEvent = {
-  /** RPC event id (`<ledger>-<txIndex>-<eventIndex>`). Unique per event. */
+  /** Unique RPC event id. */
   eventId: string
   /** Event index within the transaction, used for receipt de-duplication. */
   eventIndex: number
@@ -107,7 +107,7 @@ function readU64(value: xdr.ScVal): bigint | null {
 
 function readI128(value: xdr.ScVal): bigint | null {
   if (!isScValType(value, 'scvI128')) return null
-  return BigInt(value.i128().toString())
+  return scValToNative(value) as bigint
 }
 
 function readSymbol(value: xdr.ScVal): string | null {
@@ -115,36 +115,20 @@ function readSymbol(value: xdr.ScVal): string | null {
   return value.sym().toString()
 }
 
-/**
- * Derive the event index within the transaction from the RPC event id.
- *
- * The id has the shape `<ledger>-<txIndex>-<eventIndex>`. When the id does not
- * follow that shape the caller's positional index is used instead, which is
- * still stable for a given (contract, transaction) query.
- */
+/** RPC uses <paging token>-<event index>. Also accept older three-part IDs. */
 export function eventIndexFromId(eventId: string, fallbackIndex: number): number {
-  const parts = eventId.split('-')
-  if (parts.length === 3) {
-    const parsed = Number(parts[2])
-    if (Number.isSafeInteger(parsed) && parsed >= 0) return parsed
-  }
-  return fallbackIndex
+  const match = /^\d+-(?:\d+-)?(\d+)$/.exec(eventId)
+  const index = match ? Number(match[1]) : NaN
+  return Number.isSafeInteger(index) ? index : fallbackIndex
 }
 
-/**
- * Locate the event type symbol among the topics.
- *
- * The funding contract declares its event type as a leading topic, so the
- * structural fields follow it. Returns the index of the symbol, or -1.
- */
-function findEventTypeIndex(topics: xdr.ScVal[], eventType: string): number {
-  return topics.findIndex((topic) => readSymbol(topic) === eventType)
-}
-
-/** Data fields of a contract event. Multiple `#[data]` fields arrive as a vec. */
-function readEventData(value: xdr.ScVal): xdr.ScVal[] {
-  if (!isScValType(value, 'scvVec')) return []
-  return value.vec() ?? []
+/** SDK 29 emits named data as a symbol map. Retain positional vector support. */
+function readEventData(value: xdr.ScVal, fields: string[]): xdr.ScVal[] {
+  if (isScValType(value, 'scvVec')) return value.vec() ?? []
+  if (!isScValType(value, 'scvMap')) return []
+  const data = new Map((value.map() ?? []).map(entry => [readSymbol(entry.key()), entry.val()]))
+  if (!fields.every(field => data.has(field))) return []
+  return fields.map(field => data.get(field)!)
 }
 
 /**
@@ -164,15 +148,14 @@ export function parseContributionEvent(
   const topics = raw.topic ?? []
   if (topics.length < 4) return null
 
-  const typeIndex = findEventTypeIndex(topics, CONTRIBUTION_EVENT_TYPE)
-  if (typeIndex === -1) return null
+  if (readSymbol(topics[0]) !== CONTRIBUTION_EVENT_TYPE) return null
 
-  const assetId = readBytes32(topics[typeIndex + 1] ?? (null as never))
-  const positionId = readU32(topics[typeIndex + 2] ?? (null as never))
-  const investorAddress = readAddress(topics[typeIndex + 3] ?? (null as never))
+  const assetId = readBytes32(topics[1])
+  const positionId = readU32(topics[2])
+  const investorAddress = readAddress(topics[3])
   if (!assetId || positionId === null || !investorAddress) return null
 
-  const data = readEventData(raw.value)
+  const data = readEventData(raw.value, ['nonce', 'reference', 'principal_units', 'funding_fee_units', 'ownership_units'])
   if (data.length < 5) return null
 
   const nonce = readU64(data[0])
@@ -235,13 +218,14 @@ export function parseSettlementEvent(
   const topics = raw.topic ?? []
   if (topics.length < 2) return null
 
-  const typeIndex = findEventTypeIndex(topics, SETTLEMENT_EVENT_TYPE)
-  if (typeIndex === -1) return null
+  if (readSymbol(topics[0]) !== SETTLEMENT_EVENT_TYPE) return null
 
-  const assetId = readBytes32(topics[typeIndex + 1] ?? (null as never))
+  const assetId = readBytes32(topics[1])
   if (!assetId) return null
 
-  const data = readEventData(raw.value)
+  const data = readEventData(raw.value, [
+    'supplier', 'principal_units', 'fee_recipient', 'funding_fee_units', 'fee_policy_version',
+  ])
   if (data.length < 5) return null
 
   const supplierAddress = readAddress(data[0])
@@ -301,15 +285,14 @@ export function parseRefundEvent(
   const topics = raw.topic ?? []
   if (topics.length < 4) return null
 
-  const typeIndex = findEventTypeIndex(topics, REFUND_EVENT_TYPE)
-  if (typeIndex === -1) return null
+  if (readSymbol(topics[0]) !== REFUND_EVENT_TYPE) return null
 
-  const assetId = readBytes32(topics[typeIndex + 1] ?? (null as never))
-  const positionId = readU32(topics[typeIndex + 2] ?? (null as never))
-  const investorAddress = readAddress(topics[typeIndex + 3] ?? (null as never))
+  const assetId = readBytes32(topics[1])
+  const positionId = readU32(topics[2])
+  const investorAddress = readAddress(topics[3])
   if (!assetId || positionId === null || !investorAddress) return null
 
-  const data = readEventData(raw.value)
+  const data = readEventData(raw.value, ['principal_units', 'funding_fee_units'])
   if (data.length < 2) return null
 
   const principalUnits = readI128(data[0])
@@ -378,12 +361,12 @@ export class SorobanChainReader implements RwaChainReader {
     const response = await this.server.getEvents({
       filters: [{ type: 'contract', contractIds: [contractId] }],
       startLedger: transaction.ledger,
-      endLedger: transaction.ledger,
+      endLedger: transaction.ledger + 1, // Exclusive upper bound.
       limit: 200,
     })
 
     return response.events
-      .filter((event) => event.txHash === txHash)
+      .filter((event) => event.txHash === txHash && event.inSuccessfulContractCall !== false)
       .map((event) => ({
         id: event.id,
         txHash: event.txHash,

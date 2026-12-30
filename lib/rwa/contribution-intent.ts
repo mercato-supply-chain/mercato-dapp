@@ -257,6 +257,7 @@ export async function prepareContribution(
 ): Promise<PrepareContributionResult> {
   const { supabase, config } = deps
 
+  if (!config.enabled) throw new RwaError(RWA_ERROR_CODES.ASSET_NOT_OPEN, 'RWA funding is disabled')
   const profile = await getInvestorProfile(supabase, actor.userId)
   if (!profile || profile.user_type !== 'investor') {
     throw new RwaError(
@@ -383,6 +384,13 @@ export async function confirmContributionIntent(
   const attempt = await loadOwnedAttempt(supabase, actor, input.attemptId)
   const txHash = input.txHash.toLowerCase()
 
+  if (attempt.tx_hash && attempt.tx_hash.toLowerCase() !== txHash) {
+    throw new RwaError(
+      RWA_ERROR_CODES.RECEIPT_MISMATCH,
+      'The transaction does not match the submitted contribution',
+    )
+  }
+
   if (attempt.status === 'confirmed') {
     // Already projected: return the stored projection rather than re-verifying,
     // so a repeated confirm is a cheap no-op.
@@ -407,13 +415,6 @@ export async function confirmContributionIntent(
       lifecycle: null,
       countsAsFundedPrincipal: true,
     }
-  }
-
-  if (attempt.tx_hash && attempt.tx_hash.toLowerCase() !== txHash) {
-    throw new RwaError(
-      RWA_ERROR_CODES.RECEIPT_MISMATCH,
-      'The transaction does not match the submitted contribution',
-    )
   }
 
   const networkPassphrase = await chain.getNetworkPassphrase()

@@ -2,7 +2,7 @@
 
 This document describes how money moves through Mercato, who does each step, and how an opted-in credit deal is allocated, settled, and redeemed. It is written from the running code. Companion documents: [how-money-moves.md](./how-money-moves.md) (screen-by-screen), [rwa-architecture.md](./rwa-architecture.md) (schema and commitments), [rwa-repayment-capability.md](./rwa-repayment-capability.md) (Trustless Work boundary).
 
-The Testnet registry is deployed. A full two-investor issuance, funding, supplier settlement, and two-receiver release is not recorded. [rwa-testnet-evidence.md](./rwa-testnet-evidence.md) sections 5–6 and 9 are the evidence template for that run. The hashes in those tables are placeholders.
+[Testnet evidence](./rwa-testnet-evidence.md) records issuance, both contributions, supplier settlement and both investor releases with an isolated PostgreSQL database.
 
 ## 1. What this deliverable covers
 
@@ -138,7 +138,7 @@ Contracts:
 - `contracts/credit-funding` — one pool per asset, deployed by the registry.
 - `contracts/credit-protocol` — shared types. Not deployed.
 
-Testnet ids already recorded: registry `CAABHTWL6HWU7GXM2LQT5BG5B7QIKEZLQTOYUBLONE6OY7XPUOJ4SC7O`, admin `GAGZSSVI7IJ7G4B57SCOPHFYV3YSS76ONOC22XOOEF47SP4OZJPG4BXS`, USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
+Testnet ids already recorded: registry `CBKD6TTXGYQQHGHIKZ6FWRIVSMGIHVUMMTAOE3B73U6RZQU7AOW5B4DY`, admin `GAGZSSVI7IJ7G4B57SCOPHFYV3YSS76ONOC22XOOEF47SP4OZJPG4BXS`, USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
 
 ### 5.1 Issuance
 
@@ -156,9 +156,9 @@ The mirror trigger copies a confirmed pool position into `rwa_investor_positions
 
 `settle` on the pool is permissionless. It succeeds only when the lifecycle is `ReadyToSettle` and funded principal equals the target. It calls `mark_settled` on the registry, transfers `target_principal` to the frozen supplier address, and transfers accrued funding fees to the frozen fee recipient. A second settle fails because the lifecycle is no longer `ReadyToSettle`.
 
-The app does not build that transaction. `POST /api/rwa/settlements/supplier` (`lib/rwa/settlement.ts`) requires an admin, a pool that is already past `open`, and a successful transaction that emitted `settle_v1` for that pool, supplier, and target amount. `rwa_mark_supplier_paid` then sets `rwa_assets.lifecycle = settled` and `deals.status = funded`. That is when the supplier can ship.
+The admin deal page prepares that transaction through `POST /api/rwa/settlements/supplier/prepare`. `POST /api/rwa/settlements/supplier` (`lib/rwa/settlement.ts`) requires an admin, a pool that is already past `open`, and a successful transaction that emitted `settle_v1` for that pool, supplier, and target amount. `rwa_mark_supplier_paid` then sets `rwa_assets.lifecycle = settled` and `deals.status = funded`. That is when the supplier can ship.
 
-The deal-page button (`admin-settle-supplier-action.tsx`) renders at `ready_to_settle` and posts `{ assetId }` without a transaction hash. The route requires `txHash`, so that click cannot finish settlement. The hash has to be posted after `settle` has confirmed.
+The deal-page action signs via Stellar Wallets Kit and posts `{ assetId, txHash }` after submission.
 
 `cancel` is permissionless once the pool is still open, the target was not reached, and the deadline has passed. `refund` pays the wallet stored on the position. `POST /api/rwa/refunds` records that event. No screen builds `cancel` or `refund`.
 
@@ -199,7 +199,7 @@ Rules:
 5. That sum is the position’s **net** entitlement: principal plus its share of interest.
 6. **Gross** is the smallest atomic amount that still yields that net after a combined 130 bps release fee (`grossAtomicForNet`, 100 bps platform + 30 bps Trustless Work). The helper rounds the gross up. It does not claim that a deployed Trustless Work contract rounds the same way.
 
-Worked with the evidence-template economics, if the return ratio is `50/1000` and principals are 600 and 400 in atomic units of the same scale:
+For example, if the return ratio is `50/1000` and principals are 600 and 400 in atomic units of the same scale:
 
 | Position, in id order | Principal | Interest | Net |
 |---|---:|---:|---:|
@@ -219,40 +219,11 @@ The last row is whichever position id sorts last. It is not “investor B” unl
 
 Deploy refuses a second contract once `deals.escrow_contract_address` is set.
 
-Issuance also refuses to start until `escrow_contract_address` is set. The position schedule does not exist until after contributions have reached the target. Those two gates describe the current code:
+For opted-in deals, issuance requires an existing escrow. Once delivery is confirmed, the admin reviews the position schedule on the deal page. `positionScheduleUpdate` updates that unfunded escrow, preserving its roles and existing milestone flags and status. The buyer can then fund the gross schedule.
 
-- An escrow address has to be on the deal before `register_asset`.
-- A position-accurate milestone list is available only at deploy time, and only after the pool is `ready_to_settle` or `settled`.
-- A deal that already has an escrow address cannot be deployed again.
+The shared release command posts the position ID, net atomic amount and transaction hash to the admin-only `POST /api/rwa/repayment/confirm`. The server loads the entitlement from confirmed positions and verifies the escrow call, milestone index and actual USDC transfer to the position wallet. It derives the event index and ledger from RPC.
 
-An admin can add a later milestone from the release UI (`planAddMilestone`). That update takes an explicit receiver and amount. It is a separate Trustless Work update, not a second call to `planPositionPayoutDeploy`.
-
-After the PyME funds the escrow, the admin approves a milestone and then releases it. `app/dashboard/admin/pending-approvals.tsx` does the release, and when the queue item carries `positionId` and `netAtomic` it posts:
-
-```json
-{
-  "positionId": "<rwa_investor_positions.id>",
-  "amountAtomic": "<net atomic units>",
-  "txHash": "<release transaction hash>",
-  "operationId": "milestone:<index>"
-}
-```
-
-`POST /api/rwa/repayment/confirm` is admin-only. It calls `rwa_redeem_position` with the configured network and registry. The route currently passes ledger sequence `1` rather than the ledger of the release transaction.
-
-`rwa_redeem_position` (`supabase/migrations/20261110120000_rwa_credit_pool_link.sql`):
-
-1. Requires the service-role backend actor.
-2. Inserts `rwa_position_settlements` with kind `principal` via `rwa_record_position_settlement`.
-3. Sets that investor position to `state = settled`.
-4. If any other position on the same credit asset is still `active`, it stops. The asset stays open. That is the partial-repayment case for a two-investor deal: one receiver has been paid, the other has not, and the credit asset is not closed.
-5. When no position remains `active`, and the credit asset is `fully_funded`, it steps `fully_funded → settling → settled` in the same call and writes an issuance event `settled`.
-
-There is no extra Soroban “redeem” or “close asset” transaction. Evidence rows 9–11 in the testnet template are this database transition, paired with the Trustless Work release hashes. The USDC the investor receives comes from the escrow release. The pool already paid the supplier at `settle` and does not hold the repayment.
-
-`rwa_record_position_settlement` checks that the position exists and that the amount is positive. It does not compare the amount to the frozen net entitlement. The entitlement check lives in the payout-schedule builder before deploy. A release confirm should send the net stored on that milestone.
-
-Closure of the credit asset rejects further contribution only because the pool is already `settled` or `cancelled` on chain. The credit row being `settled` is the app-side close.
+`rwa_redeem_position` serializes confirmations for each credit. Replaying the same receipt returns the original settlement. The first release moves the credit into `settling`. The last verified release closes the credit and deal. Only the Trustless Work releases transfer repayment funds.
 
 ## 8. End-to-end sequence
 
@@ -279,7 +250,7 @@ Closure of the credit asset rejects further contribution only because the pool i
 | 4. Contribute | Each investor | `contribute` | positions mirrored, credit asset `partially_funded` then `fully_funded` |
 | 5. Settle supplier | Any account calls `settle`. Admin records the hash. | pool pays supplier and fee recipient | pool `settled`, deal `funded` |
 | 6. Ship and confirm | Supplier, then PyME | none | `in_progress`, then `order_confirmed` |
-| 7. Position schedule | Admin, at deploy if no escrow address is stored yet | one milestone per position | schedule commitment on the milestone cache |
+| 7. Position schedule | Admin after delivery, before escrow funding | one milestone per position | schedule commitment on the milestone cache |
 | 8. PyME funds escrow | PyME | Trustless Work fund of the grossed schedule | indexer status |
 | 9. Release one position | Admin | release to that position’s wallet | `rwa_redeem_position` marks that position `settled`. Asset stays open while another position is `active`. |
 | 10. Release the last position | Admin | release | credit asset `settling` then `settled`. Deal `completed` when every escrow milestone is released. |
@@ -302,17 +273,9 @@ A partial-funding failure takes the other branch: after the deadline, `cancel`, 
 
 The browser does not insert contribution, settlement, or redemption rows. Those writes go through service-role RPCs.
 
-## 10. What a completed Deliverable 3 run still has to show
+## 10. Evidence
 
-The code paths above are wired. The evidence package is not filled. A run that closes this deliverable records, in [rwa-testnet-evidence.md](./rwa-testnet-evidence.md), real Testnet hashes for:
-
-- the supplier `settle` transaction and the matching `rwa_assets.lifecycle = settled` row
-- the PyME escrow-funding transaction
-- the first investor release, with that position `settled` and the credit asset still short of `settled`
-- the second investor release, with both nets equal to the frozen schedule and the credit asset `settled`
-- a rejected attempt to close or redeem the remaining position before its release
-
-`doc/rwa-repayment-capability.md` also records that two distinct receivers paid on Testnet, and the deployed contract’s fee rounding, are not yet evidenced. Do not invent those hashes.
+[Two-investor Testnet receipts and verification scope](./rwa-testnet-evidence.md)
 
 ## 11. Files
 
@@ -327,7 +290,7 @@ The code paths above are wired. The evidence package is not filled. A run that c
 | Deploy payload from a schedule | `lib/trustless/repayment-position-payout-deploy.ts` |
 | Escrow commands | `hooks/use-repayment-escrow.ts`, `lib/deals/repayment-escrow-commands.ts` |
 | Release then redeem | `app/dashboard/admin/pending-approvals.tsx`, `app/api/rwa/repayment/confirm/route.ts` |
-| Redeem and close | `rwa_redeem_position` in `supabase/migrations/20261110120000_rwa_credit_pool_link.sql` |
+| Redeem and close | `rwa_redeem_position` in `supabase/migrations/20261230003644_rwa_funding_and_redemption_state.sql` |
 | Record supplier settlement | `lib/rwa/settlement.ts`, `rwa_mark_supplier_paid` |
 | Pool `settle` | `contracts/credit-funding/src/lib.rs` |
 | Approvals queue | `lib/admin/get-admin-queue-data.ts` |

@@ -178,7 +178,13 @@ export interface IndexerPort {
 
 export interface DealRepository {
   getRepaymentDueAt(dealId: string): Promise<string | null>
-  getRepaymentTotal(dealId: string): Promise<number>
+  getRepaymentSnapshot(dealId: string): Promise<{
+    total: number
+    rwa: boolean
+    milestones: RepaymentMilestoneCache[]
+    contractId: string | null
+    status: RepaymentStatus
+  }>
   updateDeal(dealId: string, patch: Record<string, unknown>): Promise<void>
   resolveInvestorWallet(dealId: string): Promise<string | null>
 }

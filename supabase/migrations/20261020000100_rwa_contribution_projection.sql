@@ -503,7 +503,7 @@ create or replace function public.rwa_confirm_contribution(
   p_tx_hash text,
   p_receipt_id text,
   p_event_index integer,
-  p_ledger integer default null,
+  p_ledger integer,
   p_observed_investor_address text,
   p_observed_principal_units bigint,
   p_observed_funding_fee_units bigint,

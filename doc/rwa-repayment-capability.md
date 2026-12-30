@@ -50,24 +50,8 @@ The additive migration is
 has no client write policy; the service role is the only writer and admins can
 read it through RLS.
 
-## Not verified
+## Testnet verification
 
-The repository does not yet contain evidence from a deployed multi-release
-contract for:
+The [2026-12-29 run](./rwa-testnet-evidence.md) updated the unfunded multi-release escrow and paid two distinct receivers. The observed 4 and 6 USDC gross releases yielded 3.948 and 5.922 USDC net. The Trustless Work indexer reported both release flags and a zero balance.
 
-- updating receivers or amounts after funding or partial release;
-- milestone-count limits and minimum escrow balances;
-- exact Trustless Work fee rounding for multiple receivers;
-- two distinct receivers receiving payouts on Testnet.
-
-No on-chain evidence is claimed by this change. The accounting layer pins the
-frozen gross/net pair and rejects any unverified underpayment, but it does not
-assert that the deployed contract's fee rounding matches the local fixture math.
-
-## Why #251 is not closed by this change
-
-The acceptance criteria require Testnet balance changes, release receipts and
-position-level records for two distinct receivers. Those require funded Testnet
-accounts, a deployed escrow and admin signing keys that are not present in this
-workspace. Full completion therefore still needs a Testnet evidence run. Do not
-fabricate receipts or substitute a platform wallet for an investor receiver.
+The run leaves fractional fee rounding, minimum balances, milestone-count limits and changes after funding untested.

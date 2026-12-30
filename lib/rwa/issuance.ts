@@ -24,7 +24,7 @@ import {
   hashFinancialSnapshot,
   type RwaFinancialSnapshot,
 } from '@/lib/rwa/commitment'
-import { getRwaConfig, isValidAssetId, isValidContractId, type RwaConfig } from '@/lib/rwa/config'
+import { getRwaConfig, isValidContractId, type RwaConfig } from '@/lib/rwa/config'
 import { RWA_ERROR_CODES, RwaError } from '@/lib/rwa/errors'
 import { assetIdForDeal, dealHash, documentRoot } from '@/lib/rwa/bindings'
 import { validateSignedTransactionIntent } from '@/lib/rwa/transaction-intents'
@@ -65,6 +65,7 @@ type AttemptRow = {
   status: string
   unsigned_xdr: string
   signing_wallet: string
+  ledger_seq: number | null
   tx_hash: string | null
   pool_contract_id: string | null
   credit_asset_id: string | null
@@ -108,7 +109,7 @@ export type IssuanceDeps = {
 }
 
 const ATTEMPT_COLUMNS =
-  'id, deal_id, idempotency_key, network, registry_contract, asset_id, deal_hash, snapshot_hash, document_root, phase, status, unsigned_xdr, signing_wallet, tx_hash, pool_contract_id, credit_asset_id, payload'
+  'id, deal_id, idempotency_key, network, registry_contract, asset_id, deal_hash, snapshot_hash, document_root, phase, status, unsigned_xdr, signing_wallet, tx_hash, ledger_seq, pool_contract_id, credit_asset_id, payload'
 
 function view(row: AttemptRow, replayed: boolean): IssuanceView {
   return {
@@ -263,11 +264,16 @@ export async function prepareIssuance(
     input.idempotencyKey,
     RWA_ISSUANCE_PHASE.register,
   )
-  if (existing && existing.status !== 'failed') return view(existing, true)
+  if (existing && existing.status !== 'failed') {
+    if (existing.registry_contract !== deps.config.registryContractId || existing.network !== deps.config.network) {
+      throw new RwaError(RWA_ERROR_CODES.WRONG_CONTRACT, 'Issuance key belongs to another registry')
+    }
+    return view(existing, true)
+  }
 
   const signingWallet = input.signingWallet.trim()
   if (
-    deps.config.registryAdminAddress &&
+    !deps.config.registryAdminAddress ||
     signingWallet !== deps.config.registryAdminAddress
   ) {
     throw new RwaError(RWA_ERROR_CODES.FORBIDDEN, 'Signing wallet is not the registry admin')
@@ -381,14 +387,25 @@ export async function submitIssuance(
   input: { attemptId: string; signedXdr: string },
 ): Promise<IssuanceView> {
   const attempt = await getAttempt(deps.supabase, input.attemptId)
-  if (attempt.status === 'confirmed' || attempt.status === 'submitted') {
+  if (attempt.status === 'confirmed' || attempt.status === 'submitted' || attempt.status === 'unknown') {
     return view(attempt, true)
   }
-  validateSignedTransactionIntent(input.signedXdr, {
+  requireEnabled(deps.config)
+  if (attempt.registry_contract !== deps.config.registryContractId || attempt.network !== deps.config.network ||
+      attempt.signing_wallet !== deps.config.registryAdminAddress) {
+    throw new RwaError(RWA_ERROR_CODES.WRONG_CONTRACT, 'Attempt does not match the configured registry')
+  }
+  const signed = validateSignedTransactionIntent(input.signedXdr, {
     unsignedXdr: attempt.unsigned_xdr,
     signingWallet: attempt.signing_wallet,
     network: attempt.network === 'mainnet' ? 'mainnet' : 'testnet',
   })
+  // Persist the hash first. RPC timeouts must leave a reconcilable attempt.
+  const hash = signed.hash().toString('hex')
+  const { error: saving } = await deps.supabase.from('rwa_issuance_attempts')
+    .update({ tx_hash: hash, status: 'unknown', updated_at: new Date().toISOString() })
+    .eq('id', attempt.id).eq('status', 'prepared').select('id').single()
+  if (saving) throw saving
   const sent = await submitSorobanEnvelope(
     input.signedXdr,
     attempt.network === 'mainnet' ? 'mainnet' : 'testnet',
@@ -398,11 +415,12 @@ export async function submitIssuance(
     .from('rwa_issuance_attempts')
     .update({
       status: sent.status === 'ERROR' ? 'failed' : 'submitted',
-      tx_hash: sent.hash,
+      tx_hash: hash,
       failure_code: sent.status === 'ERROR' ? 'submit_rejected' : null,
       updated_at: new Date().toISOString(),
     })
     .eq('id', attempt.id)
+    .eq('status', 'unknown')
     .select(ATTEMPT_COLUMNS)
     .single()
   if (error) throw error
@@ -438,7 +456,7 @@ async function readRegisteredAsset(
   registry: string,
   assetId: string,
   source: string,
-): Promise<{ snapshotHash: string; dealHash: string; pool: string | null }> {
+): Promise<{ snapshotHash: string; dealHash: string; documentRoot: string; pool: string | null }> {
   const network = config.network
   const { rpcUrl, networkPassphrase } = getStellarNetworkConfig(network)
   const server = new rpc.Server(config.rpcUrl || rpcUrl)
@@ -455,6 +473,10 @@ async function readRegisteredAsset(
   const terms = mapOf(record.get('terms'))
   const snapshot = terms.get('snapshot_hash')
   const deal = terms.get('deal_hash')
+  const root = terms.get('document_root')
+  if (root?.switch().name !== 'scvBytes') {
+    throw new RwaError(RWA_ERROR_CODES.RECEIPT_MISMATCH, 'Missing document root')
+  }
   if (!snapshot || snapshot.switch().name !== 'scvBytes' || !deal || deal.switch().name !== 'scvBytes') {
     throw new RwaError(RWA_ERROR_CODES.RECEIPT_MISMATCH, 'Registry asset is missing its commitment hashes')
   }
@@ -462,20 +484,24 @@ async function readRegisteredAsset(
   const pool =
     poolVal && poolVal.switch().name === 'scvAddress' ? Address.fromScVal(poolVal).toString() : null
   return {
+    documentRoot: Buffer.from(root.bytes()).toString('hex'),
     snapshotHash: Buffer.from(snapshot.bytes()).toString('hex'),
     dealHash: Buffer.from(deal.bytes()).toString('hex'),
     pool,
   }
 }
 
-async function commitPool(deps: IssuanceDeps, register: AttemptRow, poolContractId: string, ledger: number | null) {
+async function commitPool(deps: IssuanceDeps, register: AttemptRow, poolContractId: string) {
+  if (!register.ledger_seq || !register.tx_hash || register.status !== 'confirmed') {
+    throw new RwaError(RWA_ERROR_CODES.STATE_UNAVAILABLE, 'Missing registration receipt')
+  }
   const payload = register.payload
   const terms = payload.terms as Record<string, string>
   const snapshot = payload.snapshot as RwaFinancialSnapshot
   const documents = (payload.documents as IssuanceDocumentInput[]).map((document) => ({
     kind: document.kind,
-    content_hash: document.contentHash,
-    opaque_ref: document.opaqueRef ?? null,
+    content_hash: document.contentHash.toLowerCase(),
+    opaque_ref: document.opaqueRef ?? `sha256:${document.contentHash.toLowerCase()}`,
     byte_length: document.byteLength ?? null,
   }))
   const { data, error } = await deps.supabase.rpc('rwa_commit_verified_issuance', {
@@ -497,7 +523,7 @@ async function commitPool(deps: IssuanceDeps, register: AttemptRow, poolContract
     p_financial_snapshot_hash: register.snapshot_hash,
     p_issuance_receipt_tx: register.tx_hash,
     p_issuance_operation_id: 'register_asset',
-    p_issuance_ledger_seq: ledger ?? 1,
+    p_issuance_ledger_seq: register.ledger_seq,
     p_documents: documents,
     p_pool_contract_id: poolContractId,
     p_token_contract_id: terms.token,
@@ -547,15 +573,16 @@ export async function reconcileIssuance(deps: IssuanceDeps, attemptId: string): 
     attempt.asset_id,
     attempt.signing_wallet,
   )
-  if (readback.snapshotHash !== attempt.snapshot_hash || readback.dealHash !== attempt.deal_hash) {
+  if (readback.snapshotHash !== attempt.snapshot_hash || readback.dealHash !== attempt.deal_hash || readback.documentRoot !== attempt.document_root) {
     throw new RwaError(RWA_ERROR_CODES.RECEIPT_MISMATCH, 'On-chain commitments do not match the reviewed issuance')
   }
 
   if (attempt.phase === RWA_ISSUANCE_PHASE.register) {
-    await deps.supabase
+    const { error } = await deps.supabase
       .from('rwa_issuance_attempts')
       .update({ status: 'confirmed', ledger_seq: lookup.ledger, updated_at: new Date().toISOString() })
       .eq('id', attempt.id)
+    if (error) throw error
     const poolAttempt = await ensurePoolAttempt(deps, { ...attempt, status: 'confirmed' })
     return view(poolAttempt, false)
   }
@@ -570,7 +597,7 @@ export async function reconcileIssuance(deps: IssuanceDeps, attemptId: string): 
     RWA_ISSUANCE_PHASE.register,
   )
   if (!register) throw new RwaError(RWA_ERROR_CODES.ATTEMPT_NOT_FOUND, 'Register attempt is missing')
-  const creditAssetId = await commitPool(deps, register, readback.pool, lookup.ledger)
+  const creditAssetId = await commitPool(deps, register, readback.pool)
   const { data, error } = await deps.supabase
     .from('rwa_issuance_attempts')
     .update({

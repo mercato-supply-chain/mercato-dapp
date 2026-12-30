@@ -5,7 +5,38 @@
 
 begin;
 
-select plan(13);
+create extension if not exists pgtap;
+select plan(19);
+
+select is(
+  (select count(*)::int from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.proname like '%rwa%'
+      and p.prosecdef and (has_function_privilege('anon', p.oid, 'execute')
+        or has_function_privilege('authenticated', p.oid, 'execute'))),
+  0, 'browser roles cannot invoke privileged RWA functions in the exposed schema'
+);
+
+select is(
+  (select count(*)::int from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and p.proname in ('rwa_reserve_contribution', 'rwa_record_submission',
+        'rwa_confirm_contribution', 'rwa_mark_attempt_failed', 'rwa_mark_supplier_paid',
+        'rwa_record_refund', 'rwa_commit_verified_issuance', 'rwa_record_position_settlement',
+        'rwa_redeem_position')
+      and has_function_privilege('service_role', p.oid, 'execute')
+      and not has_function_privilege('authenticated', p.oid, 'execute')
+      and not has_function_privilege('anon', p.oid, 'execute')),
+  10, 'server operations retain service access including both contribution overloads'
+);
+
+select is(
+  (select count(*)::int from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+      and c.relname like 'rwa\_%'
+      and (has_table_privilege('anon', c.oid, 'insert,update,delete,truncate')
+        or has_table_privilege('authenticated', c.oid, 'insert,update,delete,truncate'))),
+  0, 'browser roles cannot directly write or truncate RWA tables'
+);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -21,7 +52,8 @@ insert into public.profiles (id, email, user_type)
 values
   ('11111111-1111-4111-8111-111111111111', 'investor-a@example.test', 'investor'),
   ('22222222-2222-4222-8222-222222222222', 'investor-b@example.test', 'investor'),
-  ('33333333-3333-4333-8333-333333333333', 'pyme@example.test', 'pyme');
+  ('33333333-3333-4333-8333-333333333333', 'pyme@example.test', 'pyme')
+on conflict (id) do update set user_type = excluded.user_type;
 
 insert into public.deals (id, pyme_id, title, description, category, product_name, product_quantity, product_unit_price, supplier_name, amount, interest_rate, term_days, status, funding_mode)
 values
@@ -69,6 +101,19 @@ values (
 );
 
 -- ---------------------------------------------------------------------------
+-- Public pool state stays visible. Issuance attempts are server-only.
+set local role anon;
+select is(
+  public.rwa_get_asset_state('66666666-6666-4666-8666-666666666666')->>'lifecycle',
+  'open', 'anonymous visitors can still read public pool state'
+);
+select throws_ok(
+  $$ select * from public.rwa_issuance_attempts $$,
+  '42501', 'permission denied for table rwa_issuance_attempts',
+  'anonymous visitors cannot read pending issuance data'
+);
+reset role;
+
 -- A browser session cannot write the financial state
 -- ---------------------------------------------------------------------------
 
@@ -79,7 +124,7 @@ set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","r
 select throws_ok(
   $$ update public.rwa_positions set principal_units = 999999 where investor_id = '11111111-1111-4111-8111-111111111111' $$,
   '42501',
-  'new row violates row-level security policy for table "rwa_positions"',
+  'permission denied for table rwa_positions',
   'an investor cannot set confirmed units'
 );
 
@@ -87,7 +132,7 @@ select throws_ok(
 select throws_ok(
   $$ update public.rwa_contributions set status = 'confirmed', principal_units = 1 where investor_id = '11111111-1111-4111-8111-111111111111' $$,
   '42501',
-  'new row violates row-level security policy for table "rwa_contributions"',
+  'permission denied for table rwa_contributions',
   'an investor cannot rewrite a contribution attempt'
 );
 
@@ -95,7 +140,7 @@ select throws_ok(
 select throws_ok(
   $$ update public.rwa_assets set lifecycle = 'settled', supplier_paid_at = now() $$,
   '42501',
-  'new row violates row-level security policy for table "rwa_assets"',
+  'permission denied for table rwa_assets',
   'an investor cannot mark the supplier as paid'
 );
 
@@ -106,7 +151,7 @@ select throws_ok(
        '11111111-1111-4111-8111-111111111111', 'GWALLET000000000000000000000000000000000000000000000000000000',
        100::bigint, 900) $$,
   '42501',
-  'forbidden',
+  'permission denied for function rwa_reserve_contribution',
   'a browser session cannot reserve funding capacity'
 );
 
@@ -116,21 +161,21 @@ select throws_ok(
        null, 'GWALLET000000000000000000000000000000000000000000000000000000',
        600::bigint, 6::bigint, 600::bigint, 1::bigint, repeat('cd', 32), 0) $$,
   '42501',
-  'forbidden',
+  'permission denied for function rwa_confirm_contribution',
   'a browser session cannot confirm a contribution'
 );
 
 select throws_ok(
   $$ select public.rwa_mark_supplier_paid('66666666-6666-4666-8666-666666666666', repeat('ef', 32), null) $$,
   '42501',
-  'forbidden',
+  'permission denied for function rwa_mark_supplier_paid',
   'a browser session cannot mark the supplier as paid'
 );
 
 select throws_ok(
   $$ select public.rwa_record_refund('66666666-6666-4666-8666-666666666666', 0, repeat('ef', 32), 600::bigint, null) $$,
   '42501',
-  'forbidden',
+  'permission denied for function rwa_record_refund',
   'a browser session cannot record a refund'
 );
 
@@ -140,8 +185,13 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 
-update public.deals set investor_id = '11111111-1111-4111-8111-111111111111'
-where id = '44444444-4444-4444-8444-444444444444';
+select throws_ok(
+  $$ update public.deals set investor_id = '11111111-1111-4111-8111-111111111111'
+     where id = '44444444-4444-4444-8444-444444444444' $$,
+  '42501',
+  'RWA funding columns are server-authorised',
+  'an investor cannot take ownership of an RWA deal'
+);
 
 select throws_ok(
   $$ update public.deals set status = 'funded', funded_at = now() where id = '44444444-4444-4444-8444-444444444444' $$,

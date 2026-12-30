@@ -79,6 +79,9 @@ export async function settleSupplier(
     )
   }
 
+  if (await chain.getNetworkPassphrase() !== config.networkPassphrase) {
+    throw new RwaError(RWA_ERROR_CODES.WRONG_NETWORK, 'Unexpected settlement network')
+  }
   const txHash = input.txHash.toLowerCase()
   const transaction = await chain.getTransaction(txHash)
   if (!transaction) {
@@ -108,7 +111,10 @@ export async function settleSupplier(
         event.assetId.toLowerCase() === asset.asset_id.toLowerCase() &&
         normalizeAddress(event.supplierAddress) ===
           normalizeAddress(asset.supplier_address) &&
-        event.principalUnits === BigInt(asset.target_principal_units),
+        event.principalUnits === BigInt(asset.target_principal_units) &&
+        event.feeRecipientAddress === asset.fee_recipient_address &&
+        event.fundingFeeUnits === BigInt(asset.funding_fee_units) &&
+        event.feePolicyVersion === asset.fee_policy_version,
     )
 
   if (!settlement) {
