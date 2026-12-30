@@ -31,7 +31,7 @@ Read documents in this order depending on your task:
 | **[doc/how-money-moves.md](doc/how-money-moves.md)** | Which screen calls which contract, and which calls have no screen |
 | **[doc/repayment-settlement-redemption.md](doc/repayment-settlement-redemption.md)** | Repayment allocation, supplier settlement, investor redemption, and both end-to-end lifecycles |
 | **[doc/rwa-mainnet-deployment.md](doc/rwa-mainnet-deployment.md)** | Mainnet registry contract id, admin, USDC SAC, WASM hashes, and deploy transactions |
-| **[doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)** | Testnet contract ids and tx hashes. Lifecycle tables under that deploy record are a template. |
+| **[doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)** | Testnet contract ids and tx hashes. Includes two-investor settlement and redemption receipts. |
 | **[lib/anchors/README.md](lib/anchors/README.md)** | Fiat ramp anchor interface and provider clients |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | Branch policy (`develop`), PR expectations, Drips Wave |
 
@@ -119,7 +119,7 @@ Use this path only when `deals.rwa_opted_in` is true and `RWA_ENABLED=true`. Def
               Cap: RWA_MAX_INVESTORS = 2 in lib/rwa/bindings.ts (checked at prepare, not in SQL)
 5. SETTLE     Pool lifecycle ready_to_settle → admin POST /api/rwa/settlements/supplier
               Deal status becomes funded only here
-6. REPAY      Admin deploys TW milestones from GET /api/rwa/repayment/schedule?dealId=
+6. REPAY      Admin updates the existing unfunded TW escrow with milestones from GET /api/rwa/repayment/schedule?dealId=
               Release confirm: POST /api/rwa/repayment/confirm → rwa_redeem_position
 7. RECONCILE  POST /api/rwa/reconcile re-reads submitted/unknown issuance and contributions
 ```
@@ -138,12 +138,12 @@ Testnet deployment (public ids; secret stays in the local Stellar CLI identity `
 
 | Role | Value |
 |------|--------|
-| Registry | `CAABHTWL6HWU7GXM2LQT5BG5B7QIKEZLQTOYUBLONE6OY7XPUOJ4SC7O` |
+| Registry | `CBKD6TTXGYQQHGHIKZ6FWRIVSMGIHVUMMTAOE3B73U6RZQU7AOW5B4DY` |
 | Admin | `GAGZSSVI7IJ7G4B57SCOPHFYV3YSS76ONOC22XOOEF47SP4OZJPG4BXS` |
 | USDC SAC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
-| Funding WASM | `f3e8666900cb9c0748ee04ae2261a8cea53ce96d71d0b3f1f5abe7acb01138e8` |
+| Funding WASM | `eaff077d38d20fd338adf4fc837df20c442cb504045fb9fa604f958ab2a6df8b` |
 
-A full two-investor funding and redemption run is not recorded. Do not fill [doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md) with invented hashes.
+See [doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md) for two-investor Testnet receipts and the isolated database scope.
 
 Build and deploy contracts with `stellar contract build` (target `wasm32v1-none`, soroban-sdk 29). Each contract `build.rs` reserves a 4,096-byte WASM shadow stack. Upload `credit_funding.wasm`, then deploy `credit_registry.wasm` with constructor `(admin, funding_wasm_hash, usdc_sac)`. The 2026-11-10 registry remains on Testnet and is not the current id.
 
@@ -180,7 +180,7 @@ Wallet UI: `/dashboard/wallets` (`app/dashboard/wallets/page.tsx`).
 | **Stellar Wallets Kit** | ✅ | `lib/trustless/wallet-kit.ts` |
 | **Pollar embedded wallet** | ✅ | `providers/pollar-provider.tsx`, `api/auth/pollar-sync`, `api/pollar/activate` |
 | **DeFindex vault** | ✅ | `lib/defindex/`, `app/api/defindex/`, `/dashboard/vault`, `/dashboard/admin/vault` |
-| **RWA funding pool** | ✅ Opt-in. App, DB, and Testnet registry are wired. Lifecycle run is not recorded. | `contracts/credit-registry/`, `contracts/credit-funding/`, `lib/rwa/`, `app/api/rwa/` |
+| **RWA funding pool** | ✅ Opt-in. App, DB, and Testnet registry are wired. Two-investor Testnet receipts are recorded. | `contracts/credit-registry/`, `contracts/credit-funding/`, `lib/rwa/`, `app/api/rwa/` |
 | **Fiat ramp code** | Present under `lib/anchors` and `/api/ramp` | Provider-dependent. MoneyGram is the stated target and is not a completed corridor. |
 | **Blend** | ⚠️ Indirect only | Testnet SAC/trustline helpers for DeFindex vault setup (`lib/stellar/vault-asset-trustline.ts`). No Blend SDK or pool calls. |
 
@@ -233,7 +233,7 @@ Wallet UI: `/dashboard/wallets` (`app/dashboard/wallets/page.tsx`).
 | `/api/ramp/*` | 14 | Fiat ramp proxy (MoneyGram) |
 | `/api/defindex/*` | 10 | Vault read/deposit/withdraw + admin create/monitor/rebalance |
 | `/api/stellar/*` | 6 | Submit tx, SAC balance, trustline, vault activity cache |
-| `/api/rwa/*` | 12 | Issuance prepare/submit/status, contributions, supplier settlement, refunds, repayment schedule/confirm, reconcile |
+| `/api/rwa/*` | 13 | Issuance prepare/submit/status, contributions, supplier settlement, refunds, repayment schedule/confirm, reconcile |
 | `/api/auth/pollar-sync` | 1 | Sync Pollar session to Supabase profile |
 | `/api/pollar/activate` | 1 | Activate embedded wallet |
 | `/api/catalog` | 1 | Supplier product catalog |
@@ -356,7 +356,7 @@ Before opening a PR: lint + typecheck + build must pass. Schema changes: new fil
 
 ## Out of scope / do not assume
 
-- Full two-investor Testnet lifecycle — registry deploy is recorded; issuance, funding, and redemption receipts are not
+- Hosted Supabase and browser-wallet coverage from the isolated Testnet lifecycle run
 - SEP-41 position tokens, a second on-chain repayment ledger, or tables named `credit_positions` / `deal_investments`
 - Pollar signatures for RWA contribute, issuance, or Trustless Work escrow
 - MoneyGram as a completed fiat corridor — ramp code exists; do not assume a live partner integration

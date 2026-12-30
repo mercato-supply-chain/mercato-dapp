@@ -22,10 +22,12 @@ import {
   useGetEscrowFromIndexerByContractIds,
   useGetMultipleEscrowBalances,
 } from '@trustless-work/escrow/hooks'
-import { signTransaction } from '@/lib/trustless/wallet-kit'
+import { signTransaction, NETWORK_PASSPHRASE } from '@/lib/trustless/wallet-kit'
 import { usePollarSession } from '@/providers/pollar-provider'
 import { USDC_TRUSTLINE } from '@/lib/trustless/trustlines'
-import { planPositionPayoutDeploy } from '@/lib/trustless/repayment-position-payout-deploy'
+import { rolesFromIndexerEscrow, requireUnsigned } from '@/lib/deals/repayment-escrow-payloads'
+import type { PositionPayoutSchedule } from '@/lib/trustless/repayment-position-payout'
+import { planPositionPayoutDeploy, positionScheduleUpdate } from '@/lib/trustless/repayment-position-payout-deploy'
 import { MERCATO_FEE_ADDRESS } from '@/lib/trustless/config'
 import { repaymentRolesForSigner } from '@/lib/trustless/repayment-deployment-draft'
 import { createClient } from '@/lib/supabase/client'
@@ -123,7 +125,13 @@ export function useRepaymentEscrow() {
               : 'Transaction submission failed',
           )
         }
-        return txResult as SendTxResult
+        const sent = txResult as SendTxResult
+        if (sent.hash || sent.transactionHash) return sent
+        // Some TW responses contain only status/message. The signed envelope
+        // already commits to the network-specific transaction hash.
+        const { TransactionBuilder } = await import('@stellar/stellar-sdk')
+        const tx = TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE)
+        return { ...sent, hash: tx.hash().toString('hex') }
       },
     }),
     [pollar, sendTransaction],
@@ -448,8 +456,39 @@ export function useRepaymentEscrow() {
         setIsWorking(false)
       }
     },
-    [commands, deployEscrow, getAuditUserId, getEscrowsBySigner, pollar, safeAudit, sendTransaction, supabase],
+    [deployEscrow, getAuditUserId, getEscrowsBySigner, pollar, safeAudit, sendTransaction, supabase],
   )
+  // Issuance already bound the escrow. Replace its unfunded milestones with
+  // the reviewed position schedule instead of deploying a second contract.
+  const applyPositionSchedule = useCallback((
+    dealId: string, contractId: string, signer: string, schedule: PositionPayoutSchedule,
+  ) => run(async () => {
+    const [existing, snapshot] = await Promise.all([
+      indexer.getByContractId(contractId), deals.getRepaymentSnapshot(dealId),
+    ])
+    const roles = existing && rolesFromIndexerEscrow(existing)
+    if (!existing || !roles || roles.platformAddress !== signer || Number(existing.balance) > 0 ||
+        !snapshot.rwa || snapshot.status !== 'order_confirmed' || snapshot.contractId !== contractId) {
+      throw new Error('Check the original unfunded escrow, delivery and platform wallet')
+    }
+    const plan = planPositionPayoutDeploy({
+      schedule, dealId, productName: existing.title, signer, roles,
+      trustline: { address: USDC_TRUSTLINE.address, symbol: USDC_TRUSTLINE.symbol },
+    })
+    const response = await updateEscrow(positionScheduleUpdate(contractId, existing, plan), 'multi-release')
+    await transport.signAndSend(
+      requireUnsigned(response, 'Failed to build position schedule update'), signer, 'stellar-wallets-kit',
+    )
+    const { error } = await supabase.from('deals').update({
+      repayment_milestones: plan.initialMilestones,
+      repayment_total_amount: plan.totalGrossed,
+      repayment_status: 'escrow_initialized',
+      escrow_status: 'initialized',
+    }).eq('id', dealId).eq('escrow_contract_address', contractId)
+      .eq('repayment_status', 'order_confirmed').select('id').single()
+    if (error) throw error
+  }), [deals, indexer, run, supabase, transport, updateEscrow])
+
   const fundRepaymentEscrow = useCallback(
     (params: FundRepaymentParams) =>
       run(() => commands.fundRepaymentEscrow(params)),
@@ -524,7 +563,7 @@ export function useRepaymentEscrow() {
           reviewTimestamp: null,
           submissionTimestamp: new Date().toISOString(),
           completionTimestamp: new Date().toISOString(),
-          transactionHash: null,
+          transactionHash: res.txHash,
           failureMessage: null,
         })
         return res
@@ -652,6 +691,7 @@ export function useRepaymentEscrow() {
 
   return {
     isWorking,
+    applyPositionSchedule,
     deployRepaymentEscrow,
     fundRepaymentEscrow,
     approveRepaymentMilestone,

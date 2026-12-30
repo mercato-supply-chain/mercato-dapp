@@ -21,13 +21,20 @@ export function createSupabaseDealRepository(
         .single()
       return data?.repayment_due_at ?? null
     },
-    async getRepaymentTotal(dealId) {
-      const { data } = await supabase
+    async getRepaymentSnapshot(dealId) {
+      const { data, error } = await supabase
         .from('deals')
-        .select('repayment_total_amount')
+        .select('repayment_total_amount, repayment_milestones, repayment_status, funding_mode, rwa_opted_in, escrow_contract_address')
         .eq('id', dealId)
         .single()
-      return Number(data?.repayment_total_amount ?? 0)
+      if (error) throw error
+      return {
+        total: Number(data.repayment_total_amount ?? 0),
+        rwa: data.funding_mode === 'rwa' || data.rwa_opted_in === true,
+        milestones: data.repayment_milestones ?? [],
+        contractId: data.escrow_contract_address,
+        status: data.repayment_status,
+      }
     },
     async updateDeal(dealId, patch) {
       const { error } = await supabase.from('deals').update(patch).eq('id', dealId)
@@ -68,12 +75,29 @@ export async function syncDealFromIndexer(
   } catch {
     // Indexer balance is fine as fallback
   }
-  const totalGrossed = await deals.getRepaymentTotal(dealId)
+  const snapshot = await deals.getRepaymentSnapshot(dealId)
   const { milestones, status } = reconcileRepaymentFromIndexer(
     escrow,
     balance,
-    totalGrossed,
+    snapshot.total,
   )
+  if (snapshot.rwa) {
+    // Indexer rows omit the position binding. Only verified transfers may mark
+    // RWA milestones released or close the deal. Never erase the frozen cache.
+    if (snapshot.contractId !== contractId) throw new Error('Repayment escrow changed')
+    if (snapshot.status === 'none' || snapshot.status === 'released' || snapshot.status === 'order_confirmed' ||
+        !milestones.length || status === 'released') {
+      return { milestones: snapshot.milestones, status: snapshot.status, balance }
+    }
+    if (milestones.length !== snapshot.milestones.length || milestones.some((m, i) => {
+      const cached = snapshot.milestones[i]
+      return !cached.positionId || m.amount !== cached.amount || cached.released !== m.released
+    })) {
+      return { milestones: snapshot.milestones, status: snapshot.status, balance }
+    }
+    await deals.updateDeal(dealId, { repayment_status: status, ...extras })
+    return { milestones: snapshot.milestones, status, balance }
+  }
   await deals.updateDeal(dealId, {
     repayment_milestones: milestones,
     repayment_status: status,

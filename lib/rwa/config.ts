@@ -51,7 +51,7 @@ function readContractId(value: string | undefined): string | null {
 export function getRwaConfig(): RwaConfig {
   const network = getAppStellarNetwork()
   const rpcUrl =
-    process.env.RWA_SOROBAN_RPC_URL ??
+    process.env.RWA_SOROBAN_RPC_URL?.trim() ||
     (network === 'mainnet'
       ? 'https://soroban-rpc.mainnet.stellar.org'
       : 'https://soroban-testnet.stellar.org')
@@ -68,7 +68,7 @@ export function getRwaConfig(): RwaConfig {
     enabled: process.env.RWA_ENABLED === 'true',
     registryAdminAddress: readContractId(process.env.RWA_REGISTRY_ADMIN_ADDRESS),
     platformAddress: readContractId(
-      process.env.NEXT_PUBLIC_MERCATO_FEE_ADDRESS ??
+      process.env.NEXT_PUBLIC_MERCATO_FEE_ADDRESS?.trim() ||
         process.env.NEXT_PUBLIC_MERCATO_PLATFORM_ADDRESS,
     ),
     usdcIssuer: readContractId(process.env.NEXT_PUBLIC_USDC_ISSUER),

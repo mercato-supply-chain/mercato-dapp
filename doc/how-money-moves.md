@@ -172,11 +172,11 @@ Testnet ids already recorded in [rwa-testnet-evidence.md](./rwa-testnet-evidence
 
 | Role | Id |
 |---|---|
-| Registry | `CAABHTWL6HWU7GXM2LQT5BG5B7QIKEZLQTOYUBLONE6OY7XPUOJ4SC7O` |
+| Registry | `CBKD6TTXGYQQHGHIKZ6FWRIVSMGIHVUMMTAOE3B73U6RZQU7AOW5B4DY` |
 | Registry admin | `GAGZSSVI7IJ7G4B57SCOPHFYV3YSS76ONOC22XOOEF47SP4OZJPG4BXS` |
 | USDC SAC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 
-A full two-investor fund and redeem is not recorded on either deploy. Do not treat a local click-through as that evidence.
+The Testnet run uses isolated PostgreSQL fixtures. Mainnet was outside the test scope.
 
 ### Registry
 
@@ -199,11 +199,11 @@ Constructor, called by the registry during deploy: `(registry, asset_id)`. It re
 | Function | Who must authorize | When it succeeds | What in the app calls it |
 |---|---|---|---|
 | `contribute(investor, principal_units, nonce, contribution_ref)` | The investor | Pool is open, before the deadline, amount fits the remaining target. First nonce must be greater than 0. A repeat from the same address must use a higher nonce. USDC SAC is pulled from the investor for principal plus the incremental 1% fee. Hitting the target moves the pool to `ReadyToSettle`. | Deal page Fund, via `/api/rwa/contributions/prepare`. |
-| `settle()` | Nobody (permissionless) | Lifecycle is `ReadyToSettle` and funded principal equals the target. Pays the supplier the target and the fee recipient the fees. Marks the registry settled. | Nothing builds this transaction. |
-| `cancel()` | Nobody | Open, target not reached, ledger time is at or past the deadline. | Nothing builds this transaction. |
-| `refund(investor, position_id)` | That investor | Pool is cancelled. Pays the wallet stored on the position. | Nothing builds this transaction. |
-| `refund_to_recorded_wallet(position_id)` | Nobody | Same payout, still to the stored wallet. | Nothing builds this transaction. |
-| `refund_batch(start, limit)` | Nobody | Cancelled pool. Walks positions and refunds open ones. | Nothing builds this transaction. |
+| `settle()` | Nobody (permissionless) | Lifecycle is `ReadyToSettle` and funded principal equals the target. Pays the supplier the target and the fee recipient the fees. Marks the registry settled. | Admin deal page via the settlement prepare route. |
+| `cancel()` | Nobody | Open, target not reached, ledger time is at or past the deadline. | Admin deal page via the settlement prepare route. |
+| `refund(investor, position_id)` | That investor | Pool is cancelled. Pays the wallet stored on the position. | Admin deal page via the settlement prepare route. |
+| `refund_to_recorded_wallet(position_id)` | Nobody | Same payout, still to the stored wallet. | Admin deal page via the settlement prepare route. |
+| `refund_batch(start, limit)` | Nobody | Cancelled pool. Walks positions and refunds open ones. | Admin deal page via the settlement prepare route. |
 | `recover_excess(amount)` | `excess_recipient` | Sends only the surplus above accounted liabilities. | Not wired. |
 | `pool` / `position` / `position_for_investor` / `positions` | Nobody | Reads. | Chain reconcile reads events, not these, for confirm. |
 
@@ -289,13 +289,13 @@ Related reads:
 
 ## Settlement and refund, recorded after the fact
 
-`settle`, `cancel`, and `refund*` are real contract functions. The app never assembles their XDR.
+The admin action builds `settle` through `POST /api/rwa/settlements/supplier/prepare`. Cancellation and refund calls remain external.
 
 `POST /api/rwa/settlements/supplier` is admin-only. It loads the pool row, requires the lifecycle to be past `open`, fetches the transaction by hash, and accepts it only if the transaction succeeded and emitted the settlement event for that pool (`lib/rwa/settlement.ts`). Then `markSupplierPaid` moves the legacy deal to funded. That is the moment an opted-in deal becomes ready to ship.
 
 The route body is `{ assetId, txHash }`. `txHash` is required (`app/api/rwa/settlements/supplier/route.ts`).
 
-The button on the deal page (`components/deals/actions/admin-settle-supplier-action.tsx`) renders when `rwaLifecycle === 'ready_to_settle'` and posts `{ assetId }` only. It does not call `settle` and it does not send a hash, so that click cannot complete settlement. Someone has to submit `settle` on the pool first (any account can; the pool authorizes `mark_settled` itself), then an admin has to POST the hash.
+The admin signs with the registry wallet via Stellar Wallets Kit. The action submits the signed envelope and posts the successful transaction hash with the asset ID. A retry in the same tab reuses that hash until the database confirms settlement.
 
 `POST /api/rwa/refunds` records a refund the chain already paid. The body is `{ assetId, positionId, txHash }`. The caller must be logged in, and `recordPositionRefund` accepts the call only when that account owns the position (`app/api/rwa/refunds/route.ts`). No screen builds `cancel` or `refund`.
 
@@ -303,9 +303,9 @@ The button on the deal page (`components/deals/actions/admin-settle-supplier-act
 
 Once the supplier is paid, shipping and delivery confirmation are the same database steps as the default path.
 
-`GET /api/rwa/repayment/schedule?dealId=` (`lib/rwa/position-servicing.ts`) builds one tranche per confirmed position. Interest dust goes to the last position. Each tranche is grossed for the 1% plus 0.3% release fees. The schedule is used when the admin deploys the escrow, so each investor is a separate milestone receiver. The receiver address is the wallet stored on that position.
+`GET /api/rwa/repayment/schedule?dealId=` (`lib/rwa/position-servicing.ts`) builds one tranche per confirmed position. Interest dust goes to the last position. Each tranche is grossed for the 1% plus 0.3% release fees. The admin applies the reviewed schedule to the original unfunded escrow after delivery, so each investor is a separate milestone receiver. The receiver address is the wallet stored on that position.
 
-`POST /api/rwa/repayment/confirm` calls `rwa_redeem_position` so the credit position is marked repaid. The admin approvals screen calls it after a release, and only when that milestone is bound to a position and the release returned a transaction hash (`app/dashboard/admin/pending-approvals.tsx`). Pollar's sign-and-submit path does not return a hash, so that confirm call is skipped. The USDC the investor receives still comes from the Trustless Work release, not from the funding pool. The pool already paid the supplier at `settle`.
+The shared release command calls `POST /api/rwa/repayment/confirm` for position-bound payouts. The server matches the transaction, escrow, milestone, token transfer, wallet and net amount before recording the real ledger. The final confirmed position closes the credit and deal.
 
 ## DeFindex vault
 
@@ -353,8 +353,8 @@ The full list is [env.sample](../env.sample).
 |---|---|
 | Create a deal | Opt a deal into the credit pool (`rwa_opted_in`) |
 | Fund with classic USDC, including a typed amount below the invoice | `register_asset` and `create_funding_pool` |
-| Withdraw vault USDC into the wallet from the fund dialog | `settle`, `cancel`, `refund`, `refund_batch`, `recover_excess` |
-| Ship and confirm delivery | Record supplier settlement, once you already have the transaction hash (admin) |
+| Withdraw vault USDC into the wallet from the fund dialog | `cancel`, `refund`, `refund_batch`, `recover_excess` |
+| Settle the supplier, ship and confirm delivery | |
 | Deploy, fund, approve, and release the Trustless Work escrow | Record a refund, once you already have the transaction hash (the investor who owns the position) |
 | `contribute`, once an asset id exists on the deal | |
 | Deposit and withdraw the DeFindex vault | |

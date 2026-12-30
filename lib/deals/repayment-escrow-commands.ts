@@ -34,6 +34,27 @@ import {
   type WaitFn,
 } from '@/lib/deals/repayment-retry'
 
+// RPC can lag Trustless Work. Retry only the idempotent receipt lookup,
+// never the signed release or approval.
+export async function confirmPositionRelease(
+  receipt: { positionId: string; amountAtomic: string; txHash: string },
+  wait: WaitFn,
+  post: (url: string, init: RequestInit) => Promise<Response> = fetch,
+) {
+  const body = JSON.stringify(receipt)
+  for (const delay of [0, 1500, 3000, 6000]) {
+    if (delay) await wait(delay)
+    const response = await post('/api/rwa/repayment/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    }).catch(() => null)
+    if (response?.ok) return
+    if (response && response.status < 500 && ![404, 429].includes(response.status)) break
+  }
+  throw new Error(`Release submitted. Reconcile transaction ${receipt.txHash} before retrying.`)
+}
+
 export type RepaymentEscrowCommandDeps = {
   builder: EscrowBuilder
   transport: TxTransport
@@ -240,7 +261,22 @@ export function createRepaymentEscrowCommands(deps: RepaymentEscrowCommandDeps) 
     )
   }
 
-  async function releaseRepaymentMilestone(params: ReleaseMilestoneParams) {
+  async function releaseRepaymentMilestone(params: ReleaseMilestoneParams, approve = false) {
+    const snapshot = await deps.deals.getRepaymentSnapshot(params.dealId)
+    const milestone = snapshot.milestones.find(m => m.index === params.milestoneIndex)
+    if (snapshot.rwa && (params.provider !== 'stellar-wallets-kit' ||
+        snapshot.contractId !== params.contractId || !milestone?.positionId ||
+        !milestone.netAtomic || milestone.released)) {
+      throw new Error('Expected an open position and its original escrow with an external wallet')
+    }
+    if (approve) {
+      const response = await deps.builder.approveMilestone(buildApprovePayload(params), 'multi-release')
+      await deps.transport.signAndSend(
+        requireUnsigned(response, 'Failed to build approve transaction'),
+        params.releaseSigner,
+        params.provider,
+      )
+    }
     const releaseResponse = await deps.builder.releaseFunds(
       buildReleasePayload(params),
       'multi-release',
@@ -254,58 +290,33 @@ export function createRepaymentEscrowCommands(deps: RepaymentEscrowCommandDeps) 
       params.releaseSigner,
       params.provider,
     )
+    const txHash = sent?.hash ?? sent?.transactionHash
+    if (snapshot.rwa) {
+      if (!txHash) throw new Error('Missing release receipt. Reconcile before retrying.')
+      await confirmPositionRelease({
+        positionId: milestone!.positionId!,
+        amountAtomic: milestone!.netAtomic!,
+        txHash,
+      }, deps.wait)
+    }
     await afterCommand(
-      policy.afterCommandMs.release,
+      approve ? policy.afterCommandMs.approveAndRelease : policy.afterCommandMs.release,
       params.dealId,
       params.contractId,
     )
-    return {
-      txHash: sent?.hash ?? sent?.transactionHash ?? null,
-    }
+    return { txHash: txHash ?? null }
   }
 
   async function approveAndReleaseMilestone(params: ReleaseMilestoneParams) {
-    const approvePayload = buildApprovePayload(params)
-    const approveResponse = await deps.builder.approveMilestone(
-      approvePayload,
-      'multi-release',
-    )
-    const approveUnsigned = requireUnsigned(
-      approveResponse,
-      'Failed to build approve transaction',
-    )
-    await deps.transport.signAndSend(
-      approveUnsigned,
-      params.releaseSigner,
-      params.provider,
-    )
-
-    const releaseResponse = await deps.builder.releaseFunds(
-      buildReleasePayload(params),
-      'multi-release',
-    )
-    const releaseUnsigned = requireUnsigned(
-      releaseResponse,
-      'Failed to build release transaction',
-    )
-    await deps.transport.signAndSend(
-      releaseUnsigned,
-      params.releaseSigner,
-      params.provider,
-    )
-
-    await afterCommand(
-      policy.afterCommandMs.approveAndRelease,
-      params.dealId,
-      params.contractId,
-    )
+    await releaseRepaymentMilestone(params, true)
   }
 
   async function addRepaymentMilestone(params: AddMilestoneParams) {
     const escrow = await deps.indexer.getByContractId(params.contractId)
     if (!escrow) throw new Error('Escrow not found in indexer')
 
-    const totalGrossed = await deps.deals.getRepaymentTotal(params.dealId)
+    const { total: totalGrossed, rwa } = await deps.deals.getRepaymentSnapshot(params.dealId)
+    if (rwa) throw new Error('The position schedule is frozen')
     const investor =
       params.investorAddress?.trim() ||
       (await deps.deals.resolveInvestorWallet(params.dealId))

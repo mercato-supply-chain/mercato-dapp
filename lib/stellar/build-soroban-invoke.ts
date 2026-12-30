@@ -53,14 +53,15 @@ export async function submitSorobanEnvelope(
 }
 
 export function scSymbolMap(entries: ReadonlyArray<readonly [string, xdr.ScVal]>): xdr.ScVal {
-  const mapped = entries.map(
+  // Sort by symbol bytes before encoding. XDR includes a length prefix.
+  const sorted = [...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  const mapped = sorted.map(
     ([key, val]) =>
       new xdr.ScMapEntry({
         key: xdr.ScVal.scvSymbol(key),
         val,
       }),
   )
-  mapped.sort((left, right) => Buffer.compare(left.key().toXDR(), right.key().toXDR()))
   return xdr.ScVal.scvMap(mapped)
 }
 

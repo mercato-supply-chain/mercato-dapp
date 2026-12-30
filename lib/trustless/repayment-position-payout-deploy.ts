@@ -1,4 +1,9 @@
-import type { InitializeMultiReleaseEscrowPayload } from '@trustless-work/escrow'
+import type {
+  GetEscrowsFromIndexerResponse,
+  InitializeMultiReleaseEscrowPayload,
+  MultiReleaseMilestone,
+  UpdateMultiReleaseEscrowPayload,
+} from '@trustless-work/escrow'
 import { repaymentEngagementId } from '@/lib/deals/repayment-escrow-helpers'
 import type {
   EscrowTrustline,
@@ -121,5 +126,45 @@ export function planPositionPayoutDeploy(
     totalNet: atomicToAmount(input.schedule.totalNetAtomic, input.schedule.assetDecimals),
     scheduleCommitment: input.schedule.commitment,
     initialMilestones,
+  }
+}
+
+/** V1 requires status and flags at each existing index, even before funding. */
+export function positionScheduleUpdate(
+  contractId: string,
+  existing: GetEscrowsFromIndexerResponse,
+  plan: PositionPayoutDeployPlan,
+): UpdateMultiReleaseEscrowPayload {
+  const { signer, milestones, roles, trustline, platformFee } = plan.payload
+  if (existing.contractId !== contractId || Number(existing.balance) !== 0 ||
+      existing.trustline.address !== trustline.address || existing.roles.platformAddress !== signer ||
+      existing.milestones.length > milestones.length) {
+    throw new Error('Expected the original unfunded USDC repayment escrow')
+  }
+  return {
+    contractId,
+    signer,
+    escrow: {
+      title: existing.title,
+      description: existing.description,
+      engagementId: existing.engagementId,
+      roles,
+      trustline,
+      platformFee,
+      isActive: true,
+      milestones: milestones.map((milestone, index) => {
+        const previous = existing.milestones[index] as MultiReleaseMilestone | undefined
+        if (!previous) return milestone
+        if (!previous.flags || Object.values(previous.flags).some(Boolean)) {
+          throw new Error('Cannot replace a processed milestone')
+        }
+        return {
+          ...milestone,
+          status: previous.status ?? '',
+          evidence: previous.evidence ?? '',
+          flags: previous.flags,
+        }
+      }),
+    },
   }
 }

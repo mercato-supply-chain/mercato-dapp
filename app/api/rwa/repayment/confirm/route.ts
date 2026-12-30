@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getRwaConfig } from '@/lib/rwa/config'
-import { redeemPosition } from '@/lib/rwa/position-servicing'
+import { confirmRedemption } from '@/lib/rwa/redemption'
 import { redeemPositionSchema } from '@/lib/rwa/schemas'
 import { handleRwaRoute, parseJsonBody, requireRwaAdmin } from '@/lib/rwa/route'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -18,15 +18,7 @@ export async function POST(request: Request) {
         { status: 409 },
       )
     }
-    const settlementId = await redeemPosition(createServiceClient(), {
-      positionId: input.positionId,
-      amountAtomic: input.amountAtomic,
-      txHash: input.txHash,
-      operationId: input.operationId,
-      network: config.network,
-      registryContract: config.registryContractId,
-      ledger: 1,
-    })
+    const settlementId = await confirmRedemption(createServiceClient(), config, input)
     return NextResponse.json(
       { ok: true, settlementId },
       { headers: { 'Cache-Control': 'no-store' } },

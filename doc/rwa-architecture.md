@@ -1,6 +1,6 @@
 # RWA architecture — credit assets, positions and frozen terms
 
-> **Status:** issuance, funding, and redemption are wired for opted-in deals. The Testnet registry is deployed. A full two-investor lifecycle run is not recorded.
+> **Status:** issuance, funding, and redemption are wired for opted-in deals. The Testnet registry is deployed. Two-investor Testnet receipts are recorded with isolated database fixtures.
 > **Migrations:** `supabase/migrations/20261021071817_rwa_credit_assets_and_positions.sql`, `supabase/migrations/20261110120000_rwa_credit_pool_link.sql`
 > **App entry:** `lib/rwa/issuance.ts`, `lib/rwa/contribution-intent.ts`, `lib/rwa/position-servicing.ts`
 > **Agent orientation:** [AGENTS.md](../AGENTS.md)
@@ -438,5 +438,5 @@ is `settled`.
 contributions. Both confirmation paths are idempotent on issuance identity and on
 `(network, tx hash, event)`.
 
-The Testnet registry deployment is recorded in [rwa-testnet-evidence.md](rwa-testnet-evidence.md). The lifecycle tables in that file are a template. Do not treat them as receipts. The mainnet registry is recorded in [rwa-mainnet-deployment.md](rwa-mainnet-deployment.md). Repayment allocation, settlement, and redemption are written up in [repayment-settlement-redemption.md](repayment-settlement-redemption.md).
+The Testnet registry deployment is recorded in [rwa-testnet-evidence.md](rwa-testnet-evidence.md). It includes real two-investor settlement and release transactions. The mainnet registry is recorded in [rwa-mainnet-deployment.md](rwa-mainnet-deployment.md). Repayment allocation, settlement, and redemption are written up in [repayment-settlement-redemption.md](repayment-settlement-redemption.md).
 

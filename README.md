@@ -30,7 +30,7 @@ MERCATO is built **on and around Stellar** by composing **many Stellar-focused p
 
 **Opt-in multi-investor financing (wired):**
 
-- **Credit registry + funding pool** — `contracts/credit-registry` and `contracts/credit-funding` (soroban-sdk 29). An admin registers the asset and deploys a pool. Each investor signs `contribute`. The supplier is paid only when `settle` runs after confirmed principal equals the target. Positions are contract storage, not SEP-41 tokens. The product cap is two investors. The canonical write-up is [doc/rwa-architecture.md](doc/rwa-architecture.md). Screen-by-screen money movement is [doc/how-money-moves.md](doc/how-money-moves.md). A mainnet registry was deployed on 2026-12-07 ([doc/rwa-mainnet-deployment.md](doc/rwa-mainnet-deployment.md)). The Testnet registry was deployed on 2026-11-17 ([doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)). A full two-investor lifecycle is not recorded on either network. The running app follows `NEXT_PUBLIC_TRUSTLESS_NETWORK`.
+- **Credit registry + funding pool** — `contracts/credit-registry` and `contracts/credit-funding` (soroban-sdk 29). An admin registers the asset and deploys a pool. Each investor signs `contribute`. The supplier is paid only when `settle` runs after confirmed principal equals the target. Positions are contract storage, not SEP-41 tokens. The product cap is two investors. The canonical write-up is [doc/rwa-architecture.md](doc/rwa-architecture.md). Screen-by-screen money movement is [doc/how-money-moves.md](doc/how-money-moves.md). A mainnet registry was deployed on 2026-12-07 ([doc/rwa-mainnet-deployment.md](doc/rwa-mainnet-deployment.md)). The Testnet registry was deployed on 2026-12-29 ([doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)). The two-investor Testnet run used isolated PostgreSQL fixtures. The running app follows `NEXT_PUBLIC_TRUSTLESS_NETWORK`.
 
 **Planned architecture:**
 - **DeFindex capital allocation** — a single continued flow from a vault withdrawal into the funding signature. Today those are two separate signatures in the fund dialog, and the withdrawal itself does not fund the deal.
@@ -109,7 +109,7 @@ MoneyGram requires partner allowlisting, certification, KYB/legal completion, an
 | **[doc/repayment-settlement-redemption.md](doc/repayment-settlement-redemption.md)** | Engineers, reviewers | Repayment allocation, supplier settlement, investor redemption, and both lifecycles |
 | **[doc/rwa-architecture.md](doc/rwa-architecture.md)** | AI agents, engineers | Credit-asset model, state machine, issuance → pool → redemption sequence |
 | **[doc/rwa-mainnet-deployment.md](doc/rwa-mainnet-deployment.md)** | Engineers | Mainnet registry contract, admin, USDC SAC, and deploy transactions |
-| **[doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)** | AI agents | Testnet registry deployment. Lifecycle tables below the deploy record are a template, not receipts. |
+| **[doc/rwa-testnet-evidence.md](doc/rwa-testnet-evidence.md)** | AI agents | Testnet registry deployment. Two-investor Testnet settlement and redemption receipts. |
 | **[doc/architecture.md](doc/architecture.md)** | Engineers | Mermaid diagrams, deep flows, env reference |
 | **[SETUP.md](SETUP.md)** | Developers | Local setup checklist |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | Contributors | Branch policy, PR expectations, Drips Wave |

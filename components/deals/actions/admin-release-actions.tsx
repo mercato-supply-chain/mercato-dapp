@@ -1,5 +1,6 @@
 'use client'
 
+import { AdminPositionSchedule } from './admin-position-schedule'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -145,6 +146,23 @@ export function AdminReleaseActions({
     })
   }
 
+  if (deal.rwaOptedIn && deal.rwaAssetId && deal.rwaLifecycle === 'settled' &&
+      deal.escrowAddress && status === 'order_confirmed') {
+    const escrow = controller?.escrow ?? fallbackEscrow
+    return (
+      <AdminPositionSchedule
+        key={deal.id}
+        dealId={deal.id}
+        assetId={deal.rwaAssetId}
+        disabled={working || !walletInfo?.address || provider !== 'stellar-wallets-kit'}
+        onApply={schedule => runTask(async () => {
+          await escrow.applyPositionSchedule(deal.id, deal.escrowAddress!, walletInfo!.address, schedule)
+          await notifyComplete()
+        })}
+      />
+    )
+  }
+
   return (
     <>
       {canRelease ? (
@@ -163,7 +181,7 @@ export function AdminReleaseActions({
         </Button>
       ) : null}
 
-      {canAddMilestone && remainingToSchedule > 0 ? (
+      {!deal.rwaOptedIn && canAddMilestone && remainingToSchedule > 0 ? (
         <div className="space-y-3 rounded-lg border border-dashed border-border p-3">
           <p className="text-sm font-medium">{t('dealDetail.repaymentAddMilestoneTitle')}</p>
           <div className="space-y-1.5">

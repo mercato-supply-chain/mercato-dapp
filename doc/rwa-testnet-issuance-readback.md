@@ -1,6 +1,6 @@
 # RWA issuance: implementation and Testnet evidence status
 
-**Issuance prepare, submit and status are implemented. There is still no verified Testnet receipt in this repository.**
+**Issuance prepare, submit and status are implemented. See the [2026-12-29 Testnet receipts](./rwa-testnet-evidence.md) for registration, deployment and readback.**
 
 Admin routes:
 
@@ -10,7 +10,7 @@ Admin routes:
 
 `RWA_ENABLED=true`, `RWA_REGISTRY_CONTRACT_ID`, `RWA_USDC_SAC_ADDRESS` and the registry admin key are required. The deal still needs `rwa_opted_in`, verified parties and an existing repayment escrow before issuance, which is the rule in `rwa_commit_verified_issuance`.
 
-A Testnet run is still required before this file can cite a transaction hash, ledger or contract id.
+The December run used isolated database fixtures and the Testnet registry admin CLI identity.
 
 The previous version of this document incorrectly presented unverified contract
 addresses, a transaction hash and a ledger as successful on-chain evidence.
@@ -25,14 +25,16 @@ prove that a historical transaction never existed.
   server-owned unsigned transaction reviewed by the administrator.
 - Admin prepare, submit and status routes that build `register_asset`, then
   `create_funding_pool`, and commit the credit asset plus pool row only after
-  ledger readback of the deal hash and snapshot hash.
+  ledger readback of the deal hash, snapshot hash, document root and pool address.
 - Local tests for asset identity, the two-investor cap and pro-rata dust.
   Those tests do not submit transactions or establish Testnet evidence.
 
 Legacy deals that are not opted in still fund with classic USDC and a single
 investor wallet.
 
-## Required to complete #246
+## Historical acceptance checklist for #246
+
+This checklist predates the [December Testnet run](./rwa-testnet-evidence.md). The browser issuance flow and hosted database are outside that run.
 
 1. Integrate #244's approved eligibility evidence, locked snapshot/version,
    canonical commitments, maturity rule, persistence and uniqueness constraints.
