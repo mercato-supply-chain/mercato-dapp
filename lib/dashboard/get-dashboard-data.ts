@@ -73,7 +73,7 @@ export async function getDashboardData(
     company_name: string | null
     logo_url: string | null
   }[] = []
-  let supplierProductsForCard: DashboardPayload['supplierProductsForCard'] = null
+  const supplierProductsForCard: DashboardPayload['supplierProductsForCard'] = null
   let adminStats: DashboardPayload['adminStats'] = null
   let adminApprovalPreview: AdminApprovalPreview[] = []
   let roleStats: DashboardPayload['roleStats'] = null
